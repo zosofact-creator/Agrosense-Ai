@@ -4652,8 +4652,12 @@
     // INITIALIZATION & EVENT LISTENERS
     // ------------------------------------------------------------------------
     async function initExpertHub() {
-      // Boot shell in background non-blocking
-      boot({ titleKey: 'expert.title', requireAuth: false, nav: true }).catch(err => console.warn('Boot fallback:', err));
+      try {
+        const booted = await boot({ titleKey: 'expert.title', requireAuth: true, nav: true });
+        if (!booted) return;
+      } catch (err) {
+        console.warn('Boot fallback:', err);
+      }
 
       const queryInput = document.getElementById('expertQueryInput');
 

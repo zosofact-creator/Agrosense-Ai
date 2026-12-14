@@ -436,11 +436,12 @@
 
   <script type="module">
     import { boot, toast } from '../js/ui/shell.js';
-    import { signOut } from '../js/core/auth.js';
+    import { resetEverything } from '../js/core/auth.js';
     import { navigateTo } from '../js/core/nav.js';
 
     document.addEventListener('DOMContentLoaded', async () => {
-      await boot({ titleKey: 'nav.more', requireAuth: false, nav: true });
+      const booted = await boot({ titleKey: 'nav.more', requireAuth: true, nav: true });
+      if (!booted) return;
 
       // Handle all data-nav items
       document.querySelectorAll('[data-nav]').forEach(el => {
@@ -459,10 +460,10 @@
         navigateTo('dashboard');
       });
 
-      document.getElementById('btnSignOut')?.addEventListener('click', () => {
-        signOut();
+      document.getElementById('btnSignOut')?.addEventListener('click', async () => {
+        await resetEverything().catch(() => {});
         toast('सत्र सुरक्षित रूप से समाप्त हो गया');
-        setTimeout(() => navigateTo('splash'), 400);
+        setTimeout(() => window.location.replace('login.html?switch=1'), 400);
       });
     });
   </script>

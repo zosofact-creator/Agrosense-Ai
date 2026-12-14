@@ -107,7 +107,9 @@
       const target = bootTarget();
       let destination = 'pages/dashboard.html';
 
-      if (target === 'lock') {
+      if (target === 'login') {
+        destination = 'pages/login.html';
+      } else if (target === 'lock') {
         destination = 'pages/onboarding.html?lock=1&next=dashboard.html';
       } else {
         destination = 'pages/dashboard.html';

@@ -85,25 +85,33 @@
 
   <script type="module">
     import { boot, toast, setLanguage, currentLang, LANGUAGES, LANGUAGE_WELCOME_VOICE, speakNatural, getAdvisorGender } from '../js/ui/shell.js';
+    import { getProfile } from '../js/core/store.js';
+    import { resetEverything } from '../js/core/auth.js';
 
     document.addEventListener('DOMContentLoaded', async () => {
-      await boot({ titleKey: 'profile.title', requireAuth: false, nav: true });
+      const booted = await boot({ titleKey: 'profile.title', requireAuth: true, nav: true });
+      if (!booted) return;
 
-      const name = localStorage.getItem('agro_user_name') || 'रमेश कुमार';
-      const phone = localStorage.getItem('agro_user_phone') || '9876543210';
-      const state = localStorage.getItem('agro_user_state') || 'Bihar';
-      const district = localStorage.getItem('agro_user_district') || 'Patna';
-      const village = localStorage.getItem('agro_user_village') || '';
-      const land = localStorage.getItem('agro_user_land') || '2.5';
-      const crops = localStorage.getItem('agro_user_crops') || 'धान, गेहूं';
+      const p = (await getProfile()) || {};
+      const name = p.name || localStorage.getItem('agro_user_name') || '';
+      const phone = p.phone || localStorage.getItem('agro_user_phone') || '';
+      const state = p.state || localStorage.getItem('agro_user_state') || '';
+      const district = p.district || localStorage.getItem('agro_user_district') || '';
+      const village = p.village || localStorage.getItem('agro_user_village') || '';
+      const land = p.land || localStorage.getItem('agro_user_land') || '';
+      const crops = p.crops || localStorage.getItem('agro_user_crops') || '';
 
-      const locStr = (village ? village + ', ' : '') + district + ', ' + state;
+      const locParts = [];
+      if (village && village !== district) locParts.push(village);
+      if (district) locParts.push(district);
+      if (state) locParts.push(state);
+      const locStr = locParts.join(', ') || '--';
 
-      document.getElementById('profileName').textContent = name + ' जी';
+      document.getElementById('profileName').textContent = name ? (name + ' जी') : 'किसान साथी';
       document.getElementById('profileLocation').textContent = locStr;
-      document.getElementById('profilePhone').textContent = phone;
-      document.getElementById('profileCrops').textContent = crops;
-      document.getElementById('profileLand').textContent = land + ' एकड़ (Acres)';
+      document.getElementById('profilePhone').textContent = phone || '--';
+      document.getElementById('profileCrops').textContent = crops || '--';
+      document.getElementById('profileLand').textContent = land ? (land + ' एकड़ (Acres)') : '--';
 
       const avatar = document.getElementById('profileAvatar');
       if (avatar && name) {
@@ -125,27 +133,26 @@
         });
       }
 
-
-
       document.getElementById('btnEditProfile')?.addEventListener('click', function() {
         window.location.href = 'onboarding.html';
       });
 
-      document.getElementById('btnSignOut')?.addEventListener('click', function() {
-        localStorage.removeItem('agro_session_until');
-        toast('सत्र समाप्त हो गया (Signed Out)', 'info');
+      document.getElementById('btnSignOut')?.addEventListener('click', async function() {
+        await resetEverything().catch(() => {});
+        toast('सत्र समाप्त हो गया — नया लॉगिन खुल रहा है (Signed Out)', 'info');
         setTimeout(() => {
-          window.location.href = 'onboarding.html';
-        }, 600);
+          window.location.replace('login.html?switch=1');
+        }, 450);
       });
 
-      document.getElementById('btnResetAll')?.addEventListener('click', function() {
+      document.getElementById('btnResetAll')?.addEventListener('click', async function() {
         if (confirm('Are you sure you want to erase all farm records and reset?')) {
+          await resetEverything().catch(() => {});
           localStorage.clear();
           toast('डेटा रीसेट सफल! (Reset Done)', 'warning');
           setTimeout(() => {
-            window.location.href = '../index.html';
-          }, 600);
+            window.location.replace('login.html?switch=1');
+          }, 450);
         }
       });
     });

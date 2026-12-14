@@ -1891,7 +1891,10 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       try {
-        if (typeof boot === 'function') await boot({ titleKey: 'nav.market', requireAuth: false, nav: true });
+        if (typeof boot === 'function') {
+          const booted = await boot({ titleKey: 'nav.market', requireAuth: true, nav: true });
+          if (!booted) return;
+        }
         const profile = await getProfile();
         if (profile?.district) {
           const userMandi = `${profile.district.split(',')[0]} Mandi`;

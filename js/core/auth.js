@@ -170,21 +170,24 @@ export function endSession() {
 /**
  * What the splash screen should do. Synchronous on purpose — it runs before the
  * database is open, from the localStorage mirror.
- *   'onboarding' | 'lock' | 'dashboard'
+ *   'login' | 'lock' | 'dashboard'
  */
 export function bootTarget() {
-  if (!hasProfileSync()) return 'onboarding';
+  if (!hasProfileSync()) return 'login';
   if (hasPinSync() && !isSessionActive()) return 'lock';
   return 'dashboard';
 }
 
 /**
  * Guard a page. Returns true when the caller may render.
- * Redirects to onboarding or the lock screen otherwise.
+ * Redirects to login or the lock screen otherwise.
  */
 export async function requireUnlocked({ redirect = true } = {}) {
   if (!(await hasProfile())) {
-    if (redirect) window.location.replace('onboarding.html');
+    if (redirect) {
+      const curPage = window.location.pathname.split('/').pop() || 'dashboard.html';
+      window.location.replace(`login.html?next=${encodeURIComponent(curPage)}`);
+    }
     return false;
   }
   if ((await hasPin()) && !isSessionActive()) {

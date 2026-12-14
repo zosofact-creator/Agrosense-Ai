@@ -198,14 +198,13 @@ export const DEFAULT_FARMER_PROFILE = {
  */
 export async function getProfile() {
   const stored = await get('profile', 'me');
-  if (stored && stored.name) return stored;
+  if (stored && stored.name) {
+    writeMirror(stored);
+    return stored;
+  }
   const mirror = readMirror();
   if (mirror && mirror.name) return mirror;
-  try {
-    await put('profile', DEFAULT_FARMER_PROFILE);
-    writeMirror(DEFAULT_FARMER_PROFILE);
-  } catch { /* ignore */ }
-  return DEFAULT_FARMER_PROFILE;
+  return null;
 }
 
 /** Synchronous best-effort read for the splash screen route guard. */
@@ -216,10 +215,25 @@ export function readMirror() {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.name) return parsed;
     }
+    const legacyName = localStorage.getItem(LEGACY_NAME_KEY);
+    if (legacyName && legacyName.trim()) {
+      return {
+        id: 'me',
+        name: legacyName.trim(),
+        phone: localStorage.getItem('agro_user_phone') || '',
+        lang: localStorage.getItem('agro_lang') || 'hi',
+        state: localStorage.getItem('agro_user_state') || '',
+        district: localStorage.getItem('agro_user_district') || '',
+        village: localStorage.getItem('agro_user_village') || '',
+        land: localStorage.getItem('agro_user_land') || '',
+        crops: localStorage.getItem('agro_user_crops') || '',
+        hasPin: false,
+      };
+    }
   } catch {
-    return DEFAULT_FARMER_PROFILE;
+    return null;
   }
-  return DEFAULT_FARMER_PROFILE;
+  return null;
 }
 
 export async function saveProfile(patch) {
@@ -236,6 +250,13 @@ function writeMirror(profile) {
     const { pinHash, pinSalt, ...safe } = profile;
     localStorage.setItem(MIRROR_KEY, JSON.stringify({ ...safe, hasPin: Boolean(pinHash) }));
     if (profile.name) localStorage.setItem(LEGACY_NAME_KEY, profile.name);
+    if (profile.phone !== undefined) localStorage.setItem('agro_user_phone', String(profile.phone || ''));
+    if (profile.state !== undefined) localStorage.setItem('agro_user_state', String(profile.state || ''));
+    if (profile.district !== undefined) localStorage.setItem('agro_user_district', String(profile.district || ''));
+    if (profile.village !== undefined) localStorage.setItem('agro_user_village', String(profile.village || ''));
+    if (profile.land !== undefined) localStorage.setItem('agro_user_land', String(profile.land || ''));
+    if (profile.crops !== undefined) localStorage.setItem('agro_user_crops', String(profile.crops || ''));
+    if (profile.lang) localStorage.setItem('agro_lang', profile.lang);
   } catch { /* storage full or blocked — non-fatal */ }
 }
 
@@ -299,8 +320,24 @@ export async function importAll(payload, { merge = false } = {}) {
 export async function wipeAll() {
   for (const name of STORES) await clear(name);
   try {
-    localStorage.removeItem(MIRROR_KEY);
-    localStorage.removeItem(LEGACY_NAME_KEY);
+    const keysToClear = [
+      MIRROR_KEY,
+      LEGACY_NAME_KEY,
+      'agro_user_phone',
+      'agro_user_state',
+      'agro_user_district',
+      'agro_user_village',
+      'agro_user_land',
+      'agro_user_crops',
+      'agro_user_lat',
+      'agro_user_lon',
+      'agro_auth_phone',
+      'agro_auth_token',
+      'agro_lang',
+      'agro_session_until',
+    ];
+    keysToClear.forEach((k) => localStorage.removeItem(k));
+    sessionStorage.removeItem('agro_session_until');
   } catch { /* ignore */ }
   memory.clear();
 }

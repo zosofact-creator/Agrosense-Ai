@@ -423,7 +423,8 @@
     import { speakNatural } from '../js/ui/voice.js';
 
     document.addEventListener('DOMContentLoaded', async () => {
-      await boot({ titleKey: 'nav.insurance', requireAuth: false, nav: true });
+      const booted = await boot({ titleKey: 'nav.insurance', requireAuth: true, nav: true });
+      if (!booted) return;
 
       // Auto-set calamity timestamp to current local time minus 6 hours
       const now = new Date();
@@ -432,10 +433,10 @@
       document.getElementById('calamityDateTime').value = iso;
 
       // Read profile if exists
-      const savedDistrict = localStorage.getItem('agro_user_district') || 'Patna';
-      const savedVillage = localStorage.getItem('agro_user_village') || 'कन्हौली (Kanhauli)';
-      const savedLand = localStorage.getItem('agro_user_land') || '2.5';
-      const savedCrop = localStorage.getItem('agro_user_crops') || 'गेहूं (Wheat)';
+      const savedDistrict = localStorage.getItem('agro_user_district') || '';
+      const savedVillage = localStorage.getItem('agro_user_village') || '';
+      const savedLand = localStorage.getItem('agro_user_land') || '';
+      const savedCrop = localStorage.getItem('agro_user_crops') || '';
 
       document.getElementById('landDistrict').value = savedDistrict;
       document.getElementById('landVillage').value = savedVillage;

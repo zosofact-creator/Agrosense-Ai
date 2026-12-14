@@ -6060,7 +6060,8 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       try {
-        await boot({ titleKey: 'nav.scan', requireAuth: false, nav: true });
+        const booted = await boot({ titleKey: 'nav.scan', requireAuth: true, nav: true });
+        if (!booted) return;
       } catch (err) {
         console.warn('Boot scan note:', err);
       }

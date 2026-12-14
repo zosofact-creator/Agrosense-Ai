@@ -1476,14 +1476,14 @@
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                 </svg>
               </div>
-              <div class="profile-avatar" onclick="navigateTo('profile')" title="Profile" style="width:34px; height:34px; border-radius:8px; font-size:14px;">ग</div>
+              <div class="profile-avatar" onclick="navigateTo('profile')" title="Profile" style="width:34px; height:34px; border-radius:8px; font-size:14px;">👤</div>
             </div>
           </div>
 
           <!-- Second Row: Farmer Greeting & 1-Tap GPS Locate Button -->
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
             <div style="min-width:0;">
-              <h1 id="greetingText" style="font-size:1.35rem; font-weight:800; color:var(--deep-charcoal); line-height:1.2; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">नमस्ते, गौरव जी! 🙏</h1>
+              <h1 id="greetingText" style="font-size:1.35rem; font-weight:800; color:var(--deep-charcoal); line-height:1.2; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">नमस्ते! 🙏</h1>
               <p id="greetingSubtext" style="font-size:0.78rem; color:var(--deep-charcoal-muted); margin:2px 0 0;">आज आपके खेत का हाल देखें</p>
             </div>
             <button type="button" class="gps-locate-btn" id="btnGpsLocate" onclick="detectFarmerRealLocation()" title="वास्तविक खेत जीपीएस लोकेशन प्राप्त करें" style="padding:5px 11px; font-size:0.75rem; white-space:nowrap; flex-shrink:0;">
@@ -1747,7 +1747,7 @@
               <div>
                 <div class="weather-temp" id="weatherTemp">34°</div>
                 <div style="font-size: var(--text-sm); opacity: 0.9; margin-top: 2px;">
-                  <span id="weatherDesc">Partly Cloudy</span> · <span id="weatherLocation">Patna, Bihar</span>
+                  <span id="weatherDesc">मौसम</span> · <span id="weatherLocation">--</span>
                 </div>
               </div>
               <div style="font-size: 3rem; line-height: 1;" id="weatherIcon">⛅</div>
@@ -3222,8 +3222,9 @@
       try {
         if (typeof getProfile === 'function') p = await getProfile();
       } catch (e) {}
-      const userName = p?.name || localStorage.getItem('agro_user_name') || 'किसान';
-      const userDistrict = p?.district || localStorage.getItem('agro_user_district') || 'Patna, Bihar';
+      const userName = (p?.name || localStorage.getItem('agro_user_name') || '').trim();
+      const locParts = [p?.district || localStorage.getItem('agro_user_district') || '', p?.state || localStorage.getItem('agro_user_state') || ''].filter(Boolean);
+      const userDistrict = locParts.join(', ') || 'भारत (India)';
 
       const hour = new Date().getHours();
       let greeting = hour < 12 ? 'सुप्रभात' : hour < 17 ? 'नमस्ते' : 'शुभ संध्या';
@@ -3232,13 +3233,17 @@
           'Good Evening! Here\'s your daily farm summary';
 
       const gText = document.getElementById('greetingText');
-      if (gText) gText.textContent = `${greeting}, ${userName} जी! 🙏`;
+      if (gText) gText.textContent = userName ? `${greeting}, ${userName} जी! 🙏` : `${greeting}, किसान साथी! 🙏`;
       const gSub = document.getElementById('greetingSubtext');
       if (gSub) gSub.textContent = sub;
+      const wLoc = document.getElementById('weatherLocation');
+      if (wLoc) wLoc.textContent = userDistrict;
 
       const avatar = document.querySelector('.profile-avatar');
       if (avatar && userName) {
         avatar.textContent = userName.charAt(0).toUpperCase();
+      } else if (avatar) {
+        avatar.textContent = '👤';
       }
 
       await fetchRealtimeMarketPrices();
@@ -3435,16 +3440,7 @@
     // -------------------------------------------------- Kisan Bahi-Khata Ledger
     async function initLedgerTracker() {
       try {
-        let entries = await all('ledger');
-        if (!entries || entries.length === 0) {
-          entries = [
-            { id: 'l_1', kind: 'expense', title: 'धान बीज व पौध (PBW-1509)', amount: 2800, date: new Date(Date.now() - 30*86400000).toISOString() },
-            { id: 'l_2', kind: 'expense', title: 'DAP व यूरिया खाद', amount: 4900, date: new Date(Date.now() - 20*86400000).toISOString() },
-            { id: 'l_3', kind: 'expense', title: 'ट्रैक्टर जुताई व पलेवा', amount: 6500, date: new Date(Date.now() - 10*86400000).toISOString() },
-            { id: 'l_4', kind: 'income', title: 'फसल बिक्री (दानापुर मंडी)', amount: 38500, date: new Date().toISOString() },
-          ];
-          for (const item of entries) await put('ledger', item);
-        }
+        let entries = (await all('ledger')) || [];
 
         let totalExp = 0;
         let totalInc = 0;
@@ -3991,7 +3987,8 @@
 
     async function initDashboardApp() {
       try {
-        await boot({ titleKey: 'nav.home', requireAuth: false, nav: true });
+        const booted = await boot({ titleKey: 'nav.home', requireAuth: true, nav: true });
+        if (!booted) return;
       } catch (err) {
         console.warn('Boot dashboard note:', err);
       }

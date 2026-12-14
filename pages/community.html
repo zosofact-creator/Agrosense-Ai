@@ -83,11 +83,12 @@
     ];
 
     document.addEventListener('DOMContentLoaded', async () => {
-      await boot({ titleKey: 'nav.community', requireAuth: false, nav: true });
+      const booted = await boot({ titleKey: 'nav.community', requireAuth: true, nav: true });
+      if (!booted) return;
 
-      const userName = localStorage.getItem('agro_user_name') || 'रमेश कुमार';
-      const district = localStorage.getItem('agro_user_district') || 'Patna';
-      const state = localStorage.getItem('agro_user_state') || 'Bihar';
+      const userName = localStorage.getItem('agro_user_name') || 'किसान साथी';
+      const district = localStorage.getItem('agro_user_district') || 'भारत';
+      const state = localStorage.getItem('agro_user_state') || '';
       const userLoc = district + ', ' + state;
 
       const posts = [...defaultPosts];

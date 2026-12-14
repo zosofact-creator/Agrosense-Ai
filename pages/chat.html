@@ -1614,7 +1614,12 @@
     }
 
     async function initChat() {
-      boot({ titleKey: 'chat.title', requireAuth: false, nav: true }).catch(err => console.warn('Boot fallback in chat.html:', err));
+      try {
+        const booted = await boot({ titleKey: 'chat.title', requireAuth: true, nav: true });
+        if (!booted) return;
+      } catch (err) {
+        console.warn('Boot fallback in chat.html:', err);
+      }
 
       let profile = null;
       try {
