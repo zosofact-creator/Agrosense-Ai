@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "AGROSENSE.com.agrosense.farmer",
+        "paths": ["*", "/pages/*", "/index.html"]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["AGROSENSE.com.agrosense.farmer"]
+  }
+}

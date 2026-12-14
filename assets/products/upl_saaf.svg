@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF1F2"/>
+      <stop offset="100%" stop-color="#FFE4E6"/>
+    </linearGradient>
+    <linearGradient id="pouch" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DC2626"/>
+      <stop offset="50%" stop-color="#B91C1C"/>
+      <stop offset="100%" stop-color="#991B1B"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="24" fill="url(#bg3)"/>
+  <path d="M 65 55 L 175 55 L 185 205 L 55 205 Z" fill="url(#pouch)" rx="12" stroke="#7F1D1D" stroke-width="2"/>
+  <rect x="65" y="55" width="110" height="14" fill="#F59E0B"/>
+  <text x="120" y="66" font-family="Arial, sans-serif" font-size="8" font-weight="900" fill="#78350F" text-anchor="middle">UPL ORIGINAL SEAL</text>
+  <rect x="70" y="80" width="100" height="80" rx="8" fill="#FFFFFF"/>
+  <text x="120" y="98" font-family="Arial, sans-serif" font-size="11" font-weight="900" fill="#EA580C" text-anchor="middle">UPL</text>
+  <text x="120" y="126" font-family="Arial, sans-serif" font-size="24" font-weight="900" fill="#DC2626" text-anchor="middle">SAAF®</text>
+  <text x="120" y="142" font-family="Arial, sans-serif" font-size="7" font-weight="700" fill="#1E293B" text-anchor="middle">Carbendazim 12% + Mancozeb 63% WP</text>
+  <text x="120" y="153" font-family="Arial, sans-serif" font-size="7" font-weight="700" fill="#059669" text-anchor="middle">साफ़ फफूंदनाशक</text>
+  <polygon points="120,166 108,186 132,186" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+  <rect x="70" y="190" width="100" height="12" rx="3" fill="#FEF08A"/>
+  <text x="120" y="199" font-family="Arial, sans-serif" font-size="8" font-weight="800" fill="#991B1B" text-anchor="middle">500 g • Contact + Systemic</text>
+</svg>

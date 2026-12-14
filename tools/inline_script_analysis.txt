@@ -1,0 +1,53 @@
+=== INLINE SCRIPT ANALYSIS REPORT ===
+
+File: index.html (Found 1 script block(s))
+  [Script #1 - Node.js unavailable for syntax check]
+    location redirect targets: {'pages/dashboard.html', 'pages/onboarding.html'}
+
+File: offline.html (Found 1 script block(s))
+  [Script #1 - Node.js unavailable for syntax check]
+
+File: pages\admin.html (Found 0 script block(s))
+
+File: pages\alert-detail.html (Found 0 script block(s))
+
+File: pages\chat.html (Found 1 script block(s))
+  [Script #1 - Node.js unavailable for syntax check]
+
+File: pages\community.html (Found 0 script block(s))
+
+File: pages\dashboard.html (Found 1 script block(s))
+  [Script #1 - Node.js unavailable for syntax check]
+    navigateTo targets: {'market', 'field'}
+
+File: pages\disease-db.html (Found 1 script block(s))
+  [Script #1 - Node.js unavailable for syntax check]
+
+File: pages\expert.html (Found 0 script block(s))
+
+File: pages\farm.html (Found 0 script block(s))
+
+File: pages\field.html (Found 0 script block(s))
+
+File: pages\learn.html (Found 0 script block(s))
+
+File: pages\market.html (Found 1 script block(s))
+  [Script #1 - Node.js unavailable for syntax check]
+
+File: pages\more.html (Found 1 script block(s))
+  [Script #1 - Node.js unavailable for syntax check]
+    location redirect targets: {'../index.html'}
+
+File: pages\notifications.html (Found 0 script block(s))
+
+File: pages\onboarding.html (Found 1 script block(s))
+  [Script #1 - Node.js unavailable for syntax check]
+    location redirect targets: {'dashboard.html'}
+
+File: pages\profile.html (Found 0 script block(s))
+
+File: pages\scan-crop.html (Found 3 script block(s))
+  [Script #3 - Node.js unavailable for syntax check]
+
+File: pages\scan-livestock.html (Found 0 script block(s))
+

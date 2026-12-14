@@ -1,0 +1,135 @@
+Auditing 19 HTML files...
+
+=== index.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=False, pageTitle=False, btnNotifications=False
+  Bottom Nav present: False
+
+=== offline.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 0
+  Header elements: btnBack=False, pageTitle=False, btnNotifications=False
+  Bottom Nav present: False
+
+=== pages\admin.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 0
+  Header elements: btnBack=False, pageTitle=False, btnNotifications=False
+  Bottom Nav present: False
+
+=== pages\alert-detail.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\chat.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=False, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\community.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\dashboard.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=False, pageTitle=False, btnNotifications=False
+  Bottom Nav present: True
+
+=== pages\disease-db.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\expert.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\farm.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\field.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\learn.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\market.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\more.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\notifications.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=False
+  Bottom Nav present: True
+
+=== pages\onboarding.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=False, pageTitle=False, btnNotifications=False
+  Bottom Nav present: False
+
+=== pages\profile.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+
+=== pages\scan-crop.html ===
+  Module SRC: []
+  Regular SRC: ['https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js', 'https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@latest']
+  Inline Module Scripts count: 1
+  Header elements: btnBack=False, pageTitle=False, btnNotifications=False
+  Bottom Nav present: True
+
+=== pages\scan-livestock.html ===
+  Module SRC: []
+  Regular SRC: []
+  Inline Module Scripts count: 1
+  Header elements: btnBack=True, pageTitle=True, btnNotifications=True
+  Bottom Nav present: True
+

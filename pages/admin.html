@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgroSense AI — Admin Dashboard</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    body {
+      background: #0F1117;
+      color: #E2E8F0;
+    }
+    
+    /* Layout */
+    .admin-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .main-content {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      padding: var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+    }
+
+    /* Topbar */
+    .admin-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: var(--space-4);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    
+    .search-bar {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 16px;
+      border-radius: var(--radius-full);
+      width: 300px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: rgba(255,255,255,0.7);
+    }
+    .search-bar input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      flex: 1;
+      outline: none;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    /* Map Card */
+    .map-card {
+      background: #1A1F2E;
+      border-radius: var(--radius-xl);
+      padding: var(--space-5);
+      border: 1px solid rgba(255,255,255,0.06);
+      position: relative;
+    }
+    
+    .india-map-placeholder {
+      width: 100%;
+      height: 400px;
+      background: radial-gradient(circle at center, #1E293B, #0F172A);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    /* Simulate states with colored blocks */
+    .state-block {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(20px);
+      opacity: 0.6;
+      animation: pulse 4s infinite alternate;
+    }
+    
+    /* Disease Alerts list */
+    .alert-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      max-height: 400px;
+      overflow-y: auto;
+      padding-right: var(--space-2);
+    }
+    
+    .alert-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .alert-list::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.2);
+      border-radius: 2px;
+    }
+
+    .alert-item {
+      padding: var(--space-3);
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: var(--radius-lg);
+      display: flex;
+      gap: var(--space-3);
+      transition: all 0.2s;
+    }
+    .alert-item:hover {
+      background: rgba(255,255,255,0.05);
+    }
+    
+    .alert-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-top: 4px;
+    }
+    .dot-critical { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+    .dot-severe { background: var(--harvest-amber); box-shadow: 0 0 10px var(--harvest-amber); }
+    .dot-moderate { background: #EAB308; }
+    .dot-early { background: var(--success); }
+
+    /* Charts Area */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: var(--space-6);
+    }
+    
+    .svg-chart {
+      width: 100%;
+      height: 250px;
+      margin-top: var(--space-4);
+    }
+    
+    .donut-chart {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: conic-gradient(
+        #2D5016 0% 28%,
+        #E07B2A 28% 50%,
+        #C0392B 50% 65%,
+        #3B82C4 65% 77%,
+        #4A4A3A 77% 100%
+      );
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .donut-hole {
+      width: 140px;
+      height: 140px;
+      background: #1A1F2E;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 4px;
+    }
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="admin-layout">
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <div class="sidebar-logo">
+        <img src="../assets/logo-emblem.png" alt="AgroSense AI Logo" style="width:38px; height:38px; border-radius:50%; box-shadow:0 2px 8px rgba(45,80,22,0.2);">
+        <div>
+          <h2>AgroSense AI</h2>
+          <span>Admin Portal</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Overview</div>
+        <div class="sidebar-item active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          Dashboard
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Intelligence</div>
+        <div class="sidebar-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Farmer Analytics
+        </div>
+        <div class="sidebar-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Disease Intelligence
+          <span class="sidebar-badge">4 New</span>
+        </div>
+        <div class="sidebar-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Market Intelligence
+        </div>
+        <div class="sidebar-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Expert Network
+        </div>
+        <div class="sidebar-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+          IoT Network
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Impact</div>
+        <div class="sidebar-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          SDG Dashboard
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      
+      <!-- Topbar -->
+      <header class="admin-topbar">
+        <div>
+          <h2 style="color:#fff; font-size:24px;">Dashboard Overview</h2>
+          <span style="color:rgba(255,255,255,0.5); font-size:14px;">Thursday, 28 May 2026</span>
+        </div>
+        
+        <div class="topbar-actions">
+          <div class="search-bar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Search farmers, districts, diseases...">
+          </div>
+          
+          <div style="position:relative; cursor:pointer;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <div style="position:absolute; top:-2px; right:-2px; width:10px; height:10px; background:var(--danger); border-radius:50%; border:2px solid #0F1117;"></div>
+          </div>
+          
+          <div style="width:40px; height:40px; border-radius:50%; background:var(--earth-green); display:flex; align-items:center; justify-content:center; font-weight:bold; color:#fff; cursor:pointer;">
+            AD
+          </div>
+        </div>
+      </header>
+
+      <!-- Stat Cards -->
+      <div class="grid-4 gap-6">
+        <div class="stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="stat-card-label">Total Farmers</div>
+              <div class="stat-card-value">47,832</div>
+            </div>
+            <div class="stat-card-icon" style="background:rgba(45,80,22,0.2); color:#4ADE80;">👨‍🌾</div>
+          </div>
+          <div class="stat-card-trend up">▲ 12.4% this month</div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="stat-card-label">Diagnoses Today</div>
+              <div class="stat-card-value">2,847</div>
+            </div>
+            <div class="stat-card-icon" style="background:rgba(224,123,42,0.2); color:#FBBF24;">📸</div>
+          </div>
+          <div class="stat-card-trend up">▲ 8.2% vs yesterday</div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="stat-card-label">Market Transacted</div>
+              <div class="stat-card-value">₹4.2 Cr</div>
+            </div>
+            <div class="stat-card-icon" style="background:rgba(59,130,196,0.2); color:#60A5FA;">📊</div>
+          </div>
+          <div class="stat-card-trend up">▲ 23.1% this month</div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="stat-card-label">Active Sensors</div>
+              <div class="stat-card-value">1,245</div>
+            </div>
+            <div class="stat-card-icon" style="background:rgba(13,110,110,0.2); color:#2DD4BF;">📡</div>
+          </div>
+          <div class="stat-card-trend up">▲ 5.7% this week</div>
+        </div>
+      </div>
+
+      <!-- Map & Alerts -->
+      <div style="display: grid; grid-template-columns: 3fr 2fr; gap: var(--space-6);">
+        
+        <!-- India Map Heatmap -->
+        <div class="map-card">
+          <h3 style="font-size:16px; margin-bottom:var(--space-4);">Farmer Distribution Heatmap</h3>
+          <div class="india-map-placeholder">
+            <!-- Simulated Heatmap via CSS glow dots -->
+            <div class="state-block" style="width:120px; height:120px; background:#4ADE80; top:40%; left:30%;"></div>
+            <div class="state-block" style="width:180px; height:100px; background:#2D5016; top:35%; left:45%; animation-delay:1s;"></div>
+            <div class="state-block" style="width:90px; height:150px; background:#1E3A0E; top:50%; left:35%; animation-delay:2s;"></div>
+            <div class="state-block" style="width:100px; height:80px; background:#A3E635; top:20%; left:25%; animation-delay:3s;"></div>
+            <div class="state-block" style="width:140px; height:140px; background:#15803D; top:65%; left:38%; animation-delay:0.5s;"></div>
+            
+            <div style="position:absolute; bottom:20px; left:20px; font-size:12px; color:rgba(255,255,255,0.7); display:flex; align-items:center; gap:8px;">
+              <span>Density: Low</span>
+              <div style="width:100px; height:8px; background:linear-gradient(90deg, #1E293B, #4ADE80); border-radius:4px;"></div>
+              <span>High</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Disease Alerts -->
+        <div class="map-card">
+          <div class="flex justify-between items-center" style="margin-bottom:var(--space-4);">
+            <h3 style="font-size:16px;">Active Disease Outbreaks</h3>
+            <span style="color:#60A5FA; font-size:12px; cursor:pointer;">View All</span>
+          </div>
+          
+          <div class="alert-list">
+            
+            <div class="alert-item">
+              <div class="alert-dot dot-critical"></div>
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                  <span style="font-weight:600; color:#fff;">Rice Blast</span>
+                  <span style="font-size:12px; color:rgba(255,255,255,0.5);">234 reports</span>
+                </div>
+                <div style="font-size:13px; color:rgba(255,255,255,0.7);">Patna & Gaya, Bihar</div>
+              </div>
+            </div>
+
+            <div class="alert-item">
+              <div class="alert-dot dot-severe"></div>
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                  <span style="font-weight:600; color:#fff;">Wheat Rust</span>
+                  <span style="font-size:12px; color:rgba(255,255,255,0.5);">156 reports</span>
+                </div>
+                <div style="font-size:13px; color:rgba(255,255,255,0.7);">Ludhiana, Punjab</div>
+              </div>
+            </div>
+
+            <div class="alert-item">
+              <div class="alert-dot dot-moderate"></div>
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                  <span style="font-weight:600; color:#fff;">Tomato Leaf Curl</span>
+                  <span style="font-size:12px; color:rgba(255,255,255,0.5);">89 reports</span>
+                </div>
+                <div style="font-size:13px; color:rgba(255,255,255,0.7);">Nashik, Maharashtra</div>
+              </div>
+            </div>
+
+            <div class="alert-item">
+              <div class="alert-dot dot-early"></div>
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                  <span style="font-weight:600; color:#fff;">Cotton Bollworm</span>
+                  <span style="font-size:12px; color:rgba(255,255,255,0.5);">45 reports</span>
+                </div>
+                <div style="font-size:13px; color:rgba(255,255,255,0.7);">Rajkot, Gujarat</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-grid">
+        
+        <div class="map-card">
+          <h3 style="font-size:16px;">Farmer Growth (Jan-Dec)</h3>
+          <!-- SVG Area Chart -->
+          <div class="svg-chart">
+            <svg viewBox="0 0 800 250" width="100%" height="100%">
+              <defs>
+                <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4ADE80" stop-opacity="0.4" />
+                  <stop offset="100%" stop-color="#4ADE80" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              
+              <!-- Grid lines -->
+              <path d="M 50 200 L 780 200" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+              <path d="M 50 150 L 780 150" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+              <path d="M 50 100 L 780 100" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+              <path d="M 50 50 L 780 50" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+              
+              <!-- Area -->
+              <path d="M 50 200 L 50 180 L 150 160 L 250 170 L 350 120 L 450 90 L 550 110 L 650 60 L 750 30 L 750 200 Z" fill="url(#areaGradient)" />
+              <!-- Line -->
+              <path d="M 50 180 L 150 160 L 250 170 L 350 120 L 450 90 L 550 110 L 650 60 L 750 30" fill="none" stroke="#4ADE80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              
+              <!-- Data Points -->
+              <circle cx="150" cy="160" r="4" fill="#1A1F2E" stroke="#4ADE80" stroke-width="2" />
+              <circle cx="350" cy="120" r="4" fill="#1A1F2E" stroke="#4ADE80" stroke-width="2" />
+              <circle cx="550" cy="110" r="4" fill="#1A1F2E" stroke="#4ADE80" stroke-width="2" />
+              <circle cx="750" cy="30" r="6" fill="#4ADE80" />
+              
+              <!-- Labels -->
+              <text x="50" y="220" fill="rgba(255,255,255,0.5)" font-size="12">Jan</text>
+              <text x="150" y="220" fill="rgba(255,255,255,0.5)" font-size="12">Mar</text>
+              <text x="250" y="220" fill="rgba(255,255,255,0.5)" font-size="12">May</text>
+              <text x="350" y="220" fill="rgba(255,255,255,0.5)" font-size="12">Jul</text>
+              <text x="450" y="220" fill="rgba(255,255,255,0.5)" font-size="12">Sep</text>
+              <text x="550" y="220" fill="rgba(255,255,255,0.5)" font-size="12">Nov</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="map-card">
+          <h3 style="font-size:16px; margin-bottom:var(--space-4);">Diagnosis by Crop</h3>
+          <div class="donut-chart">
+            <div class="donut-hole">
+              <span style="font-size:24px; font-weight:700; color:#fff;">2.8k</span>
+              <span style="font-size:12px; color:rgba(255,255,255,0.5);">Scans Today</span>
+            </div>
+          </div>
+          <div style="margin-top:var(--space-4); display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="legend-item"><div class="legend-color" style="background:#2D5016;"></div>Rice (28%)</div>
+            <div class="legend-item"><div class="legend-color" style="background:#E07B2A;"></div>Wheat (22%)</div>
+            <div class="legend-item"><div class="legend-color" style="background:#C0392B;"></div>Tomato (15%)</div>
+            <div class="legend-item"><div class="legend-color" style="background:#3B82C4;"></div>Cotton (12%)</div>
+          </div>
+        </div>
+        
+      </div>
+
+      <!-- Recent Activity Table -->
+      <div class="map-card">
+        <h3 style="font-size:16px; margin-bottom:var(--space-4);">Recent AI Diagnoses</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Farmer</th>
+              <th>Action</th>
+              <th>Crop/Animal</th>
+              <th>Location</th>
+              <th>Time</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Ramesh Kumar</td>
+              <td>Disease Scan</td>
+              <td>🌾 Rice</td>
+              <td>Patna, BR</td>
+              <td>2 mins ago</td>
+              <td><span class="badge" style="background:rgba(74,222,128,0.2); color:#4ADE80;">Completed</span></td>
+            </tr>
+            <tr>
+              <td>Suresh Patil</td>
+              <td>Disease Scan</td>
+              <td>🌿 Wheat</td>
+              <td>Nashik, MH</td>
+              <td>5 mins ago</td>
+              <td><span class="badge" style="background:rgba(251,191,36,0.2); color:#FBBF24;">Processing</span></td>
+            </tr>
+            <tr>
+              <td>Anita Devi</td>
+              <td>Livestock Scan</td>
+              <td>🐄 HF Cow</td>
+              <td>Ludhiana, PB</td>
+              <td>12 mins ago</td>
+              <td><span class="badge" style="background:rgba(74,222,128,0.2); color:#4ADE80;">Completed</span></td>
+            </tr>
+            <tr>
+              <td>Prakash Rao</td>
+              <td>Quality Grade</td>
+              <td>🍅 Tomato</td>
+              <td>Guntur, AP</td>
+              <td>18 mins ago</td>
+              <td><span class="badge" style="background:rgba(248,113,113,0.2); color:#F87171;">Low Confidence</span></td>
+            </tr>
+            <tr>
+              <td>Vikas Singh</td>
+              <td>Disease Scan</td>
+              <td>🥔 Potato</td>
+              <td>Agra, UP</td>
+              <td>22 mins ago</td>
+              <td><span class="badge" style="background:rgba(74,222,128,0.2); color:#4ADE80;">Completed</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+    </main>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg6" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEFCE8"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="neem" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="50%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="24" fill="url(#bg6)"/>
+  <rect x="100" y="24" width="40" height="26" rx="4" fill="#D97706"/>
+  <rect x="72" y="72" width="96" height="136" rx="16" fill="url(#neem)" stroke="#064E3B" stroke-width="1.5"/>
+  <rect x="78" y="88" width="84" height="98" rx="6" fill="#FFFFFF"/>
+  <rect x="78" y="88" width="84" height="22" rx="4" fill="#047857"/>
+  <text x="120" y="103" font-family="Arial, sans-serif" font-size="12" font-weight="900" fill="#FEF08A" text-anchor="middle">IFFCO KISAN</text>
+  <text x="120" y="126" font-family="Arial, sans-serif" font-size="13" font-weight="900" fill="#047857" text-anchor="middle">NEEM POWER</text>
+  <text x="120" y="140" font-family="Arial, sans-serif" font-size="7.5" font-weight="700" fill="#B45309" text-anchor="middle">10,000 PPM Azadirachtin</text>
+  <text x="120" y="152" font-family="Arial, sans-serif" font-size="6.5" font-weight="700" fill="#334155" text-anchor="middle">100% कोल्ड-प्रेस्ड जैविक नीम तेल</text>
+  <polygon points="120,160 108,178 132,178" fill="#16A34A" stroke="#15803D" stroke-width="1"/>
+  <rect x="82" y="182" width="76" height="12" rx="2" fill="#FEF3C7"/>
+  <text x="120" y="191" font-family="Arial, sans-serif" font-size="8" font-weight="800" fill="#92400E" text-anchor="middle">500 ml • Eco Safe</text>
+</svg>

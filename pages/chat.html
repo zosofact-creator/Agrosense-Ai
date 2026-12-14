@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AgroSense AI">
+  <meta name="theme-color" content="#15803D">
+  <title>AgroSense AI — Dayal Ji (कृषि सहायक)</title>
+  <link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <style>
+    .chat-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background: var(--cream-white);
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: var(--space-3) var(--space-4);
+      overflow-y: auto;
+      padding-bottom: 110px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius-xl);
+      font-size: var(--text-sm);
+      line-height: 1.5;
+      position: relative;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid rgba(45, 80, 22, 0.12);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      color: var(--deep-charcoal);
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--earth-green);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 2px 6px rgba(45,80,22,0.2);
+    }
+
+    .msg-action-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(45, 80, 22, 0.08);
+      flex-wrap: wrap;
+    }
+
+    .chat-action-btn {
+      background: #F8FAFC;
+      color: #334155;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      border-radius: var(--radius-full);
+      padding: 3px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    }
+
+    .chat-action-btn:hover {
+      background: #F1F5F9;
+      transform: translateY(-1px);
+    }
+
+    .chat-action-btn.btn-copy:hover {
+      color: #16A34A;
+      border-color: #86EFAC;
+    }
+
+    .chat-action-btn.btn-whatsapp {
+      color: #15803D;
+      background: #F0FDF4;
+      border-color: #BBF7D0;
+    }
+
+    .chat-action-btn.btn-whatsapp:hover {
+      background: #DCFCE7;
+      border-color: #4ADE80;
+    }
+
+    .chat-action-btn.btn-listen {
+      color: #0369A1;
+      background: #F0F9FF;
+      border-color: #BAE6FD;
+    }
+
+    .chat-action-btn.btn-listen:hover {
+      background: #E0F2FE;
+      border-color: #38BDF8;
+    }
+
+    .chat-action-btn.speaking {
+      background: #DC2626 !important;
+      color: #fff !important;
+      border-color: #DC2626 !important;
+    }
+
+    .badge-severe {
+      display: inline-flex;
+      align-items: center;
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #FCA5A5;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .badge-medium {
+      display: inline-flex;
+      align-items: center;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FCD34D;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .badge-safe {
+      display: inline-flex;
+      align-items: center;
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .followup-chips-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(45, 80, 22, 0.1);
+    }
+
+    .followup-chip {
+      background: #F0FDF4;
+      color: #166534;
+      border: 1px solid #BBF7D0;
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+
+    .followup-chip:hover {
+      background: #DCFCE7;
+      border-color: #86EFAC;
+      transform: translateY(-1px);
+    }
+
+    .followup-chip.chip-call {
+      background: #FEF2F2;
+      color: #991B1B;
+      border-color: #FECACA;
+    }
+
+    .followup-chip.chip-call:hover {
+      background: #FEE2E2;
+      border-color: #F87171;
+    }
+
+    .listen-btn {
+      background: var(--earth-green-50);
+      color: var(--earth-green);
+      border: 1px solid var(--earth-green-200);
+      border-radius: var(--radius-full);
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-weight: 500;
+    }
+
+    .listen-btn:hover {
+      background: var(--earth-green-100);
+    }
+
+    .chat-input-area {
+      position: fixed;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: var(--max-content-width);
+      padding: var(--space-2) var(--space-3);
+      background: #fff;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.03);
+    }
+
+    /* Market-Grade Live Voice Input Bar & Waveform Preview */
+    .voice-live-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #FEF2F2 0%, #FFF1F2 100%);
+      border: 1.5px solid #FECACA;
+      border-radius: 12px;
+      padding: 7px 12px;
+      margin-bottom: 6px;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.12);
+      animation: slideDownVoiceBar 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideDownVoiceBar {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .voice-live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .voice-pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #EF4444;
+      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+      animation: pulseRecordDot 1.2s infinite;
+    }
+
+    @keyframes pulseRecordDot {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1.15); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .voice-waveform-mini {
+      display: flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 16px;
+    }
+
+    .voice-waveform-mini span {
+      width: 3px;
+      height: 6px;
+      background: #EF4444;
+      border-radius: 2px;
+      animation: waveMiniBars 0.75s ease-in-out infinite alternate;
+    }
+    .voice-waveform-mini span:nth-child(2) { animation-delay: 0.15s; height: 12px; }
+    .voice-waveform-mini span:nth-child(3) { animation-delay: 0.3s; height: 16px; }
+    .voice-waveform-mini span:nth-child(4) { animation-delay: 0.45s; height: 10px; }
+    .voice-waveform-mini span:nth-child(5) { animation-delay: 0.2s; height: 7px; }
+
+    @keyframes waveMiniBars {
+      0% { transform: scaleY(0.35); }
+      100% { transform: scaleY(1.25); }
+    }
+
+    .voice-live-transcript-wrap {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .voice-live-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: #991B1B;
+      text-transform: uppercase;
+      letter-spacing: 0.25px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .voice-live-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1F2937;
+      max-height: 48px;
+      overflow-y: auto;
+      white-space: normal;
+      word-break: break-word;
+      line-height: 1.35;
+      font-style: italic;
+    }
+
+    .voice-live-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .voice-btn-cancel {
+      background: #FFFFFF;
+      color: #6B7280;
+      border: 1px solid #D1D5DB;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .voice-btn-cancel:hover {
+      background: #F3F4F6;
+      color: #374151;
+    }
+
+    .voice-btn-send {
+      background: #16A34A;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(22, 163, 74, 0.3);
+      transition: all 0.15s ease;
+    }
+    .voice-btn-send:hover {
+      background: #15803D;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(22, 163, 74, 0.4);
+    }
+
+    /* Multi-Stage AI Analysis Indicator Card */
+    .analysis-indicator-card {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 100%) !important;
+      border: 1.5px solid #86EFAC !important;
+      border-radius: 16px !important;
+      padding: 12px 14px !important;
+      box-shadow: 0 4px 16px rgba(22, 163, 74, 0.12) !important;
+      max-width: 90% !important;
+    }
+
+    .analysis-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(22, 163, 74, 0.15);
+      padding-bottom: 6px;
+    }
+
+    .badge-analyzing {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #B45309;
+      background: #FEF3C7;
+      border: 1px solid #FCD34D;
+      border-radius: 8px;
+      padding: 2px 7px;
+      animation: pulseAnalyze 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulseAnalyze {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.02); opacity: 0.85; }
+    }
+
+    .analysis-query-box {
+      font-size: 12px;
+      color: #1F2937;
+      background: #F8FAFC;
+      border-left: 3.5px solid #16A34A;
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .analysis-steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .analysis-step-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #065F46;
+      font-weight: 600;
+    }
+
+    .analysis-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #86EFAC;
+      border-top-color: #16A34A;
+      border-radius: 50%;
+      animation: spinAnalyze 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spinAnalyze {
+      to { transform: rotate(360deg); }
+    }
+
+    .analysis-progress-track {
+      width: 100%;
+      height: 5px;
+      background: #E5E7EB;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .analysis-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #16A34A, #4ADE80);
+      border-radius: 3px;
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .chat-input {
+      flex: 1;
+      height: 44px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      border-radius: var(--radius-full);
+      padding: 0 var(--space-4);
+      background: var(--cream-white);
+      font-size: var(--text-sm);
+      color: var(--deep-charcoal);
+    }
+
+    .chat-input:focus {
+      outline: none;
+      border-color: var(--earth-green);
+      background: #fff;
+    }
+
+    .mic-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--earth-green);
+      color: #fff;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .mic-btn:active {
+      transform: scale(0.94);
+    }
+
+    .quick-replies {
+      display: flex;
+      gap: var(--space-2);
+      overflow-x: auto;
+      padding-bottom: var(--space-2);
+      scrollbar-width: none;
+    }
+
+    .quick-replies::-webkit-scrollbar {
+      display: none;
+    }
+
+    .qr-pill {
+      white-space: nowrap;
+      padding: 6px 12px;
+      background: var(--earth-green-50);
+      color: var(--earth-green);
+      border: 1px solid var(--earth-green-200);
+      border-radius: var(--radius-full);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .qr-pill:hover {
+      background: var(--earth-green-100);
+    }
+
+    .gemini-badge-btn {
+      background: linear-gradient(135deg, #4F46E5 0%, #06B6D4 100%);
+      color: #FFFFFF;
+      border: none;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .gemini-badge-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.5);
+    }
+
+    .gemini-badge-btn.active {
+      border: 1.5px solid #A7F3D0;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
+    }
+
+    @keyframes geminiModalIn {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  </style>
+</head>
+
+<body class="bg-surface">
+  <div id="app">
+    <div class="farmer-app chat-wrapper">
+      <header class="app-header" style="display:flex; align-items:center; justify-content:space-between; padding:var(--space-2) var(--space-3);">
+        <div style="display:flex; align-items:center; gap:var(--space-2);">
+          <button id="btnBack" class="icon-btn" aria-label="Back" title="पीछे जाएं / Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div style="display:flex; align-items:center; gap:var(--space-2);">
+            <div id="chatAvatarBadge" style="width:40px; height:40px; background:var(--earth-green-100); border-radius:50%; display:flex; align-items:center; justify-content:center; overflow:hidden; border:2px solid #22C55E; box-shadow:0 2px 8px rgba(34,197,94,0.35); flex-shrink:0;">
+              <img id="chatAvatarBadgeImg" src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" alt="Advisor Avatar" style="width:100%; height:100%; object-fit:cover;">
+            </div>
+            <div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <h2 style="font-size:var(--text-base); margin:0; color:var(--deep-charcoal); line-height: 1.2;" id="agentNameHeader">शांति दीदी (AI Agro Expert)</h2>
+                <div class="audio-waveform-bars" id="headerAudioWaveform" title="Neural Speech Active">
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                </div>
+              </div>
+              <div style="font-size:10px; color:var(--success); font-weight:600;">● Online • Voice & Speech Active</div>
+            </div>
+          </div>
+        </div>
+        <!-- Voice Persona Switch Pill & Call Hotline Button -->
+        <div style="display:flex; align-items:center; gap:6px;">
+          <a href="expert.html?call=1" class="btn btn-sm" id="btnHeaderCallExpert" style="background:linear-gradient(135deg, #16A34A, #15803D); color:#fff; text-decoration:none; padding:4px 9px; border-radius:var(--radius-full); font-size:11px; font-weight:700; display:inline-flex; align-items:center; gap:4px; box-shadow:0 2px 8px rgba(22,163,74,0.35);" title="56-वर्षीय विशेषज्ञ से सीधी लाइव कॉल">
+            📞 <span>कॉल</span>
+          </a>
+          <div class="pill-group" style="display:inline-flex; background:rgba(45,80,22,0.08); padding:2px; border-radius:var(--radius-full);">
+            <button type="button" id="btnChatVoiceFemale" title="Switch to Shanti Didi (Female Voice)" style="border:none; padding:3px 9px; border-radius:var(--radius-full); font-size:11.5px; font-weight:600; cursor:pointer; background:var(--earth-green); color:#fff; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
+              <img src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> शांति दीदी
+            </button>
+            <button type="button" id="btnChatVoiceMale" title="Switch to Dayal Ji (Male Voice)" style="border:none; padding:3px 9px; border-radius:var(--radius-full); font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:var(--deep-charcoal); transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
+              <img src="../assets/avatars/dayal_ji.jpg" onerror="this.onerror=null; this.src='../assets/avatars/dayal_ji.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> दयाल जी
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Face-to-Face Talking Avatar Call Panel (Space-Efficient Compact Card) -->
+      <div class="chat-avatar-call-panel" id="chatAvatarCallPanel" style="padding:8px 12px; margin:4px var(--space-4) 8px; border-radius:var(--radius-lg); gap:10px;">
+        <div class="chat-avatar-call-frame" id="chatAvatarCallFrame" style="width:72px; height:76px; border-radius:18px; cursor:pointer;" title="बोलने के लिए टैप करें / Tap to Talk">
+          <canvas id="chatAvatarCanvas" width="144" height="152" style="width:72px; height:76px; display:block;"></canvas>
+          <div class="avatar-tap-hint" style="position:absolute; bottom:0; left:0; right:0; text-align:center; font-size:8px; font-weight:800; background:rgba(0,0,0,0.65); color:#4ADE80; padding:1px 0;">▶️ बोलें</div>
+        </div>
+        <div class="chat-avatar-call-body">
+          <div class="chat-avatar-call-title" style="font-size:12.5px;">
+            <span id="chatAvatarNameTitle">शांति दीदी (Live AI Advisor)</span>
+            <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#4ADE80;" title="Live"></span>
+            <span class="avatar-gesture-badge" id="chatGestureBadge" style="position:static; margin-left:4px; font-size:9.5px; padding:1px 6px;">🙏 नमस्ते</span>
+          </div>
+          <div class="chat-avatar-call-subtitle" id="chatAvatarSpeechSubtitle" style="font-size:10.5px; line-height:1.25;">
+            मुझसे बोलकर या लिखकर अपनी फसल के बारे में पूछें...
+          </div>
+          <!-- 1-Tap Direct Speech & Continuous Demo Action Row -->
+          <div style="display:flex; gap:6px; margin-top:5px; flex-wrap:wrap; align-items:center;">
+            <button type="button" id="btnTalkLiveDemo" style="border:none; background:#22C55E; color:#FFFFFF; font-size:10.5px; font-weight:700; padding:3px 10px; border-radius:12px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; box-shadow:0 2px 6px rgba(34,197,94,0.4); transition:all 0.2s;">
+              <span id="talkLiveIcon">▶️</span> <span id="talkLiveLabel">लाइव बात करें / Talk Live</span>
+            </button>
+            <button type="button" id="btnContinuousTalkDemo" style="border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.12); color:#FFFFFF; font-size:10px; font-weight:600; padding:3px 8px; border-radius:12px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; transition:all 0.2s;">
+              <span id="continuousTalkIcon">🔄</span> <span id="continuousTalkLabel">लगातार डेमो</span>
+            </button>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <button type="button" class="chat-avatar-call-btn" id="btnOpenChatStudioCall" title="फुलस्क्रीन स्टूडियो वीडियो कॉल (Fullscreen Studio Video Call)" style="font-size:10px; padding:3px 8px;">
+            <span>⛶</span> <span>स्टूडियो</span>
+          </button>
+          <button type="button" class="chat-avatar-call-btn" id="btnToggleAvatarMode" title="Toggle Avatar Display" style="font-size:10px; padding:2px 8px;">
+            <span id="avatarModeIcon">👁️</span> <span id="avatarModeLabel">सक्रिय</span>
+          </button>
+        </div>
+      </div>
+
+      <main class="chat-messages animate-slide-up" id="chatArea">
+        <div style="text-align:center; font-size:var(--text-xs); color:var(--deep-charcoal-muted); margin:var(--space-2) 0 4px;" id="chatDateHeader">
+          आज / Today
+        </div>
+        <!-- Kisan Emergency Helpline Quick Shortcuts -->
+        <div style="display: flex; gap: 8px; margin-bottom: 12px; justify-content: center; flex-wrap: wrap;">
+          <a href="tel:18001801551" style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #E8F5E9; color: #2D6A4F; border-radius: 16px; font-size: 0.72rem; font-weight: 700; border: 1px solid rgba(45,106,79,0.2);">
+            📞 किसान कॉल सेंटर (1800-180-1551)
+          </a>
+          <a href="tel:1962" style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #FFF3E0; color: #E65100; border-radius: 16px; font-size: 0.72rem; font-weight: 700; border: 1px solid rgba(230,81,0,0.2);">
+            🐄 पशु चिकित्सा हेल्पलाइन (1962)
+          </a>
+        </div>
+      </main>
+
+      <div class="chat-input-area">
+        <div class="quick-replies" id="quickReplies">
+          <div class="qr-pill" data-msg="गेहूं में पीलापन और खाद की मात्रा बताएं">गेहूं में पीलापन?</div>
+          <div class="qr-pill" data-msg="PM किसान योजना की e-KYC कैसे करें?">PM किसान e-KYC</div>
+          <div class="qr-pill" data-msg="आज का मौसम और बारिश का अनुमान क्या है?">मौसम & बारिश</div>
+          <div class="qr-pill" data-msg="धान में कीड़ा और बीमारी से बचाव का तरीका">धान में रोग बचाव</div>
+          <div class="qr-pill" data-msg="जैविक खाद बनाने और उपयोग की विधि बताएं">जैविक खाद विधि</div>
+        </div>
+
+        <!-- Live Voice Input Preview & Control Bar -->
+        <div id="voiceLiveBar" class="voice-live-bar" style="display:none;">
+          <div class="voice-live-indicator">
+            <div class="voice-pulse-dot"></div>
+            <div class="voice-waveform-mini">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="voice-live-transcript-wrap">
+            <div class="voice-live-title" id="voiceLiveTitle">
+              <span id="voiceLiveStatusBadge">🎙️ सुन रहे हैं...</span>
+              <span id="voiceLiveHint" style="font-size:9.5px; color:#DC2626; font-weight:600;">(अपनी पूरी बात बोलें • 3.5s मौन या बटन दबाएं)</span>
+            </div>
+            <div id="voiceLiveTranscript" class="voice-live-text">बोलिए... आपकी आवाज़ यहाँ दिखेगी</div>
+          </div>
+          <div class="voice-live-actions">
+            <button type="button" id="btnCancelVoice" class="voice-btn-cancel" title="रद्द करें">✕ रद्द</button>
+            <button type="button" id="btnConfirmVoice" class="voice-btn-send" title="बात पूरी हुई, तुरंत भेजें">✓ पूरी हुई बात / भेजें</button>
+          </div>
+        </div>
+
+        <form id="chatForm" style="display:flex; gap:8px; width:100%;">
+          <input type="text" class="chat-input" id="chatInput" placeholder="सवाल पूछें या माइक दबाकर बोलें...">
+          <button type="button" class="mic-btn" id="micBtn" aria-label="Voice input">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+          </button>
+          <button type="submit" class="mic-btn" id="btnSend" style="background:var(--sky-blue);" aria-label="Send message">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <!-- Fullscreen Studio Avatar Video Call Modal -->
+      <div class="studio-avatar-modal" id="studioChatAvatarModal">
+        <div class="studio-modal-header">
+          <div class="studio-advisor-info">
+            <div id="studioChatModalIconFrame" style="width:44px; height:44px; border-radius:50%; overflow:hidden; border:2.5px solid #4ADE80; box-shadow:0 0 10px rgba(74,222,128,0.45); flex-shrink:0;">
+              <img id="studioChatModalIconImg" src="../assets/avatars/shanti_didi.jpg" alt="Advisor" style="width:100%; height:100%; object-fit:cover;">
+            </div>
+            <div>
+              <div style="font-size:16px; font-weight:800;" id="studioChatModalTitle">शांति दीदी (Live AI Advisor)</div>
+              <div style="font-size:11px; color:#A7F3D0;">AgroSense Live AI High-Definition</div>
+            </div>
+          </div>
+          <div class="studio-live-pill">● Live Video Call</div>
+        </div>
+
+        <div class="studio-avatar-stage">
+          <div class="studio-avatar-glow-ring" id="studioChatAvatarGlowRing">
+            <canvas id="studioChatModalAvatarCanvas" width="280" height="310" style="width:280px; height:310px; display:block;"></canvas>
+          </div>
+        </div>
+
+        <div class="studio-modal-footer">
+          <div class="studio-speech-card">
+            <span class="studio-gesture-pill" id="studioChatGesturePill">🙏 नमस्ते</span>
+            <span id="studioChatSpeechSubtitle" style="flex:1;">नमस्ते किसान भाई! मैं लाइव स्टूडियो में आपकी सहायता के लिए तैयार हूँ।</span>
+          </div>
+
+          <!-- Studio Live Speech Topics (1-Tap Talking Demonstration) -->
+          <div style="display:flex; gap:6px; overflow-x:auto; padding:4px 0; margin-bottom:6px; scrollbar-width:none;">
+            <button type="button" class="studio-btn-action" id="btnStudioTopicGreeting" style="background:#22C55E; color:#fff; border:none; font-weight:700;">🗣️ नमस्ते & परिचय</button>
+            <button type="button" class="studio-btn-action" id="btnStudioTopicWheat">🌾 गेहूं सलाह</button>
+            <button type="button" class="studio-btn-action" id="btnStudioTopicPotato">🥔 आलू रोग</button>
+            <button type="button" class="studio-btn-action" id="btnStudioTopicOrganic">🌱 जैविक खाद</button>
+            <button type="button" class="studio-btn-action" id="btnStudioTopicWeather">🌤️ मौसम</button>
+          </div>
+
+          <div class="studio-actions-bar">
+            <div style="display:flex; gap:6px; overflow-x:auto;">
+              <button type="button" class="studio-btn-action" id="btnChatStudioGestureNamaste">🙏 नमस्ते</button>
+              <button type="button" class="studio-btn-action" id="btnChatStudioGestureExplain">👐 समझाएं</button>
+              <button type="button" class="studio-btn-action" id="btnChatStudioGesturePoint">👉 देखें</button>
+            </div>
+            <button type="button" class="studio-btn-hangup" id="btnCloseChatStudioModal">✕ समाप्त (Close)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bottomNav"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { boot, toast, speakNatural, playChime, stopSpeaking, isSpeaking, getAdvisorGender, setAdvisorGender, getActivePersona, setActivePersona, unlockAudioPlayback, AgroVoice } from '../js/ui/shell.js';
+    import { getProfile, put, all } from '../js/core/store.js';
+    import { currentLang, SPEECH_LOCALE } from '../js/core/i18n.js';
+    import { TalkingAvatar } from '../js/ui/avatar.js';
+    import { solveAgriculturalQuery, detectLanguageFromQuery, hasWord, hasAny } from '../js/data/expert-knowledge.js';
+
+    let recognition = null;
+    let isListening = false;
+    let userLocale = 'hi-IN';
+    let userLangCode = 'hi';
+    let currentlySpeakingBtn = null;
+    let chatTalkingAvatar = null;
+    let chatSpokenTexts = [];
+    let chatActiveTopic = 'general';
+    let chatMicResumeTimer = null;
+
+    function getSpeechLang(langCode = null) {
+      const code = (langCode || userLangCode || 'hi').split('-')[0].toLowerCase();
+      return SPEECH_LOCALE[code] || 'hi-IN';
+    }
+
+    const CHAT_LANG_LABELS = {
+      hi: 'हिन्दी', en: 'English', mr: 'मराठी', bho: 'भोजपुरी', mai: 'मैथिली',
+      pa: 'ਪੰਜਾਬੀ', bn: 'বাংলা', te: 'తెలుగు', ta: 'தமிழ்', gu: 'ગુજરાતી',
+      kn: 'ಕನ್ನಡ', ml: 'മലയാളം', or: 'ଓଡ଼ିଆ'
+    };
+
+    function syncChatLanguage(langCode, announce = false) {
+      const clean = (langCode || 'hi').split('-')[0].toLowerCase();
+      const changed = clean !== userLangCode;
+      userLangCode = clean;
+      userLocale = getSpeechLang(clean);
+      if (recognition) {
+        recognition.lang = userLocale;
+      }
+      if (announce && changed) {
+        const label = CHAT_LANG_LABELS[clean] || clean;
+        toast(`🌐 भाषा स्वतः बदली: ${label}`, 'info', 2200);
+      }
+    }
+
+    function speakText(text, btn = null, onComplete = null, langOverride = null) {
+      const waveform = document.getElementById('headerAudioWaveform');
+      const avatarFrame = document.getElementById('chatAvatarCallFrame');
+      const avatarSubtitle = document.getElementById('chatAvatarSpeechSubtitle');
+
+      if (isSpeaking() && currentlySpeakingBtn === btn) {
+        stopSpeaking();
+        if (waveform) waveform.classList.remove('speaking');
+        if (avatarFrame) avatarFrame.classList.remove('speaking');
+        if (chatTalkingAvatar) {
+          chatTalkingAvatar.stopSpeaking();
+          chatTalkingAvatar.setEmotion('neutral');
+        }
+        if (btn) {
+          const currentGender = getAdvisorGender();
+          const isMale = currentGender === 'male';
+          const advisorImg = isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg';
+          const advisorName = isMale ? 'दयाल जी' : 'शांति दीदी';
+          if (btn.id === 'btnTalkLiveDemo') {
+            btn.style.background = '#22C55E';
+            btn.innerHTML = `<span id="talkLiveIcon">▶️</span> <span id="talkLiveLabel">${advisorName} से लाइव बात करें</span>`;
+          } else if (btn.classList.contains('chat-action-btn')) {
+            btn.innerHTML = `<span>🔊</span> <span>${advisorName} की आवाज़</span>`;
+          } else {
+            btn.innerHTML = `<img src="${advisorImg}" onerror="this.onerror=null; this.src='${isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'}';" style="width:18px; height:18px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:4px;"> <span>🔊 ${advisorName} की आवाज़ सुनें</span>`;
+          }
+          btn.classList.remove('speaking');
+        }
+        currentlySpeakingBtn = null;
+        return;
+      }
+
+      // Reset any previous button
+      if (currentlySpeakingBtn && currentlySpeakingBtn !== btn) {
+        const curGen = getAdvisorGender();
+        const isM = curGen === 'male';
+        const advImg = isM ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg';
+        const advName = isM ? 'दयाल जी' : 'शांति दीदी';
+        if (currentlySpeakingBtn.id === 'btnTalkLiveDemo') {
+          currentlySpeakingBtn.style.background = '#22C55E';
+          currentlySpeakingBtn.innerHTML = `<span id="talkLiveIcon">▶️</span> <span id="talkLiveLabel">${advName} से लाइव बात करें</span>`;
+        } else if (currentlySpeakingBtn.classList.contains('chat-action-btn')) {
+          currentlySpeakingBtn.innerHTML = `<span>🔊</span> <span>${advName} की आवाज़</span>`;
+        } else {
+          currentlySpeakingBtn.innerHTML = `<img src="${advImg}" onerror="this.onerror=null; this.src='${isM ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'}';" style="width:18px; height:18px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:4px;"> <span>🔊 ${advName} की आवाज़ सुनें</span>`;
+        }
+        currentlySpeakingBtn.classList.remove('speaking');
+      }
+
+      const gender = getAdvisorGender();
+      const isMale = gender === 'male';
+      const advisorImg = isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg';
+
+      if (btn) {
+        if (btn.id === 'btnTalkLiveDemo') {
+          btn.style.background = '#DC2626';
+          btn.innerHTML = `<span>⏹</span> <span>बोलना रोकें / Stop</span>`;
+        } else if (btn.classList.contains('chat-action-btn')) {
+          btn.innerHTML = `<span>⏹</span> <span>रोकें</span>`;
+        } else {
+          btn.innerHTML = `<img src="${advisorImg}" onerror="this.onerror=null; this.src='${isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'}';" style="width:18px; height:18px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:4px;"> <span>⏹ रोकें / Stop</span>`;
+        }
+        btn.classList.add('speaking');
+        currentlySpeakingBtn = btn;
+      }
+
+      if (waveform) waveform.classList.add('speaking');
+      if (avatarFrame) avatarFrame.classList.add('speaking');
+      if (avatarSubtitle) {
+        avatarSubtitle.textContent = text.length > 55 ? text.substring(0, 52) + '...' : text;
+      }
+      if (chatTalkingAvatar) {
+        chatTalkingAvatar.setEmotion('encouraging');
+        chatTalkingAvatar.setSubtitle(text.length > 55 ? text.substring(0, 52) + '...' : text);
+      }
+      if (window.studioChatAvatarInstance && document.getElementById('studioChatAvatarModal')?.classList.contains('active')) {
+        window.studioChatAvatarInstance.setEmotion('encouraging');
+        const sub = document.getElementById('studioChatSpeechSubtitle');
+        if (sub) sub.textContent = text;
+      }
+
+      speakNatural(text, { 
+        lang: getSpeechLang(langOverride),
+        gender: gender,
+        persona: isMale ? 'dayal_ji' : 'shanti_didi',
+        onStart: () => {
+          if (waveform) waveform.classList.add('speaking');
+          if (avatarFrame) avatarFrame.classList.add('speaking');
+          if (chatTalkingAvatar) {
+            chatTalkingAvatar.startSpeaking(text);
+            const gestureBadge = document.getElementById('chatGestureBadge');
+            if (gestureBadge) {
+              const g = chatTalkingAvatar.gesture;
+              gestureBadge.textContent = g === 'namaste' ? '🙏 नमस्ते' : (g === 'pointing' ? '👉 लक्षण' : (g === 'explaining' ? '👐 सलाह' : '🌿 विश्राम'));
+            }
+          }
+          if (window.studioChatAvatarInstance && document.getElementById('studioChatAvatarModal')?.classList.contains('active')) {
+            window.studioChatAvatarInstance.startSpeaking(text);
+            const pill = document.getElementById('studioChatGesturePill');
+            if (pill) {
+              const g = window.studioChatAvatarInstance.gesture;
+              pill.textContent = g === 'namaste' ? '🙏 नमस्ते' : (g === 'pointing' ? '👉 लक्षण' : (g === 'explaining' ? '👐 सलाह' : '🌿 विश्राम'));
+            }
+          }
+        },
+        onSentenceStart: (sentenceChunk) => {
+          if (avatarSubtitle) {
+            avatarSubtitle.textContent = sentenceChunk.length > 55 ? sentenceChunk.substring(0, 52) + '...' : sentenceChunk;
+          }
+          const studioSub = document.getElementById('studioChatSpeechSubtitle');
+          if (studioSub) studioSub.textContent = sentenceChunk;
+        },
+        onEnd: () => {
+          if (waveform) waveform.classList.remove('speaking');
+          if (avatarFrame) avatarFrame.classList.remove('speaking');
+          if (chatTalkingAvatar) {
+            chatTalkingAvatar.stopSpeaking();
+            chatTalkingAvatar.setEmotion('neutral');
+          }
+          if (window.studioChatAvatarInstance) {
+            window.studioChatAvatarInstance.stopSpeaking();
+          }
+          if (btn) {
+            const isM = getAdvisorGender() === 'male';
+            const advImg = isM ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg';
+            const advName = isM ? 'दयाल जी' : 'शांति दीदी';
+            if (btn.id === 'btnTalkLiveDemo') {
+              btn.style.background = '#22C55E';
+              btn.innerHTML = `<span id="talkLiveIcon">▶️</span> <span id="talkLiveLabel">${advName} से लाइव बात करें</span>`;
+            } else if (btn.classList.contains('chat-action-btn')) {
+              btn.innerHTML = `<span>🔊</span> <span>${advName} की आवाज़</span>`;
+            } else {
+              btn.innerHTML = `<img src="${advImg}" onerror="this.onerror=null; this.src='${isM ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'}';" style="width:18px; height:18px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:4px;"> <span>🔊 ${advName} की आवाज़ सुनें</span>`;
+            }
+            btn.classList.remove('speaking');
+          }
+          if (currentlySpeakingBtn === btn) {
+            currentlySpeakingBtn = null;
+          }
+          if (typeof onComplete === 'function') {
+            try { onComplete(); } catch (err) { console.warn('onComplete error:', err); }
+          }
+        }
+      });
+    }
+
+    function formatInlineMarkdown(text) {
+      if (!text) return '';
+      let s = text;
+      // Badges
+      s = s.replace(/(गंभीर \(Severe\)|गंभीर)/g, '<span class="badge-severe">⚠️ $1</span>');
+      s = s.replace(/(मध्यम \(Moderate\)|मध्यम)/g, '<span class="badge-medium">⚡ $1</span>');
+      s = s.replace(/(सामान्य \(Normal\)|सामान्य)/g, '<span class="badge-safe">✅ $1</span>');
+
+      // Bold: **text**
+      s = s.replace(/\*\*(.*?)\*\*/g, '<strong style="color:#14532D; font-weight:700;">$1</strong>');
+      // Italic: *text*
+      s = s.replace(/\*(.*?)\*/g, '<em style="color:#2D6A4F;">$1</em>');
+
+      return s;
+    }
+
+    function formatChatMarkdown(text) {
+      if (!text) return '';
+
+      const lines = text.split('\n');
+      const outHtml = [];
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) {
+          outHtml.push('<div style="height:6px;"></div>');
+          continue;
+        }
+
+        // Headings: ### or ##
+        if (line.startsWith('### ')) {
+          outHtml.push(`<h4 style="color:#15803D; font-size:13.5px; font-weight:700; margin:8px 0 4px 0; border-bottom:1px solid #E2E8F0; padding-bottom:3px;">${formatInlineMarkdown(line.substring(4))}</h4>`);
+          continue;
+        }
+        if (line.startsWith('## ')) {
+          outHtml.push(`<h3 style="color:#166534; font-size:14.5px; font-weight:700; margin:10px 0 5px 0; border-bottom:1.5px solid #BBF7D0; padding-bottom:3px;">${formatInlineMarkdown(line.substring(3))}</h3>`);
+          continue;
+        }
+
+        // Highlight box for tank dosage (15 लीटर टंकी नाप)
+        if (line.includes('15 लीटर') || line.includes('15L') || line.includes('टंकी का सटीक नाप')) {
+          outHtml.push(`<div style="background:#EFF6FF; border-left:3.5px solid #3B82F6; border-radius:4px 8px 8px 4px; padding:6px 10px; margin:6px 0; font-size:12.5px; color:#1E3A8A; font-weight:500;">${formatInlineMarkdown(line)}</div>`);
+          continue;
+        }
+
+        // Highlight box for cautions / alerts
+        if (line.startsWith('⚠️') || line.includes('सावधानी:')) {
+          outHtml.push(`<div style="background:#FEF2F2; border-left:3.5px solid #EF4444; border-radius:4px 8px 8px 4px; padding:6px 10px; margin:6px 0; font-size:12px; color:#991B1B;">${formatInlineMarkdown(line)}</div>`);
+          continue;
+        }
+
+        // Desi Nuqsa / Organic highlight box
+        if (line.startsWith('🌿') || line.includes('देसी जैविक') || line.includes('देसी नुस्खा')) {
+          outHtml.push(`<div style="background:#F0FDF4; border-left:3.5px solid #22C55E; border-radius:4px 8px 8px 4px; padding:6px 10px; margin:6px 0; font-size:12px; color:#14532D;">${formatInlineMarkdown(line)}</div>`);
+          continue;
+        }
+
+        // Bullet point: • or - or *
+        if (line.startsWith('•') || line.startsWith('-') || line.startsWith('* ')) {
+          const itemText = line.replace(/^[•\-\*]\s*/, '');
+          outHtml.push(`<div style="display:flex; gap:6px; margin:3px 0; line-height:1.45;"><span style="color:#16A34A; flex-shrink:0;">🌱</span><span>${formatInlineMarkdown(itemText)}</span></div>`);
+          continue;
+        }
+
+        // Numbered item: 1. 2. 3.
+        const numMatch = line.match(/^(\d+[\.\)])\s*(.*)$/);
+        if (numMatch) {
+          outHtml.push(`<div style="display:flex; gap:6px; margin:3px 0; line-height:1.45;"><span style="color:#15803D; font-weight:700; flex-shrink:0;">${numMatch[1]}</span><span>${formatInlineMarkdown(numMatch[2])}</span></div>`);
+          continue;
+        }
+
+        // Normal paragraph line
+        outHtml.push(`<div style="line-height:1.5; margin:3px 0;">${formatInlineMarkdown(line)}</div>`);
+      }
+
+      return outHtml.join('');
+    }
+
+    function shareToWhatsApp(text) {
+      const cleanText = (text || '').replace(/<[^>]*>?/gm, '').trim();
+      const shareMsg = `🌱 *AgroSense AI कृषि परामर्श*\n\n${cleanText}\n\n-------------------------\n📲 AgroSense AI — 56-वर्षीय विशेषज्ञ प्रमाणित सलाह`;
+      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareMsg)}`;
+      if (navigator.share && /mobile|android|iphone/i.test(navigator.userAgent)) {
+        navigator.share({
+          title: 'AgroSense AI कृषि परामर्श',
+          text: shareMsg
+        }).catch(() => {
+          window.open(waUrl, '_blank');
+        });
+      } else {
+        window.open(waUrl, '_blank');
+      }
+    }
+
+    async function copyPrescriptionText(text, btn) {
+      const cleanText = (text || '').replace(/<[^>]*>?/gm, '').trim();
+      try {
+        await navigator.clipboard.writeText(cleanText);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = cleanText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      if (btn) {
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<span>✅</span> <span style="color:#16A34A; font-weight:700;">कॉपी हो गया!</span>`;
+        toast('📋 परामर्श क्लिपबोर्ड पर कॉपी हो गया!', 'success');
+        setTimeout(() => {
+          btn.innerHTML = originalHtml;
+        }, 2200);
+      }
+    }
+
+    function generateFollowUpChips(query, responseText) {
+      const q = (query || '').toLowerCase();
+      const resp = (responseText || '').toLowerCase();
+      const chips = [];
+
+      const currentGender = getAdvisorGender();
+      const advisorName = currentGender === 'male' ? 'दयाल जी' : 'शांति दीदी';
+
+      if (hasAny(q, ['चिपको', 'चिपकू', 'spreader', 'स्टीकर', 'स्टिकर', 'चिपकाने', 'सिलिकॉन']) || resp.includes('spreader') || resp.includes('चिपको')) {
+        chips.push({ text: '🧪 15L टंकी नाप (5ml)', query: 'चिपको 15 लीटर टंकी में कितना डालना है?' });
+        chips.push({ text: '🌧️ बारिश से सुरक्षा', query: 'क्या सिलिकॉन स्प्रेडर से दवा बारिश में नहीं धुलती?' });
+        chips.push({ text: '💰 बाजार भाव व बचत', query: 'सिलिकॉन स्प्रेडर की कीमत क्या है?' });
+        chips.push({ text: '🌿 कीटनाशक में मिलाना', query: 'स्प्रेडर को कीटनाशक और फफूंदनाशक में कैसे मिलाएं?' });
+      } else if (hasAny(q, ['आलू', 'potato', 'patato', 'झुलसा', 'alu', 'aalu']) || resp.includes('आलू') || resp.includes('potato') || resp.includes('झुलसा')) {
+        chips.push({ text: '🌿 देसी नुस्खा (मात्र ₹30)', query: 'आलू में सबसे सस्ता देसी नुस्खा क्या है?' });
+        chips.push({ text: '🧪 15L टंकी नाप', query: '15 लीटर टंकी में कितना डालना है?' });
+        chips.push({ text: '⏱️ छिड़काव का सही समय', query: 'छिड़काव कब करें सुबह या शाम?' });
+        chips.push({ text: '📈 आलू मंडी भाव', query: 'आज आलू का मंडी भाव क्या है?' });
+      } else if (hasAny(q, ['गेहूं', 'wheat', 'रतुआ', 'gehu', 'gehun']) || hasAny(resp, ['गेहूं', 'wheat', 'रतुआ'])) {
+        chips.push({ text: '💧 पहली सिंचाई (CRI)', query: 'गेहूं में पहली सिंचाई कब करें?' });
+        chips.push({ text: '🌾 यूरिया & जिंक नाप', query: 'गेहूं में यूरिया और जिंक की सही मात्रा बताएं' });
+        chips.push({ text: '🌿 खरपतवार नियंत्रण', query: 'गेहूं में खरपतवार नाशक दवा बताएं' });
+        chips.push({ text: '📈 गेहूं मंडी भाव', query: 'आज गेहूं का मंडी भाव क्या है?' });
+      } else if (hasAny(q, ['आम', 'mango', 'बौर', 'aam']) || (hasAny(resp, ['आम', 'mango', 'बौर']) && !resp.includes('दाम'))) {
+        chips.push({ text: '🌸 बौर झड़ने से रोकें', query: 'आम में बौर गिरने से रोकने की दवा बताएं' });
+        chips.push({ text: '🐛 मधुआ व भुनगा कीट', query: 'आम में मधुआ कीट का उपचार बताएं' });
+        chips.push({ text: '🌿 देसी काढ़ा स्प्रे', query: 'आम में जैविक देसी काढ़ा कैसे बनाएं?' });
+      } else if (q.includes('टमाटर') || resp.includes('टमाटर') || resp.includes('tomato')) {
+        chips.push({ text: '🐛 फल छेदक सुंडी', query: 'टमाटर में फल छेदक सुंडी की दवा बताएं' });
+        chips.push({ text: '🌿 पत्ती मरोड़ा रोग', query: 'टमाटर में पत्ती मुड़ रही है क्या करें?' });
+        chips.push({ text: '🧪 15L टंकी नाप', query: '15 लीटर टंकी में कितना डालना है?' });
+      } else if (q.includes('कपास') || resp.includes('कपास') || q.includes('cotton') || resp.includes('गुलाबी सुंडी')) {
+        chips.push({ text: '🐛 गुलाबी सुंडी रोकथाम', query: 'कपास में गुलाबी सुंडी की दवा बताओ' });
+        chips.push({ text: '🪤 फेरोमोन ट्रैप विधि', query: 'कपास में फेरोमोन ट्रैप कैसे लगाएं?' });
+        chips.push({ text: '🧪 15L टंकी नाप', query: 'कपास में 15 लीटर टंकी में कितना डालना है?' });
+        chips.push({ text: '📈 कपास मंडी भाव', query: 'आज कपास का मंडी भाव क्या है?' });
+      } else if (q.includes('गन्ना') || resp.includes('गन्ना') || q.includes('sugarcane')) {
+        chips.push({ text: '🎋 लाल सड़न बचाव', query: 'गन्ने में लाल सड़न रोग की रोकथाम बताएं' });
+        chips.push({ text: '🐛 कंसुआ / तना छेदक', query: 'गन्ने में कंसुआ कीट की दवा बताएं' });
+        chips.push({ text: '🧪 कल्ले बढ़ाने का फॉर्मूला', query: 'गन्ने में कल्ले और मोटाई कैसे बढ़ाएं?' });
+      } else if (q.includes('धान') || resp.includes('धान') || q.includes('paddy') || q.includes('rice')) {
+        chips.push({ text: '🌾 झुलसा / ब्लास्ट', query: 'धान में ब्लास्ट रोग का उपचार बताएं' });
+        chips.push({ text: '🐛 तना छेदक सुंडी', query: 'धान में तना छेदक की दवा बताएं' });
+        chips.push({ text: '🌾 बासमती मंडी भाव', query: 'धान का ताजा मंडी भाव क्या है?' });
+      } else if (q.includes('गाय') || q.includes('भैंस') || q.includes('पशु') || q.includes('थनैला') || resp.includes('थनैला') || resp.includes('पशु')) {
+        chips.push({ text: '🐄 थनैला देसी लेप', query: 'थनैला रोग का देसी लेप कैसे बनाएं?' });
+        chips.push({ text: '🥛 दूध व फैट वृद्धि', query: 'गाय-भैंस में दूध और फैट बढ़ाने का उपाय बताएं' });
+        chips.push({ text: '📞 1962 पशु हेल्पलाइन', query: 'पशु चिकित्सा हेल्पलाइन नंबर क्या है?' });
+      } else if (q.includes('खाद') || q.includes('जैविक') || resp.includes('जीवामृत') || resp.includes('यूरिया')) {
+        chips.push({ text: '🌱 जीवामृत बनाने की विधि', query: 'जैविक जीवामृत कैसे बनाएं?' });
+        chips.push({ text: '🧪 नैनो यूरिया स्प्रे नाप', query: 'नैनो यूरिया का सही नाप क्या है?' });
+        chips.push({ text: '🌾 DAP का विकल्प', query: 'DAP खाद की जगह क्या डालें?' });
+      } else if (q.includes('मंडी') || q.includes('भाव') || resp.includes('msp') || resp.includes('मंडी')) {
+        chips.push({ text: '🌾 गेहूं & सरसों भाव', query: 'गेहूं और सरसों का ताजा भाव बताएं' });
+        chips.push({ text: '🥔 आलू & प्याज भाव', query: 'आलू और प्याज का ताजा मंडी भाव' });
+        chips.push({ text: '🚜 e-NAM पर बिक्री', query: 'e-NAM पोर्टल पर फसल कैसे बेचें?' });
+      } else {
+        chips.push({ text: '🌾 गेहूं सलाह', query: 'गेहूं की फसल की मुख्य सलाह बताएं' });
+        chips.push({ text: '🥔 आलू रोग', query: 'आलू में झुलसा रोग की दवा बताएं' });
+        chips.push({ text: '🌿 सस्ता देसी नुस्खा', query: 'कीटों से बचाव का देसी नुस्खा बताएं' });
+        chips.push({ text: '📈 आज का मंडी भाव', query: 'आज प्रमुख फसलों का मंडी भाव क्या है?' });
+      }
+
+      // Always include 1 direct hotline call chip
+      chips.push({ text: `📞 ${advisorName} से लाइव कॉल`, isCall: true });
+
+      return chips;
+    }
+
+    function renderBotMessage(text, options = { autoSpeak: false, audioText: null, query: '', source: '' }) {
+      const chatArea = document.getElementById('chatArea');
+      const botDiv = document.createElement('div');
+      botDiv.className = 'msg bot animate-slide-up';
+
+      const currentGender = getAdvisorGender();
+      const isMale = currentGender === 'male';
+      const advisorImg = isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg';
+      const advisorName = isMale ? 'दयाल जी' : 'शांति दीदी';
+
+      // 1. Advisor Header with online status and certified badge
+      const badgeHtml = `<span style="font-size:9.5px; color:#16A34A; margin-left:4px; font-weight:700; background:rgba(34,197,94,0.12); padding:2px 7px; border-radius:8px;">● प्रमाणित AI विशेषज्ञ</span>`;
+
+      const headerDiv = document.createElement('div');
+      headerDiv.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; border-bottom:1px solid rgba(45,80,22,0.08); padding-bottom:5px;';
+      headerDiv.innerHTML = `
+        <div style="display:flex; align-items:center; gap:8px;">
+          <img class="avatar-bot-img" src="${advisorImg}" onerror="this.onerror=null; this.src='${isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'}';" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:2px solid #22C55E; box-shadow:0 1px 4px rgba(34,197,94,0.3);">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <strong class="persona-name-bot" style="font-size:12.5px; color:var(--earth-green-dark);">${advisorName}</strong>
+            ${badgeHtml}
+          </div>
+        </div>
+        <span style="font-size:10px; color:var(--deep-charcoal-muted);">${new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}</span>
+      `;
+      botDiv.appendChild(headerDiv);
+
+      // 2. Formatted Markdown Body
+      const contentSpan = document.createElement('div');
+      contentSpan.className = 'bot-msg-content';
+      contentSpan.innerHTML = formatChatMarkdown(text);
+      botDiv.appendChild(contentSpan);
+
+      // Spoken text to use for speech synthesis
+      const speechToPlay = options.audioText || text.replace(/<[^>]*>?/gm, '').replace(/[\*#•]/g, '').trim();
+      const msgLang = (options.lang || userLangCode || 'hi').split('-')[0].toLowerCase();
+
+      // 3. Message Action Bar (Copy, WhatsApp Share, Voice Listen)
+      const actionsDiv = document.createElement('div');
+      actionsDiv.className = 'msg-action-bar';
+
+      // Listen Button
+      const listenBtn = document.createElement('button');
+      listenBtn.type = 'button';
+      listenBtn.className = 'chat-action-btn btn-listen';
+      listenBtn.dataset.lang = msgLang;
+      listenBtn.innerHTML = `<span>🔊</span> <span>${advisorName} की आवाज़</span>`;
+      listenBtn.onclick = (e) => {
+        e.stopPropagation();
+        speakText(speechToPlay, listenBtn, null, listenBtn.dataset.lang || msgLang);
+      };
+      actionsDiv.appendChild(listenBtn);
+
+      // Copy Button
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'chat-action-btn btn-copy';
+      copyBtn.innerHTML = `<span>📋</span> <span>कॉपी करें</span>`;
+      copyBtn.onclick = (e) => {
+        e.stopPropagation();
+        copyPrescriptionText(text, copyBtn);
+      };
+      actionsDiv.appendChild(copyBtn);
+
+      // WhatsApp Share Button
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'chat-action-btn btn-whatsapp';
+      shareBtn.innerHTML = `<span>📲</span> <span>WhatsApp</span>`;
+      shareBtn.onclick = (e) => {
+        e.stopPropagation();
+        shareToWhatsApp(text);
+      };
+      actionsDiv.appendChild(shareBtn);
+
+      botDiv.appendChild(actionsDiv);
+
+      // 4. Dynamic Context-Aware Suggestion Chips
+      const chips = generateFollowUpChips(options.query || '', text);
+      if (chips && chips.length > 0) {
+        const chipsContainer = document.createElement('div');
+        chipsContainer.className = 'followup-chips-container';
+
+        chips.forEach(chip => {
+          const chipBtn = document.createElement('button');
+          chipBtn.type = 'button';
+          chipBtn.className = `followup-chip ${chip.isCall ? 'chip-call' : ''}`;
+          chipBtn.innerHTML = chip.text;
+          chipBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (chip.isCall) {
+              const curGen = getAdvisorGender();
+              window.location.href = `expert.html?call=1&persona=${curGen === 'male' ? 'dayal_ji' : 'shanti_didi'}`;
+            } else {
+              handleSend(chip.query, false);
+            }
+          };
+          chipsContainer.appendChild(chipBtn);
+        });
+
+        botDiv.appendChild(chipsContainer);
+      }
+
+      chatArea.appendChild(botDiv);
+      setTimeout(() => {
+        botDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 40);
+
+      if (options.autoSpeak) {
+        speakText(speechToPlay, listenBtn, null, msgLang);
+      }
+    }
+
+    function renderUserMessage(text) {
+      const chatArea = document.getElementById('chatArea');
+      const userDiv = document.createElement('div');
+      userDiv.className = 'msg user animate-slide-up';
+      userDiv.textContent = text;
+      chatArea.appendChild(userDiv);
+      setTimeout(() => {
+        userDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 30);
+    }
+
+    async function handleSend(text, fromVoice = false) {
+      if (!text || !text.trim()) return;
+      const cleanInput = text.trim();
+      unlockAudioPlayback();
+
+      // Human-like Interruption: stop speaking immediately when farmer speaks or sends new message
+      if (chatMicResumeTimer) {
+        clearTimeout(chatMicResumeTimer);
+        chatMicResumeTimer = null;
+      }
+      if (isSpeaking()) {
+        stopSpeaking();
+      }
+
+      playChime('click');
+
+      // 1. Render User message to chat thread
+      renderUserMessage(cleanInput);
+
+      // Save user message to IndexedDB (non-blocking)
+      const userMsgRecord = {
+        id: `msg_u_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        sender: 'user',
+        text: cleanInput,
+        timestamp: new Date().toISOString()
+      };
+      put('messages', userMsgRecord).catch(e => console.warn('IDB store user msg:', e));
+
+      // 2. Stage 2 & 3: Render Dedicated AI Analysis Indicator Card
+      const chatArea = document.getElementById('chatArea');
+      const curGen = getAdvisorGender();
+      const isM = curGen === 'male';
+      const advImg = isM ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg';
+      const advTitle = isM ? 'दयाल जी' : 'शांति दीदी';
+
+      const analysisCard = document.createElement('div');
+      analysisCard.className = 'msg bot analysis-indicator-card animate-slide-up';
+      analysisCard.id = 'analysisCard';
+      analysisCard.innerHTML = `
+        <div class="analysis-header">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <img src="${advImg}" class="avatar-bot-img" onerror="this.onerror=null; this.src='${isM ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'}';" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:2px solid #22C55E;">
+            <div>
+              <strong style="font-size:12.5px; color:var(--earth-green-dark);">${advTitle}</strong>
+              <span class="badge-analyzing">🔍 गहन विश्लेषण चल रहा है...</span>
+            </div>
+          </div>
+          <span style="font-size:10px; color:#16A34A; font-weight:700; background:rgba(34,197,94,0.12); padding:2px 7px; border-radius:8px;">✓ पूरी बात पहचानी गई</span>
+        </div>
+        <div class="analysis-query-box">
+          🗣️ <strong>आपकी बात:</strong> "${cleanInput}"
+        </div>
+        <div class="analysis-steps-list">
+          <div class="analysis-step-item">
+            <div class="analysis-spinner" id="analysisSpinner"></div>
+            <span id="analysisStepText">🌾 फसल / पशु लक्षण व ICAR-IVRI डाटाबेस मिलान...</span>
+          </div>
+          <div class="analysis-progress-track">
+            <div class="analysis-progress-bar" id="analysisProgressBar" style="width:38%;"></div>
+          </div>
+        </div>
+      `;
+      chatArea.appendChild(analysisCard);
+      setTimeout(() => analysisCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
+
+      // Set attentive avatar state while retrieving knowledge
+      if (chatTalkingAvatar) {
+        chatTalkingAvatar.setEmotion('encouraging');
+        chatTalkingAvatar.setSubtitle('सटीक कृषि परामर्श तैयार किया जा रहा है...');
+      }
+
+      // Collect recent conversation history from DOM for multi-turn conversational awareness
+      const history = [];
+      const chatNodes = document.querySelectorAll('#chatArea .msg:not(.analysis-indicator-card)');
+      chatNodes.forEach(node => {
+        if (node.classList.contains('user')) {
+          const t = node.textContent.trim();
+          if (t && t !== cleanInput) history.push({ role: 'user', text: t });
+        } else if (node.classList.contains('bot')) {
+          const content = node.querySelector('.bot-msg-content');
+          const t = (content ? content.textContent : node.textContent).trim();
+          if (t) history.push({ role: 'assistant', text: t.substring(0, 300) });
+        }
+      });
+      const recentHistory = history.slice(-6);
+      const turnsCount = history.filter(h => h.role === 'user').length;
+      const turnDetectedLang = detectLanguageFromQuery(cleanInput, userLangCode);
+      if (turnDetectedLang && turnDetectedLang !== userLangCode) {
+        syncChatLanguage(turnDetectedLang, true);
+      }
+
+      let respText = '';
+      let respAudio = '';
+      let respSource = 'autonomous_knowledge_engine';
+      let respLang = turnDetectedLang || userLangCode || 'hi';
+
+      if (navigator.onLine) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 18000);
+          const geminiKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('agrosense_gemini_key') || '';
+          let chatApiUrl = '/api/ai/chat';
+          if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null' || (window.location.port && window.location.port !== '8080')) {
+            chatApiUrl = 'http://127.0.0.1:8080/api/ai/chat';
+          }
+          const resp = await fetch(chatApiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(geminiKey ? { 'x-gemini-api-key': geminiKey } : {})
+            },
+            body: JSON.stringify({
+              query: cleanInput,
+              persona: isM ? 'dayal_ji' : 'shanti_didi',
+              lang: turnDetectedLang || 'auto',
+              api_key: geminiKey,
+              apiKey: geminiKey,
+              history: recentHistory,
+              turns_count: turnsCount,
+              active_topic: chatActiveTopic,
+              spoken_texts: chatSpokenTexts.slice(-8),
+              context: {
+                history: recentHistory,
+                turns_count: turnsCount,
+                active_topic: chatActiveTopic,
+                spoken_texts: chatSpokenTexts.slice(-8)
+              }
+            }),
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data.status === 'success') {
+              respText = data.solution_markdown || data.text;
+              respAudio = data.audio_text;
+              respSource = data.source || 'autonomous_knowledge_engine';
+              if (data.topic) chatActiveTopic = data.topic;
+              if (data.detected_lang) respLang = data.detected_lang;
+            }
+          }
+        } catch (err) {
+          console.warn('Backend chat API fallback:', err);
+        }
+      }
+
+      // If backend was unreachable or returned empty, fallback seamlessly to client-side master engine
+      if (!respText) {
+        const responseObj = generateKnowledgeResponse(cleanInput, turnDetectedLang || userLangCode, {
+          history: recentHistory,
+          turnsCount,
+          activeTopic: chatActiveTopic,
+          spokenTexts: chatSpokenTexts.slice(-8)
+        });
+        respText = typeof responseObj === 'object' ? responseObj.text : responseObj;
+        respAudio = typeof responseObj === 'object' ? responseObj.audioText : null;
+        if (typeof responseObj === 'object' && responseObj.topic) chatActiveTopic = responseObj.topic;
+        if (typeof responseObj === 'object' && responseObj.detectedLang) respLang = responseObj.detectedLang;
+        respSource = 'autonomous_knowledge_engine';
+      }
+
+      if (respLang && respLang !== userLangCode) {
+        syncChatLanguage(respLang, true);
+      }
+
+      const spokenSnippet = (respAudio || respText || '').trim();
+      if (spokenSnippet) {
+        chatSpokenTexts.push(spokenSnippet);
+        if (chatSpokenTexts.length > 10) chatSpokenTexts.shift();
+      }
+
+      // Remove loading indicator immediately without artificial delays
+      if (analysisCard && analysisCard.parentNode) {
+        analysisCard.remove();
+      }
+
+      // Always auto-speak answer with talking avatar so farmer gets immediate vocal guidance
+      renderBotMessage(respText, { autoSpeak: true, audioText: respAudio, query: cleanInput, source: respSource, lang: respLang });
+
+      // Save bot response to IndexedDB (non-blocking)
+      const botMsgRecord = {
+        id: `msg_b_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        sender: 'bot',
+        text: respText,
+        source: respSource,
+        timestamp: new Date().toISOString()
+      };
+      put('messages', botMsgRecord).catch(e => console.warn('IDB store bot msg:', e));
+    }
+    window.handleSend = handleSend;
+    window.setActivePersona = setActivePersona;
+    window.getActivePersona = getActivePersona;
+    window.getActiveChatLanguage = () => userLangCode;
+    window.speakNatural = speakNatural;
+    window.speakText = speakText;
+
+    function generateKnowledgeResponse(query, lang, context = null) {
+      const curGender = getAdvisorGender();
+      const personaId = curGender === 'male' ? 'dayal_ji' : 'shanti_didi';
+      
+      // Consult 56-year veteran master engine (102+ diseases, livestock, mandi rates, NPK)
+      try {
+        const expertSol = solveAgriculturalQuery(query, lang || userLangCode, personaId, context);
+        if (expertSol && expertSol.solutionMarkdown) {
+          return {
+            text: `${expertSol.title}\n\n${expertSol.solutionMarkdown}`,
+            audioText: expertSol.audioText,
+            topic: expertSol.topic,
+            detectedLang: expertSol.detectedLang
+          };
+        }
+      } catch (err) {
+        console.warn('Expert engine fallback:', err);
+      }
+
+      const q = query.toLowerCase();
+
+      // 0. Chipko / Silicon Spreader (Must be before potato chips check)
+      if (hasAny(q, ['चिपको', 'चिपकू', 'spreader', 'स्टीकर', 'स्टिकर', 'सिलिकॉन', 'चिपकाने'])) {
+        return {
+          text: "🧴 **सिलिकॉन स्प्रेडर & स्टीकर (चिपको) सही उपयोग व नाप:**\n\n1. **15 लीटर स्प्रे टंकी नाप:** मात्र **5 मिली (0.33 ml/L)** डालें। कभी भी 5ml से ज्यादा न डालें।\n2. **प्रति एकड़ नाप:** 45-50 मिली प्रति 150 लीटर पानी।\n3. **घोलने की सही विधि:** पहले कीटनाशक/फफूंदनाशक को पानी में अच्छी तरह घोलें, सबसे अंत में चिपको मिलाकर 1 मिनट हिलाएं।\n4. **फायदे:** दवा पत्तियों पर तुरंत एकसमान फैलकर चिपक जाती है, 30 मिनट में वर्षा-रोधी (Rain-fast) बन जाती है और 30-40% दवा की बचत होती है।",
+          audioText: "15 लीटर की स्प्रे टंकी में मात्र 5 मिली सिलिकॉन चिपको मिलाएं। इसे सबसे अंत में घोलें।"
+        };
+      }
+
+      // 1. Bovine Mastitis / थनैला (Strict priority before dairy)
+      if (hasAny(q, ['थनैला', 'थन', 'mastitis', 'दूध में खून', 'गांठ', 'thanela', 'than'])) {
+        return {
+          text: "🐄 **पशुओं में थनैला रोग (Mastitis) — IVRI आपातकालीन उपचार:**\n\n1. **इंट्रामैमरी ट्यूब:** थन का खराब दूध पूरी तरह खाली करके *Pendistrin-SH* या *Cefenil* ट्यूब चढ़ाएं।\n2. **एंटीबायोटिक (पशु चिकित्सक द्वारा):** *Intacef Tazo (3.375g)* लगातार 3 दिन लगवाएं।\n3. **देसी लेप:** 250g एलोवेरा + 50g हल्दी + 15g चूना पीसकर थन पर दिन में 3 बार लगाएं।\n4. **सरकारी एम्बुलेंस:** 1962 (टोल फ्री) पर तुरंत संपर्क करें।",
+          audioText: "थनैला में खराब दूध निकालकर पेंडिस्ट्रिन ट्यूब चढ़ाएं और एलोवेरा, हल्दी व चूने का लेप लगाएं। 1962 पर कॉल करके पशु डॉक्टर को दिखाएं।"
+        };
+      }
+
+      // 2. Animal Fever / Bukhar / Off-feed / चारा नहीं खा रही
+      if (hasAny(q, ['बुखार', 'bukhar', 'fever', 'bimar', 'बीमार', 'चारा नहीं', 'खाना नहीं', 'सुस्त', 'sust', 'chara nahi', 'off feed', 'sick', 'temperature'])) {
+        return {
+          text: "🐄 **मवेशी बुखार, सुस्ती व प्राथमिक पशु चिकित्सा (IVRI प्रोटोकॉल):**\n\n1. **बुखार व दर्द निवारक:** *Melonex Plus* (Meloxicam + Paracetamol) 15-20ml बड़े पशु को मांस (I/M) में लगवाएं।\n2. **पाचन व भूख:** *Himalayan Batisa* 50g या *Anorexon* बोलस सुबह-शाम गुड़ में मिलाकर दें।\n3. **प्राथमिक देखभाल:** पशु को छायादार व हवादार जगह बांधें, सिर पर ताज़ा ठंडा पानी डालें और ओआरएस/इलेक्ट्रोल का पानी पिलाएं।\n4. **हेल्पलाइन:** तुरंत **1962 (टोल फ्री)** पर डायल कर मोबाइल वेटरनरी यूनिट बुलाएं।",
+          audioText: "पशु के बुखार के लिए मेलोनेक्स प्लस इंजेक्शन लगवाएं, सिर पर ताजा पानी डालें और 1962 पर कॉल करके पशु डॉक्टर को तुरंत दिखाएं।"
+        };
+      }
+
+      // 3. Animal Bloat / Afara / पेट फूलना
+      if (hasAny(q, ['अफारा', 'afara', 'bloat', 'पेट फूलना', 'पेट फूल', 'pet phoolna', 'pet dard'])) {
+        return {
+          text: "🐄 **पशुओं में अफारा (Bloat / गैस) — आपातकालीन जीवनरक्षक उपाय:**\n\n1. **तुरंत पिलाएं:** 100ml तारपीन का तेल (Turpentine Oil) + 500ml मीठा तेल (सरसों तेल) मिलाकर तुरंत पिलाएं।\n2. **गैस नाशक दवा:** *Tympanol* या *Bloatosil* 100ml गुनगुने पानी में घोलकर दें।\n3. **देसी नुस्खा:** 50g हींग + 100g अजवाइन + 100g काला नमक गुनगुने पानी में दें।\n4. पशु को कभी बैठने न दें, लगातार टहलाते रहें और 1962 पर कॉल करें।",
+          audioText: "अफारे के लिए 100 मिली तारपीन का तेल और 500 मिली सरसों का तेल मिलाकर तुरंत पिलाएं और पशु को टहलाते रहें।"
+        };
+      }
+
+      // 4. Dairy & Milk Nutrition / गाय / भैंस / दूध
+      if (hasAny(q, ['गाय', 'भैंस', 'पशु', 'dairy', 'cow', 'buffalo', 'दूध', 'गोवंश', 'gai', 'gaay', 'bhains', 'doodh', 'milk', 'pashu', 'bakri', 'goat'])) {
+        return {
+          text: "🐄 **पशुपालन, गोवंश व दुग्ध उत्पादन (Dairy & Veterinary Guide):**\n\n1. **दूध और फैट वृद्धि:**\n   • बाईपास फैट (Bypass Fat) 100g + एग्रिमिन फोर्ट चिलेटेड मिनरल मिक्सचर 50g प्रतिदिन दाने में मिलाकर दें।\n   • बियाने के बाद 100ml ओरल लिक्विड कैल्शियम लगातार 10 दिन दें।\n2. **हरा चारा:** बरसीम, जई या नेपियर घास के साथ सूखा भूसा (3:1 अनुपात) मिलाकर दें।\n3. **कीड़े की दवा:** साल में 2 बार (मानसून से पहले और बाद में) पेट के कीड़े की दवा (Fenbendazole/Albendazole) अवश्य दें।",
+          audioText: "दूध और फैट बढ़ाने के लिए पशु को मिनरल मिक्सचर 50 ग्राम और बाईपास फैट 100 ग्राम रोजाना दें।"
+        };
+      }
+
+      // 5. Wheat / गेहूं
+      if (hasAny(q, ['गेहूं', 'wheat', 'रतुआ', 'gehu', 'gehun'])) {
+        if (hasAny(q, ['पीलापन', 'yellow', 'पीली', 'pilapan'])) {
+          return {
+            text: "🌾 **गेहूं में पीलापन के मुख्य कारण और उपचार:**\n\n1. **नाइट्रोजन (यूरिया) की कमी:** पहली सिंचाई के बाद 25-30 किलो यूरिया प्रति एकड़ छिड़कें।\n2. **जिंक की कमी:** 0.5% जिंक सल्फेट + 2% यूरिया घोल (100 ग्राम जिंक + 400 ग्राम यूरिया प्रति 15L टंकी) का स्प्रे करें।\n3. **जड़ माहू / दीमक:** क्लोरपायरीफॉस 20% EC (1 लीटर/एकड़) सिंचाई के साथ दें।\n\nनियमित नमी बनाए रखें, अधिक पानी न भरें।",
+            audioText: "गेहूं में पीलापन के लिए पहली सिंचाई के बाद 25 किलो यूरिया और जिंक सल्फेट का संतुलित छिड़काव करें।"
+          };
+        }
+        return {
+          text: "🌾 **गेहूं फसल सलाह:**\n\n• पहली सिंचाई CRI अवस्था (21 दिन पर) अवश्य करें।\n• संतुलित उर्वरक: यूरिया 120kg, DAP 60kg, और पोटाश 40kg प्रति हेक्टेयर दें।\n• खरपतवार नियंत्रण के लिए बिस्पायरीबैक या सल्गोसल्फ्यूरॉन का प्रयोग करें।",
+          audioText: "गेहूं में पहली सिंचाई बुवाई के 21 दिन बाद सीआरआई अवस्था में करें और संतुलित उर्वरक दें।"
+        };
+      }
+
+      // 6. Paddy / Rice / धान
+      if (hasAny(q, ['धान', 'rice', 'चावल', 'dhan'])) {
+        return {
+          text: "🌾 **धान (Paddy) देखभाल सलाह:**\n\n1. **ब्लास्ट / झुलसा रोग:** ट्राइसाइक्लाज़ोल 75% WP (0.6 ग्राम/लीटर पानी) का स्प्रे करें।\n2. **तना छेदक (Stem Borer):** कार्टैप हाइड्रोक्लोराइड 4G दानेदार 8 किलो/एकड़ खेत में डालें।\n3. यूरिया की दो बराबर खुराकें टिलरिंग और फूल आने की अवस्था पर दें।",
+          audioText: "धान में झुलसा रोग के लिए ट्राइसाइक्लाज़ोल 75% WP 0.6 ग्राम प्रति लीटर पानी में छिड़कें।"
+        };
+      }
+
+      // 7. Potato / आलू
+      if (hasAny(q, ['आलू', 'potato', 'patato', 'झुलसा', 'alu', 'aalu'])) {
+        return {
+          text: "🥔 **आलू (Potato) फसल एवं रोग प्रबंधन:**\n\n1. **पछेती झुलसा (Late Blight):** पत्तियों पर काले-भूरे धब्बे दिखते ही मैंकोज़ेब 75% WP @ 2.5 ग्राम/लीटर या साइमोक्सानिल + मैंकोज़ेब @ 2g/L पानी का छिड़काव करें।\n2. **कंद बढ़वार (Tuber Growth):** बुवाई के 45-50 दिन बाद 00:52:34 घुलनशील उर्वरक (1kg/एकड़) का फोलियर स्प्रे करें।\n3. **मिट्टी चढ़ाना:** 30-35 दिन पर निराई-गुड़ाई कर पौधों पर अच्छी तरह मिट्टी चढ़ाएं ताकि धूप से आलू हरा न पड़े।",
+          audioText: "आलू में पछेती झुलसा से बचाव हेतु मैंकोज़ेब 75% WP 2.5 ग्राम प्रति लीटर पानी का छिड़काव करें।"
+        };
+      }
+
+      // 8. Tomato / टमाटर
+      if (hasAny(q, ['टमाटर', 'tomato', 'tamatar'])) {
+        return {
+          text: "🍅 **टमाटर (Tomato) सुरक्षा एवं उत्पादन सलाह:**\n\n1. **पत्ती मोड़ रोग (Leaf Curl Virus):** सफेद मक्खी द्वारा फैलता है। रोकथाम हेतु पीले चिपचिपे कार्ड लगाएं और इमिडाक्लोप्रिड 17.8% SL (0.5ml/L) स्प्रे करें।\n2. **फल छेदक सुंडी (Fruit Borer):** फेरोमोन ट्रैप लगाएं तथा नीम तेल 5ml/L या कोराजन (0.3ml/L) का छिड़काव करें।\n3. **कैल्शियम की कमी:** 0.5% कैल्शियम नाइट्रेट का स्प्रे करें।",
+          audioText: "टमाटर में फल छेदक सुंडी के लिए कोराजन 0.3 मिली प्रति लीटर का छिड़काव करें।"
+        };
+      }
+
+      // 9. Mustard & Oilseeds / सरसों
+      if (hasAny(q, ['सरसों', 'mustard', 'माहू', 'sarson', 'aphid'])) {
+        return {
+          text: "🌼 **सरसों (Mustard) देखभाल सलाह:**\n\n1. **माहू / चेपा कीट (Aphids):** डाईमेथोएट 30% EC (1.5ml/लीटर पानी) या थायमेथोक्सम 25% WG (0.5g/L) का छिड़काव करें।\n2. **सल्फर की आवश्यकता:** तेल की मात्रा बढ़ाने के लिए बेंटोनाइट सल्फर 10kg/एकड़ अवश्य दें।",
+          audioText: "सरसों में माहू कीट के लिए थायमेथोक्सम 25% WG 0.5 ग्राम प्रति लीटर पानी में छिड़कें।"
+        };
+      }
+
+      // 10. Maize / मक्का
+      if (hasAny(q, ['मक्का', 'maize', 'corn', 'makka'])) {
+        return {
+          text: "🌽 **मक्का (Maize) एवं फॉल आर्मीवॉर्म प्रबंधन:**\n\n1. **फॉल आर्मीवॉर्म (FAW):** पोंगे में इमामेक्टिन बेंजोएट 5% SG @ 0.4g प्रति लीटर पानी का छिड़काव करें।\n2. **पोटाश एवं जिंक:** भुट्टे में दानों का वजन व भराव बढ़ाने हेतु 13:00:45 का 1% घोल स्प्रे करें।",
+          audioText: "मक्का में फॉल आर्मीवॉर्म के लिए इमामेक्टिन बेंजोएट 0.4 ग्राम प्रति लीटर पानी का छिड़काव करें।"
+        };
+      }
+
+      // Default Comprehensive Advice
+      return {
+        text: "🌱 **मुख्य कृषि विशेषज्ञ परामर्श:**\n\n1. अपनी फसल की नियमित निगरानी करें और लक्षण दिखने पर तुरंत नाम या फोटो बताएं।\n2. संतुलित NPK तथा सूक्ष्म पोषक तत्वों (जिंक, बोरॉन) का ही उपयोग करें।\n3. किसान कॉल सेंटर हेतु 1800-180-1551 (टोल फ्री) पर 24x7 कॉल कर सकते हैं।",
+        audioText: "फसलों में बेहतर पैदावार के लिए नियमित निगरानी करें और किसी भी रोग या कीट का लक्षण दिखते ही बताएं।"
+      };
+    }
+
+    async function loadChatHistory() {
+      const messages = await all('messages').catch(() => []);
+      const chatArea = document.getElementById('chatArea');
+
+      if (messages && messages.length > 0) {
+        messages.sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
+        messages.forEach((m) => {
+          if (m.sender === 'user') {
+            renderUserMessage(m.text);
+          } else {
+            renderBotMessage(m.text, { autoSpeak: false, query: '' });
+          }
+        });
+      } else {
+        const farmerName = localStorage.getItem('agro_user_name') || 'किसान साथी';
+        const welcomeText = `नमस्ते ${farmerName} जी! मैं आपका AI किसान सलाहकार हूँ।\nफसल रोग, खाद की मात्रा, मौसम, मंडी भाव या सरकारी योजनाओं के बारे में कुछ भी पूछें या माइक दबाकर बोलें।`;
+        
+        renderBotMessage(welcomeText, { autoSpeak: false, query: '' });
+        put('messages', {
+          id: `msg_welcome_${Date.now()}`,
+          sender: 'bot',
+          text: welcomeText,
+          timestamp: new Date().toISOString()
+        }).catch(() => {});
+      }
+    }
+
+    async function initChat() {
+      boot({ titleKey: 'chat.title', requireAuth: false, nav: true }).catch(err => console.warn('Boot fallback in chat.html:', err));
+
+      let profile = null;
+      try {
+        profile = await getProfile();
+      } catch (err) {
+        console.warn('Profile load fallback in chat.html:', err);
+      }
+
+
+
+      userLangCode = profile?.lang || currentLang() || 'hi';
+      userLocale = getSpeechLang();
+
+      // Setup Market-Grade Continuous Speech Recognition with Live Interim Preview & Debounce
+      let silenceTimer = null;
+      let currentTranscript = '';
+      let isFinalizingVoice = false;
+      let hasConfirmedFinalVoice = false;
+
+      const voiceLiveBar = document.getElementById('voiceLiveBar');
+      const voiceLiveTranscript = document.getElementById('voiceLiveTranscript');
+      const micBtn = document.getElementById('micBtn');
+      const voiceLiveStatusBadge = document.getElementById('voiceLiveStatusBadge');
+      const voiceLiveHint = document.getElementById('voiceLiveHint');
+
+      function showVoiceBar() {
+        if (voiceLiveBar) voiceLiveBar.style.display = 'flex';
+        if (voiceLiveStatusBadge) voiceLiveStatusBadge.textContent = '🎙️ सुन रहे हैं...';
+        if (voiceLiveHint) voiceLiveHint.textContent = '(अपनी पूरी बात बोलें • 3.5s मौन या बटन दबाएं)';
+      }
+
+      function hideVoiceBar() {
+        if (voiceLiveBar) voiceLiveBar.style.display = 'none';
+        if (voiceLiveTranscript) voiceLiveTranscript.textContent = 'बोलिए... आपकी आवाज़ यहाँ दिखेगी';
+      }
+
+      function cancelVoice() {
+        clearTimeout(silenceTimer);
+        silenceTimer = null;
+        isFinalizingVoice = false;
+        hasConfirmedFinalVoice = false;
+        currentTranscript = '';
+        if (recognition && isListening) {
+          try { recognition.abort(); } catch (e) {}
+        }
+        hideVoiceBar();
+        isListening = false;
+        if (micBtn) {
+          micBtn.style.background = 'var(--earth-green)';
+          micBtn.style.transform = 'scale(1)';
+        }
+        const chatInput = document.getElementById('chatInput');
+        if (chatInput) chatInput.value = '';
+      }
+
+      function finalizeAndSendVoice() {
+        clearTimeout(silenceTimer);
+        silenceTimer = null;
+        if (isFinalizingVoice) return;
+        isFinalizingVoice = true;
+
+        const textToSend = (currentTranscript || document.getElementById('chatInput')?.value || '').trim();
+        const meaningfulChars = textToSend.replace(/[^\p{L}\p{N}]/gu, '');
+
+        // Release microphone stream cleanly before backend reply + playback
+        if (recognition) {
+          try { recognition.abort(); } catch (e) {}
+        }
+        hideVoiceBar();
+        isListening = false;
+        if (micBtn) {
+          micBtn.style.background = 'var(--earth-green)';
+          micBtn.style.transform = 'scale(1)';
+        }
+
+        // Anti-Noise Guard: discard accidental mic pops, single-syllable filler noise, or unfinalized short hums
+        if (!textToSend || meaningfulChars.length < 2 || /^(आ|अ|इ|उ|ह|हम्|uh+|um+|ah+|mm+)$/i.test(textToSend)) {
+          toast('आवाज़ स्पष्ट नहीं सुनाई दी, कृपया पुनः बोलें', 'info');
+          currentTranscript = '';
+          hasConfirmedFinalVoice = false;
+          isFinalizingVoice = false;
+          return;
+        }
+
+        const chatInput = document.getElementById('chatInput');
+        if (chatInput) chatInput.value = '';
+        currentTranscript = '';
+        hasConfirmedFinalVoice = false;
+        isFinalizingVoice = false;
+        setTimeout(() => handleSend(textToSend, true), 120);
+      }
+
+      document.getElementById('btnCancelVoice')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        cancelVoice();
+      });
+
+      document.getElementById('btnConfirmVoice')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        finalizeAndSendVoice();
+      });
+
+      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = userLocale;
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          isListening = true;
+          isFinalizingVoice = false;
+          hasConfirmedFinalVoice = false;
+          currentTranscript = '';
+          if (micBtn) {
+            micBtn.style.background = 'var(--danger)';
+            micBtn.style.transform = 'scale(1.15)';
+          }
+          showVoiceBar();
+          if (voiceLiveTranscript) {
+            voiceLiveTranscript.textContent = 'सुन रहे हैं... अपनी बात पूरी बोलिए';
+          }
+        };
+
+        recognition.onresult = (e) => {
+          // Do not capture speaker feedback while advisor audio is still speaking
+          if (isSpeaking()) return;
+
+          let accumulatedFinal = '';
+          let interimText = '';
+          let maxConf = 0;
+
+          for (let i = 0; i < e.results.length; ++i) {
+            const alt = e.results[i][0];
+            const conf = typeof alt.confidence === 'number' ? alt.confidence : 0;
+            if (conf > maxConf) maxConf = conf;
+            if (e.results[i].isFinal) {
+              if (conf > 0 && conf < 0.45) continue;
+              hasConfirmedFinalVoice = true;
+              accumulatedFinal += alt.transcript + ' ';
+            } else {
+              interimText += alt.transcript + ' ';
+            }
+          }
+
+          const combined = (accumulatedFinal + interimText).trim();
+          const meaningful = combined.replace(/[^\p{L}\p{N}]/gu, '');
+          if (!combined || meaningful.length < 2) return;
+          if (!hasConfirmedFinalVoice && maxConf > 0 && maxConf < 0.45) return;
+
+          currentTranscript = combined;
+          if (voiceLiveTranscript) {
+            voiceLiveTranscript.textContent = combined;
+          }
+          const chatInput = document.getElementById('chatInput');
+          if (chatInput) {
+            chatInput.value = combined;
+          }
+
+          if (voiceLiveStatusBadge) {
+            voiceLiveStatusBadge.textContent = '🎙️ सुन रहे हैं... बोलते रहें';
+          }
+          if (voiceLiveHint) {
+            voiceLiveHint.textContent = '(पूरी बात होने पर "✓ पूरी हुई बात" दबाएं)';
+          }
+
+          // Continuous Speech Debounce: auto-finalize only when confirmed speech or long multi-word utterance completes
+          clearTimeout(silenceTimer);
+          const wordCount = combined.split(/\s+/).filter(Boolean).length;
+          if (hasConfirmedFinalVoice || (wordCount >= 3 && meaningful.length >= 10)) {
+            silenceTimer = setTimeout(() => {
+              if (!isListening || isSpeaking()) return;
+              if (voiceLiveStatusBadge) {
+                voiceLiveStatusBadge.textContent = '⏳ बात पूरी हुई... विश्लेषण शुरू';
+              }
+              finalizeAndSendVoice();
+            }, hasConfirmedFinalVoice ? 2800 : 3500);
+          }
+        };
+
+        recognition.onend = () => {
+          clearTimeout(silenceTimer);
+          silenceTimer = null;
+          if (!isFinalizingVoice && isListening) {
+            recognition._restartAttempts = (recognition._restartAttempts || 0) + 1;
+            if (recognition._restartAttempts <= 3) {
+              setTimeout(() => {
+                if (!isFinalizingVoice && isListening && !isSpeaking()) {
+                  try { recognition.start(); } catch (_) {}
+                }
+              }, 180);
+              return;
+            }
+          }
+          if (recognition) recognition._restartAttempts = 0;
+          isListening = false;
+          hasConfirmedFinalVoice = false;
+          if (micBtn) {
+            micBtn.style.background = 'var(--earth-green)';
+            micBtn.style.transform = 'scale(1)';
+          }
+          hideVoiceBar();
+        };
+
+        recognition.onerror = (err) => {
+          console.warn('[SpeechRec] Error:', err);
+          if (recognition) recognition._restartAttempts = 99;
+          clearTimeout(silenceTimer);
+          silenceTimer = null;
+          cancelVoice();
+          if (err.error !== 'no-speech' && err.error !== 'aborted') {
+            toast('माइक्रोफ़ोन त्रुटि: कृपया दोबारा प्रयास करें', 'warning');
+          }
+        };
+      }
+
+      // Speech interruption: Stop speech immediately when mic or typing is initiated
+      document.getElementById('micBtn').addEventListener('click', () => {
+        if (chatMicResumeTimer) {
+          clearTimeout(chatMicResumeTimer);
+          chatMicResumeTimer = null;
+        }
+        if (isSpeaking()) stopSpeaking();
+        if (!recognition) return toast('Voice input not supported in browser', 'warning');
+        if (isListening) {
+          finalizeAndSendVoice();
+        } else {
+          try {
+            recognition.start();
+          } catch (e) {
+            console.warn('Recognition start retry:', e);
+            try { recognition.abort(); } catch (_) {}
+            setTimeout(() => {
+              try { recognition.start(); } catch (_) {}
+            }, 150);
+          }
+        }
+      });
+
+      const chatInputEl = document.getElementById('chatInput');
+      if (chatInputEl) {
+        chatInputEl.addEventListener('input', () => {
+          if (isSpeaking()) stopSpeaking();
+        });
+        chatInputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            const text = chatInputEl.value;
+            chatInputEl.value = '';
+            handleSend(text, false);
+          }
+        });
+      }
+
+      document.getElementById('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        const text = input ? input.value : '';
+        if (input) input.value = '';
+        handleSend(text, false);
+      });
+
+      document.getElementById('btnSend')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        const text = input ? input.value : '';
+        if (input) input.value = '';
+        handleSend(text, false);
+      });
+
+      document.getElementById('quickReplies').addEventListener('click', (e) => {
+        const pill = e.target.closest('.qr-pill');
+        if (pill) {
+          handleSend(pill.dataset.msg, false);
+        }
+      });
+
+      // Advisor Voice Persona Switcher in Chat Header
+      const btnChatFemale = document.getElementById('btnChatVoiceFemale');
+      const btnChatMale = document.getElementById('btnChatVoiceMale');
+      const chatAvatarBadge = document.getElementById('chatAvatarBadge');
+      const agentHeader = document.getElementById('agentNameHeader');
+      const chatAvatarTitle = document.getElementById('chatAvatarNameTitle');
+
+      function updateChatAdvisorUI(gender) {
+        const isMale = gender === 'male';
+        const imgPath = isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg';
+        const nameTitle = isMale ? 'दयाल जी' : 'शांति दीदी';
+
+        if (btnChatMale) {
+          btnChatMale.style.background = isMale ? 'var(--earth-green)' : 'transparent';
+          btnChatMale.style.color = isMale ? '#fff' : 'var(--deep-charcoal)';
+        }
+        if (btnChatFemale) {
+          btnChatFemale.style.background = isMale ? 'transparent' : 'var(--earth-green)';
+          btnChatFemale.style.color = isMale ? 'var(--deep-charcoal)' : '#fff';
+        }
+
+        const badgeImg = document.getElementById('chatAvatarBadgeImg');
+        if (badgeImg) {
+          badgeImg.src = imgPath;
+          badgeImg.onerror = () => { badgeImg.src = isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'; };
+        }
+        if (agentHeader) agentHeader.textContent = `${nameTitle} (AI Agro Expert)`;
+        if (chatAvatarTitle) chatAvatarTitle.textContent = `${nameTitle} (Live AI Advisor)`;
+        if (chatTalkingAvatar) chatTalkingAvatar.setPersona(isMale ? 'male' : 'female');
+        if (window.studioChatAvatarInstance) window.studioChatAvatarInstance.setPersona(isMale ? 'male' : 'female');
+
+        const studioImg = document.getElementById('studioChatModalIconImg');
+        if (studioImg) {
+          studioImg.src = imgPath;
+          studioImg.onerror = () => { studioImg.src = isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'; };
+        }
+        const studioTitle = document.getElementById('studioChatModalTitle');
+        if (studioTitle) studioTitle.textContent = `${nameTitle} (Live AI Advisor)`;
+
+        // Update all existing bot message avatar images to the active persona
+        document.querySelectorAll('.avatar-bot-img').forEach(img => {
+          img.src = imgPath;
+          img.onerror = () => { img.src = isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'; };
+        });
+        document.querySelectorAll('.persona-name-bot').forEach(el => {
+          el.textContent = nameTitle;
+        });
+
+        const btnTalkLive = document.getElementById('btnTalkLiveDemo');
+        if (btnTalkLive && !isSpeaking()) {
+          btnTalkLive.style.background = '#22C55E';
+          btnTalkLive.innerHTML = `<span id="talkLiveIcon">▶️</span> <span id="talkLiveLabel">${nameTitle} से लाइव बात करें</span>`;
+        }
+
+        const btnCallHeader = document.getElementById('btnHeaderCallExpert');
+        if (btnCallHeader) {
+          btnCallHeader.href = `expert.html?call=1&persona=${isMale ? 'dayal_ji' : 'shanti_didi'}`;
+        }
+
+        document.querySelectorAll('.chat-action-btn.btn-listen').forEach(lb => {
+          if (!lb.classList.contains('speaking')) {
+            lb.innerHTML = `<span>🔊</span> <span>${nameTitle} की आवाज़</span>`;
+          }
+        });
+
+        document.querySelectorAll('.listen-btn').forEach(lb => {
+          if (!lb.classList.contains('speaking')) {
+            lb.innerHTML = `<img src="${imgPath}" onerror="this.onerror=null; this.src='${isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'}';" style="width:16px; height:16px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:4px;"> <span>🔊 ${nameTitle} की आवाज़ सुनें</span>`;
+          }
+        });
+      }
+
+      const activeGender = getAdvisorGender();
+
+      // Initialize Face-to-Face Talking Avatar
+      const chatCanvas = document.getElementById('chatAvatarCanvas');
+      if (chatCanvas) {
+        chatTalkingAvatar = new TalkingAvatar(chatCanvas, {
+          persona: activeGender || 'male',
+          autoBlink: true,
+          autoBreathe: true,
+          size: 136
+        });
+        window.chatTalkingAvatarInstance = chatTalkingAvatar;
+      }
+
+      updateChatAdvisorUI(activeGender);
+
+      let isContinuousMode = false;
+      let continuousIndex = 0;
+      const continuousPhrases = [
+        "नमस्ते किसान भाई! मैं आपका सच्चा AI कृषि सलाहकार हूँ। आपकी पूरी फसल में हम आपके साथ हैं।",
+        "गेहूं की फसल में पीलापन दिखे तो पहली सिंचाई के बाद 25 किलो यूरिया व जिंक का संतुलित छिड़काव करें।",
+        "आलू की फसल में पछेती झुलसा से बचाव हेतु पत्तियों पर काले धब्बे दिखते ही मैंकोज़ेब का स्प्रे अवश्य करें।",
+        "जैविक खेती हेतु देसी गाय का गोबर व गोमूत्र मिलाकर बना जीवामृत पौधों को रोगमुक्त और बलशाली बनाता है।",
+        "मंडी में अपनी फसल ले जाने से पहले सफाई व ग्रेडिंग अवश्य करें, इससे आपको 15 से 20 प्रतिशत अधिक दाम मिलेगा।"
+      ];
+
+      function triggerLiveAdvisorSpeech(customText = null, targetBtn = null) {
+        const curGen = getAdvisorGender();
+        const advisorName = curGen === 'male' ? 'दयाल जी' : 'शांति दीदी';
+        const speechContent = customText || `नमस्ते किसान भाई! मैं आपका लाइव AI सलाहकार ${advisorName} हूँ। अपनी किसी भी फसल, रोग, खाद या मंडी भाव के बारे में बेझिझक बोलिए।`;
+        if (chatMicResumeTimer) {
+          clearTimeout(chatMicResumeTimer);
+          chatMicResumeTimer = null;
+        }
+        if (isListening && recognition) {
+          try { recognition.abort(); } catch (_) {}
+          isListening = false;
+        }
+        speakText(speechContent, targetBtn, () => {
+          // Wait 650ms acoustic echo-decay cooldown after advisor finishes before opening live mic
+          if (chatMicResumeTimer) clearTimeout(chatMicResumeTimer);
+          chatMicResumeTimer = setTimeout(() => {
+            chatMicResumeTimer = null;
+            if (!isSpeaking() && recognition && !isListening) {
+              toast(`🎙️ ${advisorName} सुन रहे हैं... अपनी बात बोलिए`, 'success', 3000);
+              try {
+                recognition.start();
+              } catch (_) {}
+            }
+          }, 650);
+        });
+      }
+
+      // 1-Tap Direct "▶️ लाइव बात करें" button in call panel
+      const btnTalkLive = document.getElementById('btnTalkLiveDemo');
+      const talkLiveIcon = document.getElementById('talkLiveIcon');
+      const talkLiveLabel = document.getElementById('talkLiveLabel');
+
+      if (btnTalkLive) {
+        btnTalkLive.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (chatMicResumeTimer) {
+            clearTimeout(chatMicResumeTimer);
+            chatMicResumeTimer = null;
+          }
+          if (isSpeaking() || isListening) {
+            stopSpeaking();
+            cancelVoice();
+            if (talkLiveIcon) talkLiveIcon.textContent = '▶️';
+            if (talkLiveLabel) talkLiveLabel.textContent = 'लाइव बात करें / Talk Live';
+            btnTalkLive.style.background = '#22C55E';
+          } else {
+            if (talkLiveIcon) talkLiveIcon.textContent = '⏹';
+            if (talkLiveLabel) talkLiveLabel.textContent = 'रोकें / Stop';
+            btnTalkLive.style.background = '#DC2626';
+            triggerLiveAdvisorSpeech(null, btnTalkLive);
+          }
+        });
+      }
+
+      // Tap on the Avatar Frame itself triggers instant live speech
+      const callFrame = document.getElementById('chatAvatarCallFrame');
+      if (callFrame) {
+        callFrame.addEventListener('click', () => {
+          playChime('click');
+          if (btnTalkLive) btnTalkLive.click();
+          else triggerLiveAdvisorSpeech();
+        });
+      }
+
+      // Continuous Talk Demo Mode Toggle
+      const btnContinuous = document.getElementById('btnContinuousTalkDemo');
+      const contIcon = document.getElementById('continuousTalkIcon');
+      const contLabel = document.getElementById('continuousTalkLabel');
+
+      function runContinuousLoop() {
+        if (!isContinuousMode) return;
+        const phrase = continuousPhrases[continuousIndex % continuousPhrases.length];
+        continuousIndex++;
+        speakText(phrase);
+
+        // Schedule next sentence when speaking ends or after reasonable interval
+        const checkInterval = setInterval(() => {
+          if (!isContinuousMode) {
+            clearInterval(checkInterval);
+            return;
+          }
+          if (!isSpeaking()) {
+            clearInterval(checkInterval);
+            setTimeout(() => {
+              if (isContinuousMode) runContinuousLoop();
+            }, 800);
+          }
+        }, 500);
+      }
+
+      if (btnContinuous) {
+        btnContinuous.addEventListener('click', (e) => {
+          e.stopPropagation();
+          isContinuousMode = !isContinuousMode;
+          if (isContinuousMode) {
+            btnContinuous.style.background = '#EA580C';
+            btnContinuous.style.borderColor = '#FDBA74';
+            if (contIcon) contIcon.textContent = '⏹';
+            if (contLabel) contLabel.textContent = 'डेमो बंद करें';
+            toast('🔄 लगातार बातचीत डेमो मोड सक्रिय', 'info');
+            runContinuousLoop();
+          } else {
+            btnContinuous.style.background = 'rgba(255,255,255,0.12)';
+            btnContinuous.style.borderColor = 'rgba(255,255,255,0.3)';
+            if (contIcon) contIcon.textContent = '🔄';
+            if (contLabel) contLabel.textContent = 'लगातार डेमो';
+            stopSpeaking();
+          }
+        });
+      }
+
+      btnChatFemale?.addEventListener('click', () => {
+        setActivePersona('shanti_didi');
+        updateChatAdvisorUI('female');
+        playChime('click');
+        toast('सलाहकार सक्रिय: शांति दीदी (महिला आवाज़)');
+        triggerLiveAdvisorSpeech("नमस्ते किसान भाई! मैं शांति दीदी बोल रही हूँ। अपनी फसल का हाल बताइए।");
+      });
+
+      btnChatMale?.addEventListener('click', () => {
+        setActivePersona('dayal_ji');
+        updateChatAdvisorUI('male');
+        playChime('click');
+        toast('सलाहकार सक्रिय: दयाल जी (पुरुष आवाज़)');
+        triggerLiveAdvisorSpeech("राम राम किसान भाई! मैं दयाल जी बोल रहा हूँ। आपकी खेती-बाड़ी में पूरी सहायता करूँगा।");
+      });
+
+      // Synchronize whenever advisor is switched anywhere in the app or another tab
+      window.addEventListener('agro:advisor-changed', (e) => {
+        if (e.detail && e.detail.gender) {
+          updateChatAdvisorUI(e.detail.gender);
+          if (studioChatAvatar) studioChatAvatar.setPersona(e.detail.gender);
+        }
+      });
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'agro_advisor_gender' || e.key === 'agro_advisor_persona') {
+          const g = getAdvisorGender();
+          updateChatAdvisorUI(g);
+          if (studioChatAvatar) studioChatAvatar.setPersona(g);
+        }
+      });
+
+      // Initialize Fullscreen Studio Avatar Modal for Chat
+      let studioChatAvatar = null;
+      const studioChatModal = document.getElementById('studioChatAvatarModal');
+      const btnOpenStudio = document.getElementById('btnOpenChatStudioCall');
+      const btnCloseStudio = document.getElementById('btnCloseChatStudioModal');
+
+      function openChatStudioModal() {
+        if (!studioChatModal) return;
+        studioChatModal.classList.add('active');
+        const studioCanvas = document.getElementById('studioChatModalAvatarCanvas');
+        const currentGen = getAdvisorGender() || 'male';
+        if (studioCanvas && !studioChatAvatar) {
+          studioChatAvatar = new TalkingAvatar(studioCanvas, {
+            persona: currentGen,
+            size: 280
+          });
+          window.studioChatAvatarInstance = studioChatAvatar;
+        } else if (studioChatAvatar) {
+          studioChatAvatar.setPersona(currentGen);
+        }
+        const titleEl = document.getElementById('studioChatModalTitle');
+        const iconImg = document.getElementById('studioChatModalIconImg');
+        if (titleEl) titleEl.textContent = currentGen === 'male' ? 'दयाल जी (Live AI Advisor)' : 'शांति दीदी (Live AI Advisor)';
+        if (iconImg) iconImg.src = currentGen === 'male' ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg';
+        
+        // Speak introductory greeting aloud with active lips and gestures
+        const introText = currentGen === 'male' 
+          ? 'नमस्ते किसान भाई! मैं दयाल जी हूँ, आपके लाइव स्टूडियो में पूरी फसल सहायता के लिए तैयार।'
+          : 'नमस्ते किसान भाई! मैं शांति दीदी हूँ, लाइव वीडियो स्टूडियो में आपकी फसल की हर समस्या सुनने के लिए उपस्थित।';
+        speakText(introText);
+      }
+
+      btnOpenStudio?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openChatStudioModal();
+      });
+
+      btnCloseStudio?.addEventListener('click', () => {
+        studioChatModal.classList.remove('active');
+        stopSpeaking();
+        if (studioChatAvatar) studioChatAvatar.stopSpeaking();
+      });
+
+      // Studio Modal Topic Buttons Handlers
+      document.getElementById('btnStudioTopicGreeting')?.addEventListener('click', () => {
+        const curGen = getAdvisorGender();
+        const intro = curGen === 'male'
+          ? 'नमस्ते किसान भाई! मैं दयाल जी, आपका अनुभवी किसान सलाहकार। अपनी फसल की समस्या बेझिझक बताएं।'
+          : 'नमस्ते! मैं शांति दीदी, आपकी कृषि सखी व वैज्ञानिक सलाहकार। बताइए आपकी फसल में क्या दिक्कत है?';
+        speakText(intro);
+      });
+
+      document.getElementById('btnStudioTopicWheat')?.addEventListener('click', () => {
+        speakText('गेहूं में पहली सिंचाई बुवाई के इक्कीस दिन पर सीआरआई अवस्था में करें। इसके बाद पच्चीस किलो यूरिया प्रति एकड़ छिड़कें।');
+      });
+
+      document.getElementById('btnStudioTopicPotato')?.addEventListener('click', () => {
+        speakText('आलू में पछेती झुलसा से बचाव हेतु पत्तियों पर काले धब्बे दिखते ही मैंकोज़ेब पचहत्तर प्रतिशत का दो ग्राम प्रति लीटर छिड़काव करें।');
+      });
+
+      document.getElementById('btnStudioTopicOrganic')?.addEventListener('click', () => {
+        speakText('देसी गाय का गोबर, गोमूत्र, बेसन और गुड़ मिलाकर जीवामृत बनाएं। अड़तालीस घंटे बाद सिंचाई के पानी के साथ खेत में दें।');
+      });
+
+      document.getElementById('btnStudioTopicWeather')?.addEventListener('click', () => {
+        speakText('आज हवा की गति बारह किलोमीटर प्रति घंटा और मौसम अनुकूल है। अगले दो दिन तक कीटनाशक छिड़काव के लिए उत्तम समय है।');
+      });
+
+      document.getElementById('btnChatStudioGestureNamaste')?.addEventListener('click', () => {
+        studioChatAvatar?.setGesture('namaste', 3500);
+        const pill = document.getElementById('studioChatGesturePill');
+        if (pill) pill.textContent = '🙏 नमस्ते';
+      });
+      document.getElementById('btnChatStudioGestureExplain')?.addEventListener('click', () => {
+        studioChatAvatar?.setGesture('explaining', 4000);
+        const pill = document.getElementById('studioChatGesturePill');
+        if (pill) pill.textContent = '👐 समझाएं';
+      });
+      document.getElementById('btnChatStudioGesturePoint')?.addEventListener('click', () => {
+        studioChatAvatar?.setGesture('pointing', 4000);
+        const pill = document.getElementById('studioChatGesturePill');
+        if (pill) pill.textContent = '👉 देखें';
+      });
+
+      // Toggle Avatar Mode (Minimize / Expand)
+      const btnToggleMode = document.getElementById('btnToggleAvatarMode');
+      const avatarPanel = document.getElementById('chatAvatarCallPanel');
+      if (btnToggleMode && avatarPanel) {
+        btnToggleMode.addEventListener('click', () => {
+          const callFrame = document.getElementById('chatAvatarCallFrame');
+          const modeIcon = document.getElementById('avatarModeIcon');
+          const modeLabel = document.getElementById('avatarModeLabel');
+          const isHidden = callFrame.style.display === 'none';
+          if (isHidden) {
+            callFrame.style.display = 'block';
+            avatarPanel.style.padding = '10px 14px';
+            if (modeIcon) modeIcon.textContent = '👁️';
+            if (modeLabel) modeLabel.textContent = 'सक्रिय';
+          } else {
+            callFrame.style.display = 'none';
+            avatarPanel.style.padding = '6px 14px';
+            if (modeIcon) modeIcon.textContent = '🔇';
+            if (modeLabel) modeLabel.textContent = 'छिपा';
+          }
+        });
+      }
+
+      // Load full conversation history from IndexedDB
+      await loadChatHistory();
+
+      // Handle URL query parameter if passed from disease-db or other pages
+      const urlParams = new URLSearchParams(window.location.search);
+      const initialQuery = urlParams.get('query') || urlParams.get('q') || urlParams.get('disease');
+      if (initialQuery) {
+        const input = document.getElementById('chatInput');
+        if (input) {
+          input.value = initialQuery;
+          setTimeout(() => {
+            document.getElementById('btnSend')?.click();
+          }, 400);
+        }
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initChat);
+    } else {
+      initChat();
+    }
+  </script>
+</body>
+
+</html>

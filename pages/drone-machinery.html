@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AgroSense AI — Drone Spraying & Farm Machinery Sharing (ड्रोन व कृषि यंत्र)</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <style>
+    .daas-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: var(--space-4);
+      padding-bottom: 95px;
+    }
+
+    .daas-tab-bar {
+      display: flex;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: var(--radius-xl);
+      margin-bottom: var(--space-4);
+      gap: 4px;
+    }
+
+    .daas-tab-btn {
+      flex: 1;
+      padding: 10px 14px;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .daas-tab-btn.active {
+      background: #fff;
+      color: #15803d;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .drone-sim-card {
+      background: #0f172a;
+      border-radius: var(--radius-xl);
+      padding: var(--space-4);
+      color: #fff;
+      margin-bottom: var(--space-4);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+    }
+
+    .drone-flight-canvas {
+      width: 100%;
+      height: 220px;
+      background: #1e293b;
+      border-radius: var(--radius-lg);
+      margin: 12px 0;
+      position: relative;
+      display: block;
+    }
+
+    .pilot-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      padding: var(--space-3);
+      margin-bottom: var(--space-3);
+      border: 1px solid #e2e8f0;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.15s ease;
+    }
+
+    .pilot-card:hover {
+      transform: translateY(-1px);
+    }
+
+    .machinery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .machine-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      padding: var(--space-4);
+      border: 1px solid #e2e8f0;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .telemetry-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .telemetry-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body class="bg-surface">
+  <div id="app">
+    <div class="farmer-app">
+      <header class="app-header">
+        <button id="btnBack" class="icon-btn" aria-label="Back" title="पीछे जाएं / Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 class="header-title">ड्रोन व कृषि यंत्र / Drone & Machinery</h1>
+        <button id="btnVoiceGuide" class="icon-btn" title="गाइड सुनें / Audio Guide" aria-label="Audio Guide">🔊</button>
+      </header>
+
+      <main class="farmer-content animate-slide-up daas-container">
+        <!-- Dual Tab Switcher -->
+        <div class="daas-tab-bar">
+          <button type="button" class="daas-tab-btn active" id="tabDrone">
+            <span>🚁</span> ड्रोन स्प्रे बुकिंग (Drone Spray)
+          </button>
+          <button type="button" class="daas-tab-btn" id="tabMachinery">
+            <span>🚜</span> कृषि यंत्र शेयरिंग (Tractor Uber)
+          </button>
+        </div>
+
+        <!-- TAB 1: DRONE SPRAYING AS A SERVICE (DaaS) -->
+        <div id="sectionDrone">
+          <!-- Live Interactive Flight & Spray Telemetry Simulator -->
+          <div class="drone-sim-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span class="badge" style="background:#22c55e20; color:#4ade80; border:1px solid #22c55e40;">
+                  ● DGCA प्रमाणित कृषि ड्रोन रडार
+                </span>
+                <h3 style="margin:4px 0 0 0; font-size:16px; color:#fff;">
+                  स्मार्ट ड्रोन छिड़काव सिम्युलेटर (Live Spray Telemetry)
+                </h3>
+              </div>
+              <button id="btnStartDroneFlight" class="btn btn-sm" style="background:#22c55e; color:#0f172a; font-weight:800;">
+                ▶️ लाइव उड़ान टेस्ट (Test Flight)
+              </button>
+            </div>
+
+            <!-- Animated Canvas Swath Flight Simulation -->
+            <canvas id="droneSimCanvas" class="drone-flight-canvas" width="600" height="220"></canvas>
+
+            <!-- Live Telemetry Readout -->
+            <div class="telemetry-row">
+              <div class="telemetry-pill">
+                <div style="font-size:9px; color:#94a3b8;">उड़ान गति (Speed)</div>
+                <div style="font-size:14px; font-weight:800; color:#38bdf8;" id="telSpeed">4.5 m/s</div>
+              </div>
+              <div class="telemetry-pill">
+                <div style="font-size:9px; color:#94a3b8;">स्प्रे स्वाथ (Swath)</div>
+                <div style="font-size:14px; font-weight:800; color:#4ade80;" id="telSwath">4.0 m</div>
+              </div>
+              <div class="telemetry-pill">
+                <div style="font-size:9px; color:#94a3b8;">जल बचत (Water Saved)</div>
+                <div style="font-size:14px; font-weight:800; color:#facc15;" id="telWater">90% (180 L)</div>
+              </div>
+              <div class="telemetry-pill">
+                <div style="font-size:9px; color:#94a3b8;">छिड़काव समय (Time)</div>
+                <div style="font-size:14px; font-weight:800; color:#f472b6;" id="telTime">16 मिनट</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Drone Booking Configuration Card -->
+          <div class="card" style="background:#fff; border-radius:var(--radius-xl); padding:var(--space-4); margin-bottom:var(--space-4); border:1px solid #e2e8f0; box-shadow:var(--shadow-sm);">
+            <h3 style="font-size:15px; margin-bottom:12px; color:#1e293b;">
+              📋 ड्रोन छिड़काव बुकिंग फॉर्म (Drone Spray Booking)
+            </h3>
+
+            <div class="grid-2 gap-3" style="margin-bottom:12px;">
+              <div>
+                <label style="font-size:11px; font-weight:700; color:#475569;">खेत चुनें (Select Geofenced Plot)</label>
+                <select id="dronePlotSelect" class="form-input form-select" style="margin-top:4px;">
+                  <option value="2.5" selected>उत्तर टोला खेत (North Plot) • 2.50 एकड़</option>
+                  <option value="3.2">नहर वाला खेत (Canal Plot) • 3.20 एकड़</option>
+                  <option value="1.85">काली मिट्टी चक (Black Soil Plot) • 1.85 एकड़</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11px; font-weight:700; color:#475569;">छिड़काव सामग्री (Spray Formulation)</label>
+                <select id="droneRecipeSelect" class="form-input form-select" style="margin-top:4px;">
+                  <option value="nano_urea">IFFCO नैनो यूरिया + नैनो डीएपी (पर्णीय पोषण)</option>
+                  <option value="fungicide">जैविक फफूंदनाशक (ट्राइकोडर्मा / स्यूडोमोनास)</option>
+                  <option value="zinc_micro">जिंक सल्फेट व सूक्ष्म पोषक तत्व कॉकटेल</option>
+                  <option value="insecticide">कीटनाशक (गुलाबी सुंडी / माहू रोकथाम)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Pricing Breakdown -->
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:var(--radius-lg); padding:12px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <div style="font-size:10px; color:#166534; font-weight:600;">सरकारी सब्सिडी दर (Govt Subsidized Rate)</div>
+                <div style="font-size:14px; font-weight:800; color:#15803d;">₹450 प्रति एकड़ (Flat Rate)</div>
+              </div>
+              <div>
+                <div style="font-size:10px; color:#166534; font-weight:600;">कुल देय राशि (Total Cost)</div>
+                <div style="font-size:20px; font-weight:900; color:#15803d;" id="droneTotalCost">₹1,125</div>
+              </div>
+            </div>
+
+            <button type="button" id="btnBookDrone" class="btn btn-primary btn-full btn-lg">
+              🚁 प्रमाणित ड्रोन पायलट बुक करें (Confirm Booking)
+            </button>
+          </div>
+
+          <!-- Nearby Certified Pilots -->
+          <h3 class="section-title">निकटतम प्रमाणित ड्रोन पायलट (Nearby Verified Pilots)</h3>
+          <div id="pilotList">
+            <div class="pilot-card">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="font-size:32px; background:#f1f5f9; padding:6px; border-radius:12px;">👨‍✈️</div>
+                <div>
+                  <strong style="font-size:14px; color:#1e293b;">किसान ड्रोन सेवा (Kisan Drone Hub)</strong>
+                  <div style="font-size:11px; color:#64748b;">📍 बिहटा • 3.8 km दूर • ⭐ 4.9 (482 उड़ानें)</div>
+                  <div style="font-size:10px; color:#059669; font-weight:600;">✅ DGCA रिमोट पायलट लाइसेंस प्रमाणित</div>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="alert('कॉल कनेक्ट की जा रही है: +91 98765 43210')">📞 कॉल करें</button>
+            </div>
+
+            <div class="pilot-card">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="font-size:32px; background:#f1f5f9; padding:6px; border-radius:12px;">👨‍✈️</div>
+                <div>
+                  <strong style="font-size:14px; color:#1e293b;">भारत एग्री ड्रोन फ्लीट (Bharat Fleet)</strong>
+                  <div style="font-size:11px; color:#64748b;">📍 दानापुर • 6.2 km दूर • ⭐ 4.8 (310 उड़ानें)</div>
+                  <div style="font-size:10px; color:#059669; font-weight:600;">✅ 16L हेक्साकॉप्टर फ्लीट उपलब्ध</div>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="alert('कॉल कनेक्ट की जा रही है: +91 98765 43211')">📞 कॉल करें</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: KISAN MACHINERY SHARING ("UBER FOR TRACTORS") -->
+        <div id="sectionMachinery" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <p style="font-size:12px; color:#64748b; margin:0;">
+              गाँव के किसानों से आधुनिक कृषि यंत्र सीधे किराये पर लें व दें:
+            </p>
+            <button class="btn btn-sm btn-outline" id="btnListMachinery">+ अपना यंत्र जोड़ें</button>
+          </div>
+
+          <div class="machinery-grid">
+            <!-- Tractor 1 -->
+            <div class="machine-card">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                  <span style="font-size:32px;">🚜</span>
+                  <span class="badge badge-green">🟢 उपलब्ध (Ready)</span>
+                </div>
+                <strong style="font-size:14px; color:#1e293b; margin-top:6px; display:block;">Mahindra 575 DI (45 HP)</strong>
+                <div style="font-size:11px; color:#64748b; margin-top:2px;">मालिक: सतेंद्र सिंह • कन्हौली (2.1 km दूर)</div>
+                <div style="font-size:11px; color:#334155; margin-top:6px; background:#f8fafc; padding:6px; border-radius:6px;">
+                  रोटावेटर, कल्टीवेटर व ट्रॉली सहित जुताई उपलब्ध।
+                </div>
+              </div>
+              <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #e2e8f0; padding-top:8px;">
+                <div style="font-size:15px; font-weight:800; color:#15803d;">₹600 / घंटा</div>
+                <button class="btn btn-sm btn-primary" onclick="alert('सतेंद्र सिंह से संपर्क: 9876543220')">📞 बुक करें</button>
+              </div>
+            </div>
+
+            <!-- Combine Harvester -->
+            <div class="machine-card">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                  <span style="font-size:32px;">🌾</span>
+                  <span class="badge badge-green">🟢 उपलब्ध (Ready)</span>
+                </div>
+                <strong style="font-size:14px; color:#1e293b; margin-top:6px; display:block;">Preet 987 कंबाइन हार्वेस्टर</strong>
+                <div style="font-size:11px; color:#64748b; margin-top:2px;">मालिक: गुरुप्रीत सिंह • बिहटा (4.5 km दूर)</div>
+                <div style="font-size:11px; color:#334155; margin-top:6px; background:#f8fafc; padding:6px; border-radius:6px;">
+                  धान व गेहूं की स्वच्छ कटाई, गहाई व सफाई।
+                </div>
+              </div>
+              <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #e2e8f0; padding-top:8px;">
+                <div style="font-size:15px; font-weight:800; color:#15803d;">₹1,400 / एकड़</div>
+                <button class="btn btn-sm btn-primary" onclick="alert('गुरुप्रीत सिंह से संपर्क: 9876543221')">📞 बुक करें</button>
+              </div>
+            </div>
+
+            <!-- Laser Land Leveler -->
+            <div class="machine-card">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                  <span style="font-size:32px;">⚡</span>
+                  <span class="badge" style="background:#fef3c7; color:#b45309;">कल से उपलब्ध</span>
+                </div>
+                <strong style="font-size:14px; color:#1e293b; margin-top:6px; display:block;">लेज़र लैंड लेवलर (Laser Leveler)</strong>
+                <div style="font-size:11px; color:#64748b; margin-top:2px;">मालिक: राजेश कुमार • नेउरा (3.4 km दूर)</div>
+                <div style="font-size:11px; color:#334155; margin-top:6px; background:#f8fafc; padding:6px; border-radius:6px;">
+                  30% जल बचत हेतु खेत का 100% समतलीकरण।
+                </div>
+              </div>
+              <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #e2e8f0; padding-top:8px;">
+                <div style="font-size:15px; font-weight:800; color:#15803d;">₹800 / घंटा</div>
+                <button class="btn btn-sm btn-primary" onclick="alert('राजेश कुमार से संपर्क: 9876543222')">📞 बुक करें</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <div id="bottomNav"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { boot, toast } from '../js/ui/shell.js';
+    import { speakNatural } from '../js/ui/voice.js';
+
+    let droneAnimating = false;
+    let droneAnimId = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await boot({ titleKey: 'nav.drone', requireAuth: false, nav: true });
+
+      // Tab Toggles
+      const tabDrone = document.getElementById('tabDrone');
+      const tabMachinery = document.getElementById('tabMachinery');
+      const secDrone = document.getElementById('sectionDrone');
+      const secMachinery = document.getElementById('sectionMachinery');
+
+      tabDrone.addEventListener('click', () => {
+        tabDrone.classList.add('active');
+        tabMachinery.classList.remove('active');
+        secDrone.style.display = 'block';
+        secMachinery.style.display = 'none';
+      });
+
+      tabMachinery.addEventListener('click', () => {
+        tabMachinery.classList.add('active');
+        tabDrone.classList.remove('active');
+        secMachinery.style.display = 'block';
+        secDrone.style.display = 'none';
+      });
+
+      // Price Calculator
+      const plotSelect = document.getElementById('dronePlotSelect');
+      const costDisp = document.getElementById('droneTotalCost');
+
+      function updateCost() {
+        const acres = parseFloat(plotSelect.value) || 2.5;
+        const total = Math.round(acres * 450);
+        costDisp.textContent = `₹${total.toLocaleString('en-IN')}`;
+      }
+      plotSelect.addEventListener('change', updateCost);
+      updateCost();
+
+      // Drone Flight Simulation Canvas
+      const canvas = document.getElementById('droneSimCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function drawStaticField() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Field Boundary Polygon
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 3;
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.1)';
+        ctx.beginPath();
+        ctx.moveTo(60, 40);
+        ctx.lineTo(540, 30);
+        ctx.lineTo(510, 180);
+        ctx.lineTo(80, 190);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Spray Swaths (Zigzag lines)
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        for (let y = 60; y <= 160; y += 25) {
+          ctx.beginPath();
+          ctx.moveTo(80, y);
+          ctx.lineTo(510, y);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Base station marker
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(60, 40, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '10px sans-serif';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('Takeoff (GPS Base)', 70, 44);
+      }
+
+      drawStaticField();
+
+      // Live Flight Path Animation
+      document.getElementById('btnStartDroneFlight').addEventListener('click', () => {
+        if (droneAnimating) return;
+        droneAnimating = true;
+
+        let posX = 80;
+        let posY = 60;
+        let dir = 1;
+        let row = 0;
+
+        function animate() {
+          drawStaticField();
+
+          posX += dir * 4;
+          if (posX > 500 && dir === 1) {
+            dir = -1;
+            posY += 25;
+            row++;
+          } else if (posX < 90 && dir === -1) {
+            dir = 1;
+            posY += 25;
+            row++;
+          }
+
+          if (posY > 165) {
+            droneAnimating = false;
+            toast('ड्रोन स्प्रे सिमुलेशन पूर्ण हुआ! 100% कवरेज। 🎉');
+            return;
+          }
+
+          // Spray Droplets Mist
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+          for (let i = 0; i < 6; i++) {
+            ctx.beginPath();
+            ctx.arc(posX + (Math.random() - 0.5) * 20, posY + 10 + Math.random() * 10, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Drone Body
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(posX, posY, 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Propellers
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(posX - 14, posY);
+          ctx.lineTo(posX + 14, posY);
+          ctx.moveTo(posX, posY - 14);
+          ctx.lineTo(posX, posY + 14);
+          ctx.stroke();
+
+          droneAnimId = requestAnimationFrame(animate);
+        }
+
+        animate();
+      });
+
+      // Book Drone Button
+      document.getElementById('btnBookDrone').addEventListener('click', () => {
+        toast('ड्रोन बुकिंग अनुरोध भेजा गया! पायलट 10 मिनट में संपर्क करेगा। 🚁');
+      });
+
+      document.getElementById('btnListMachinery').addEventListener('click', () => {
+        alert('अपने कृषि यंत्र (ट्रैक्टर, कंबाइन आदि) को किराये पर जोड़ने हेतु कृपया अपना नाम, मोबाइल व यंत्र का विवरण दर्ज करें।');
+      });
+
+      // Voice Audio Guide
+      document.getElementById('btnVoiceGuide').addEventListener('click', () => {
+        const audioMsg = "किसान भाई, आधुनिक ड्रोन छिड़काव से 90 प्रतिशत पानी की बचत होती है और केवल 16 मिनट में पूरे खेत में समान छिड़काव हो जाता है। आप सरकारी सब्सिडी दर मात्र 450 रुपये प्रति एकड़ पर प्रमाणित पायलट बुक कर सकते हैं।";
+        speakNatural(audioMsg);
+      });
+    });
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AgroSense AI">
+  <title>AgroSense AI — Empowering Indian Farmers</title>
+  <link rel="icon" type="image/png" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#15803D">
+  <style>
+    body {
+      background: #FAF7F0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      color: #1A1A0F;
+      overflow: hidden;
+      margin: 0;
+      font-family: var(--font-body, 'Noto Sans', sans-serif);
+      transition: opacity 250ms ease-out;
+    }
+
+    .splash-container {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: var(--space-4);
+    }
+
+    .splash-logo {
+      width: 280px;
+      max-width: 85vw;
+      height: auto;
+      margin-bottom: var(--space-8, 2rem);
+      animation: float 3s ease-in-out infinite;
+      filter: drop-shadow(0 10px 24px rgba(45, 80, 22, 0.12));
+    }
+
+    .loader {
+      width: 40px;
+      height: 40px;
+      border: 3.5px solid rgba(45, 139, 70, 0.18);
+      border-top-color: #2D8B46;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin: 0 auto;
+    }
+
+    .footer {
+      position: absolute;
+      bottom: var(--space-6, 1.5rem);
+      font-size: var(--text-sm, 0.875rem);
+      color: #6B7280;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="splash-container">
+    <img src="assets/logo.png" alt="AgroSense AI — Har Fasal Mein Saath, Har Kisaan Ka Haath" class="splash-logo">
+    <div class="loader"></div>
+  </div>
+
+  <div class="footer">Made for Bharat 🇮🇳</div>
+
+  <script type="module">
+    import { bootTarget } from './js/core/auth.js';
+
+    // Safe Service Worker Registration
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+          .catch((err) => console.warn('[sw] splash reg bypass:', err.message));
+      });
+    }
+
+    // Secure, synchronous boot routing based on profile & PIN lock state
+    function routeApp() {
+      const target = bootTarget();
+      let destination = 'pages/dashboard.html';
+
+      if (target === 'lock') {
+        destination = 'pages/onboarding.html?lock=1&next=dashboard.html';
+      } else {
+        destination = 'pages/dashboard.html';
+      }
+
+      document.body.style.opacity = '0';
+      setTimeout(() => {
+        window.location.replace(destination);
+      }, 250);
+    }
+
+    // Trigger fast, clean transition
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(routeApp, 900));
+    } else {
+      setTimeout(routeApp, 900);
+    }
+  </script>
+</body>
+
+</html>

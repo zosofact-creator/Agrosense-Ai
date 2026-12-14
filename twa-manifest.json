@@ -1,0 +1,41 @@
+{
+  "packageId": "com.agrosense.farmer",
+  "host": "agrosense.ai",
+  "name": "AgroSense AI — किसान सहायक",
+  "launcherName": "AgroSense",
+  "themeColor": "#15803D",
+  "navigationColor": "#FAF7F0",
+  "backgroundColor": "#FAF7F0",
+  "enableNotifications": true,
+  "startUrl": "/index.html",
+  "iconUrl": "https://agrosense.ai/assets/icons/icon-512.png",
+  "maskableIconUrl": "https://agrosense.ai/assets/icons/maskable-512.png",
+  "appVersionName": "2.4.0",
+  "appVersionCode": 24,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "agrosense"
+  },
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://agrosense.ai/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "shortcuts": [
+    {
+      "name": "खेत पर डॉक्टर / Doorstep Doctor",
+      "shortName": "Doctor SOS",
+      "url": "/pages/expert.html?mode=doorstep",
+      "icon": "https://agrosense.ai/assets/icons/icon-96.png"
+    }
+  ]
+}

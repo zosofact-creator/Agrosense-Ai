@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg7" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EFF6FF"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="24" fill="url(#bg7)"/>
+  <rect x="104" y="32" width="32" height="24" rx="4" fill="#0284C7"/>
+  <rect x="80" y="70" width="80" height="136" rx="14" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+  <rect x="84" y="82" width="72" height="20" rx="3" fill="#0284C7"/>
+  <text x="120" y="96" font-family="Arial, sans-serif" font-size="10" font-weight="900" fill="#FFFFFF" text-anchor="middle">IFFCO</text>
+  <text x="120" y="120" font-family="Arial, sans-serif" font-size="13" font-weight="900" fill="#0369A1" text-anchor="middle">WET-ALL</text>
+  <text x="120" y="134" font-family="Arial, sans-serif" font-size="7.5" font-weight="700" fill="#0284C7" text-anchor="middle">Silicon Activator Spreader</text>
+  <text x="120" y="146" font-family="Arial, sans-serif" font-size="6.5" font-weight="700" fill="#475569" text-anchor="middle">दवा की चिपचिपाहट व प्रभाव 3x</text>
+  <circle cx="120" cy="168" r="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="1"/>
+  <text x="120" y="172" font-family="Arial, sans-serif" font-size="9" font-weight="900" fill="#0369A1" text-anchor="middle">💧 3x</text>
+  <rect x="86" y="188" width="68" height="12" rx="2" fill="#0284C7"/>
+  <text x="120" y="197" font-family="Arial, sans-serif" font-size="8" font-weight="800" fill="#FFFFFF" text-anchor="middle">100 ml • Adjuvant</text>
+</svg>

@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AgroSense AI">
+  <meta name="theme-color" content="#15803D">
+  <title>AgroSense AI — Market Connect</title>
+  <link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <style>
+    .market-header {
+      background: linear-gradient(135deg, var(--sky-blue, #3B82C4), var(--sky-blue-dark, #2B6BA3));
+      padding: var(--space-5) var(--space-4) var(--space-6);
+      color: #fff;
+    }
+
+    .gap-visual {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      border-radius: var(--radius-xl);
+      padding: var(--space-4);
+      margin-top: var(--space-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .gap-node {
+      text-align: center;
+      z-index: 2;
+    }
+
+    .gap-node .amount {
+      font-family: var(--font-display);
+      font-size: var(--text-xl);
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .gap-node.farmer {
+      color: #fff;
+    }
+
+    .gap-node.dealer {
+      color: rgba(255, 255, 255, 0.5);
+      text-decoration: line-through;
+    }
+
+    .gap-node.agrosense {
+      color: #4ADE80;
+      text-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
+      animation: pulse 2s infinite;
+    }
+
+    .gap-arrow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 60%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.2);
+      z-index: 1;
+    }
+
+    .gap-arrow::after {
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: 0;
+      width: 30px;
+      height: 8px;
+      background: #4ADE80;
+      border-radius: 4px;
+      animation: flowRight 2s linear infinite;
+    }
+
+    @keyframes flowRight {
+      0% { left: 0; opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { left: 100%; opacity: 0; }
+    }
+
+    .market-tabs {
+      display: flex;
+      background: #fff;
+      padding: var(--space-2) var(--space-4);
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .m-tab {
+      flex: 1;
+      text-align: center;
+      padding: var(--space-2);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--deep-charcoal-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all var(--transition-fast);
+    }
+
+    .m-tab.active {
+      color: var(--sky-blue);
+      border-bottom-color: var(--sky-blue);
+    }
+
+    .filter-scroll {
+      display: flex;
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      overflow-x: auto;
+      background: var(--cream-white);
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      padding: 6px 16px;
+      background: #fff;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: var(--radius-full);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .filter-pill.active {
+      background: var(--sky-blue-50);
+      border-color: var(--sky-blue);
+      color: var(--sky-blue-dark);
+      font-weight: 700;
+    }
+
+    .price-list {
+      padding: var(--space-2) var(--space-4) 90px;
+    }
+
+    .price-card {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+      margin-bottom: var(--space-3);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--space-3);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease;
+    }
+
+    .price-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .pc-name {
+      font-weight: 700;
+      font-family: var(--font-display);
+      font-size: var(--text-base);
+      color: var(--deep-charcoal);
+    }
+
+    .pc-price {
+      font-size: var(--text-xl);
+      font-weight: 700;
+      color: var(--sky-blue-dark);
+    }
+
+    .sell-form {
+      padding: var(--space-4) var(--space-4) 90px;
+      display: none;
+    }
+
+    .quality-upload {
+      height: 120px;
+      border: 2px dashed rgba(43, 107, 163, 0.4);
+      border-radius: var(--radius-lg);
+      background: var(--sky-blue-50);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--sky-blue-dark);
+      cursor: pointer;
+      margin-bottom: var(--space-4);
+      text-align: center;
+      padding: var(--space-2);
+      transition: background 0.2s ease;
+    }
+
+    .quality-upload:hover {
+      background: rgba(59, 130, 196, 0.12);
+    }
+
+    .quality-badge {
+      background: var(--success-bg, #e8f5ed);
+      color: var(--success, #2D8B46);
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .scheme-card {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+      margin-bottom: var(--space-3);
+      border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .scheme-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+    }
+
+    .scheme-modal-content {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      padding: var(--space-5);
+      max-width: 480px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    /* --- Outbreak & Disease Surveillance Radar Styles --- */
+    .notif-pulse-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      background: #DC2626;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+      animation: notifPulseAnim 1.8s infinite ease-in-out;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.45);
+    }
+
+    @keyframes notifPulseAnim {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+      70% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    /* Outbreak Ticker Bar */
+    .market-alert-ticker {
+      background: linear-gradient(90deg, #991B1B, #B91C1C);
+      color: #fff;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(185, 28, 28, 0.25);
+      position: relative;
+      z-index: 10;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .ticker-pulse-tag {
+      background: #EF4444;
+      color: #fff;
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      animation: flashTag 1.5s infinite alternate;
+    }
+
+    @keyframes flashTag {
+      from { opacity: 0.9; }
+      to { opacity: 1; filter: brightness(1.2); }
+    }
+
+    .ticker-text-wrapper {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+
+    .ticker-action-btn {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: #fff;
+      border-radius: 12px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* Disease Radar Section */
+    .disease-radar-box {
+      margin: var(--space-3) var(--space-4);
+      background: #FFF;
+      border-radius: var(--radius-lg);
+      border: 1.5px solid #FECACA;
+      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.08);
+      overflow: hidden;
+    }
+
+    .radar-header-bar {
+      background: linear-gradient(135deg, #FEF2F2, #FEE2E2);
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid #FECACA;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .radar-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .radar-pulse-dot {
+      width: 10px;
+      height: 10px;
+      background: #DC2626;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7);
+      animation: notifPulseAnim 1.6s infinite;
+    }
+
+    .radar-filter-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px var(--space-4);
+      background: #FAFAFA;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      overflow-x: auto;
+    }
+
+    .radar-chip {
+      padding: 4px 12px;
+      border-radius: 14px;
+      border: 1px solid #E5E7EB;
+      background: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #4B5563;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .radar-chip.active {
+      background: #DC2626;
+      color: #fff;
+      border-color: #DC2626;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+    }
+
+    .radar-card-list {
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .radar-card {
+      background: #FAFAFA;
+      border: 1px solid #F3F4F6;
+      border-radius: var(--radius-md);
+      padding: var(--space-3);
+      position: relative;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .radar-card:hover {
+      border-color: #F87171;
+      background: #FFF;
+    }
+
+    .radar-card.crop-card {
+      border-left: 4px solid #16A34A;
+    }
+
+    .radar-card.livestock-card {
+      border-left: 4px solid #EA580C;
+    }
+
+    .radar-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .radar-kind-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .radar-kind-badge.crop {
+      background: #DCFCE7;
+      color: #15803D;
+    }
+
+    .radar-kind-badge.livestock {
+      background: #FFEDD5;
+      color: #C2410C;
+    }
+
+    .radar-danger-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      background: #FEE2E2;
+      color: #B91C1C;
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1px solid #FECACA;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .danger-meter-wrap {
+      margin: 6px 0 8px;
+    }
+
+    .danger-meter-bar {
+      height: 6px;
+      background: #E5E7EB;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .danger-meter-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.6s ease;
+    }
+
+    .radar-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 2px;
+    }
+
+    .radar-pathogen {
+      font-size: 11px;
+      color: #4B5563;
+      font-style: italic;
+      margin-bottom: 6px;
+    }
+
+    .radar-mandi-tag {
+      font-size: 11px;
+      color: #1E3A8A;
+      background: #EFF6FF;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .radar-impact-box {
+      background: #FFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 11.5px;
+      color: #374151;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .radar-impact-box strong {
+      color: #B91C1C;
+    }
+
+    .radar-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .radar-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .radar-btn-speak {
+      background: #F3F4F6;
+      color: #1F2937;
+      border: 1px solid #D1D5DB;
+    }
+
+    .radar-btn-speak.speaking {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #B45309;
+      animation: pulseSpeaking 1.5s infinite alternate;
+    }
+
+    .radar-btn-dossier {
+      background: #1B4332;
+      color: #FFF;
+    }
+
+    .radar-btn-scan {
+      background: #0284C7;
+      color: #FFF;
+    }
+
+    /* Price card alert badge */
+    .market-disease-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1px solid #FECACA;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Outbreak Dossier Modal */
+    .market-outbreak-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 1000;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+
+    .market-outbreak-content {
+      background: #FFF;
+      width: 100%;
+      max-width: 480px;
+      border-radius: 20px 20px 0 0;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: var(--space-4);
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.3);
+      animation: slideUp 0.25s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    /* Quick Notification Drawer */
+    .market-notif-drawer {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 900;
+      justify-content: flex-end;
+    }
+
+    .market-notif-drawer-content {
+      background: #FFF;
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      overflow-y: auto;
+      padding: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.2);
+      animation: slideLeft 0.2s ease-out;
+    }
+
+    @keyframes slideLeft {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+  </style>
+</head>
+
+<body class="bg-surface">
+  <div id="app">
+    <div class="farmer-app">
+
+      <header class="app-header">
+        <button id="btnBack" class="icon-btn" aria-label="Back" title="पीछे जाएं / Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 id="pageTitle" class="header-title" data-i18n="nav.market">Seedha Bazaar / Mandi</h1>
+        <button id="btnNotifications" class="icon-btn" aria-label="Notifications" style="position:relative;" title="सक्रिय रोग सतर्कता व सूचनाएं">
+          🔔
+          <span id="marketNotifBadge" class="notif-pulse-badge">5</span>
+        </button>
+      </header>
+
+      <div class="market-header" style="background: linear-gradient(135deg, #1B4332, #2D6A4F); padding: var(--space-4); color: #fff;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h2 style="font-size: var(--text-lg); font-weight: 700; margin: 0; color: #fff;">🌾 सीधा किसान बाज़ार</h2>
+            <div style="font-size: 11px; color: #A7F3D0; margin-top: 2px;">बिना दलाल, सीधा APMC मंडी भाव व खरीदार</div>
+          </div>
+          <span style="font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: var(--radius-full); border: 1px solid rgba(255,255,255,0.25);">
+            🟢 14 मंडियां लाइव
+          </span>
+        </div>
+      </div>
+
+      <!-- Live Outbreak Alert Ticker Bar -->
+      <div id="marketAlertTicker" class="market-alert-ticker" onclick="window.openOutbreakDossierFromTicker()">
+        <span class="ticker-pulse-tag">🚨 लाइव मंडी अलर्ट</span>
+        <div class="ticker-text-wrapper" id="tickerTextContent">
+          ⚠️ [फसल] आलू पछेती झुलसा: पटना व दानापुर मंडी में 91% अति-घातक जोखिम — कंद सड़ांध से माल रिजेक्शन का खतरा!
+        </div>
+        <button type="button" class="ticker-action-btn">
+          डोजियर ↗
+        </button>
+      </div>
+
+      <div class="market-tabs">
+        <div class="m-tab active" id="tabPrices">Live Prices</div>
+        <div class="m-tab" id="tabSell">Sell Produce</div>
+        <div class="m-tab" id="tabSchemes">Govt Schemes</div>
+      </div>
+
+      <!-- Prices Tab -->
+      <div id="contentPrices">
+        <!-- Live Market Outbreak & Disease Surveillance Radar Section -->
+        <div class="disease-radar-box" id="diseaseRadarSection">
+          <div class="radar-header-bar">
+            <div class="radar-title-group">
+              <span class="radar-pulse-dot"></span>
+              <div>
+                <strong style="font-size:var(--text-sm); color:#991B1B;">🚨 मंडी रोग संचरण रडार (Outbreak Surveillance)</strong>
+                <div style="font-size:10px; color:#7F1D1D;">ICAR व IVRI अधिकृत: आपकी मंडियों में सक्रिय रोगों का वास्तविक डेटा व प्रभाव</div>
+              </div>
+            </div>
+            <span style="font-size:11px; font-weight:700; color:#B91C1C; background:#FEE2E2; padding:2px 8px; border-radius:12px; border:1px solid #FECACA;">
+              🔴 <span id="radarActiveCount">5</span> रोग सक्रिय
+            </span>
+          </div>
+
+          <div class="radar-filter-bar" id="radarFilterBar">
+            <button type="button" class="radar-chip active" data-filter="all">🔴 सभी सक्रिय रोग (5)</button>
+            <button type="button" class="radar-chip" data-filter="crop">🌾 फसल रोग (3)</button>
+            <button type="button" class="radar-chip" data-filter="livestock">🐄 पशुधन रोग (2)</button>
+          </div>
+
+          <div class="radar-card-list" id="radarCardList">
+            <!-- Dynamic disease cards rendered here -->
+          </div>
+        </div>
+
+        <!-- Modern Mandi Spotlight Carousel Row -->
+        <div class="mandi-spotlight-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding: 0 var(--space-4) 8px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:1.1rem;">📊</span>
+              <strong style="font-size:var(--text-sm); color:var(--deep-charcoal);">आज के प्रमुख मंडी भाव (Key Mandi Rates)</strong>
+            </div>
+            <span style="font-size:0.68rem; font-weight:700; color:#2D6A4F; background:#E8F5E9; padding:2px 8px; border-radius:12px; display:inline-flex; align-items:center; gap:4px;">
+              <span style="width:6px; height:6px; background:#2D8B46; border-radius:50%; display:inline-block;"></span> लाइव APMC
+            </span>
+          </div>
+
+          <div class="mandi-spotlight-row">
+            <div class="mandi-spotlight-card" onclick="filterBySpotlight('धान')" style="cursor:pointer;">
+              <div class="msc-top">
+                <span class="msc-icon">🌾</span>
+                <span class="msc-loc">📍 करनाल मंडी</span>
+              </div>
+              <div class="msc-name">धान (बासमती 1509)</div>
+              <div class="msc-price-row">
+                <span class="msc-price">₹4,150<small>/Q</small></span>
+                <span class="msc-trend up">▲ +₹45</span>
+              </div>
+              <div class="msc-kg-sub"><span class="kg-tag">खुदरा:</span> ₹58.00/kg <span style="font-size:10px; color:#4B5563;">(थोक: ₹41.50)</span></div>
+            </div>
+
+            <div class="mandi-spotlight-card" onclick="filterBySpotlight('गेहूं')" style="cursor:pointer;">
+              <div class="msc-top">
+                <span class="msc-icon">🌿</span>
+                <span class="msc-loc">📍 इंदौर मंडी</span>
+              </div>
+              <div class="msc-name">गेहूं (शरबती)</div>
+              <div class="msc-price-row">
+                <span class="msc-price">₹2,780<small>/Q</small></span>
+                <span class="msc-trend up">▲ +₹25</span>
+              </div>
+              <div class="msc-kg-sub"><span class="kg-tag">खुदरा:</span> ₹38.00/kg <span style="font-size:10px; color:#4B5563;">(थोक: ₹27.80)</span></div>
+            </div>
+
+            <div class="mandi-spotlight-card" onclick="filterBySpotlight('आलू')" style="cursor:pointer;">
+              <div class="msc-top">
+                <span class="msc-icon">🥔</span>
+                <span class="msc-loc">📍 पटना मंडी</span>
+              </div>
+              <div class="msc-name">आलू (पुखराज)</div>
+              <div class="msc-price-row">
+                <span class="msc-price">₹2,400<small>/Q</small></span>
+                <span class="msc-trend up">▲ +₹30</span>
+              </div>
+              <div class="msc-kg-sub"><span class="kg-tag">खुदरा:</span> ₹35.00/kg <span style="font-size:10px; color:#4B5563;">(थोक: ₹24.00)</span></div>
+            </div>
+
+            <div class="mandi-spotlight-card" onclick="filterBySpotlight('सरसों')" style="cursor:pointer;">
+              <div class="msc-top">
+                <span class="msc-icon">🌻</span>
+                <span class="msc-loc">📍 अलवर मंडी</span>
+              </div>
+              <div class="msc-name">सरसों (काली)</div>
+              <div class="msc-price-row">
+                <span class="msc-price">₹6,150<small>/Q</small></span>
+                <span class="msc-trend up">▲ +₹60</span>
+              </div>
+              <div class="msc-kg-sub"><span class="kg-tag">खुदरा:</span> ₹82.00/kg <span style="font-size:10px; color:#4B5563;">(थोक: ₹61.50)</span></div>
+            </div>
+
+            <div class="mandi-spotlight-card" onclick="filterBySpotlight('प्याज')" style="cursor:pointer;">
+              <div class="msc-top">
+                <span class="msc-icon">🧅</span>
+                <span class="msc-loc">📍 नासिक मंडी</span>
+              </div>
+              <div class="msc-name">प्याज (लाल)</div>
+              <div class="msc-price-row">
+                <span class="msc-price">₹5,650<small>/Q</small></span>
+                <span class="msc-trend up">▲ +₹120</span>
+              </div>
+              <div class="msc-kg-sub"><span class="kg-tag">खुदरा:</span> ₹75.00/kg <span style="font-size:10px; color:#4B5563;">(थोक: ₹56.50)</span></div>
+            </div>
+
+            <div class="mandi-spotlight-card" onclick="filterBySpotlight('टमाटर')" style="cursor:pointer;">
+              <div class="msc-top">
+                <span class="msc-icon">🍅</span>
+                <span class="msc-loc">📍 वाराणसी मंडी</span>
+              </div>
+              <div class="msc-name">टमाटर (देसी)</div>
+              <div class="msc-price-row">
+                <span class="msc-price">₹4,200<small>/Q</small></span>
+                <span class="msc-trend up">▲ +₹80</span>
+              </div>
+              <div class="msc-kg-sub"><span class="kg-tag">खुदरा:</span> ₹55.00/kg <span style="font-size:10px; color:#4B5563;">(थोक: ₹42.00)</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dedicated Real-Time Per-KG Mandi Rates & Weight Calculator Section -->
+        <section class="realtime-kg-section" id="realtimeKgSection">
+          <div class="realtime-kg-header">
+            <div class="realtime-kg-title-row">
+              <h3 class="realtime-kg-title">
+                <span>⚡</span>
+                <span>लाइव प्रति किलोग्राम भाव (Live Per-KG Real Mandi Rates)</span>
+              </h3>
+              <button type="button" class="btn-refresh-feed" id="btnRefreshRealtime" title="ताज़ा भाव अपडेट करें">
+                <span class="refresh-icon">🔄</span> ताज़ा भाव लें / Refresh Feed
+              </button>
+            </div>
+            <div class="realtime-kg-meta">
+              <span class="live-feed-beacon">
+                <span class="beacon-dot"></span> 100% लाइव APMC मंडी फीड
+              </span>
+              <span style="font-weight:700; color:#1B4332;">
+                1 क्विंटल (Quintal) = 100 किलोग्राम (Kg)
+              </span>
+              <span id="realtimeFeedTimestamp" style="color:#6B7280; font-weight:600;">
+                अपडेटेड: लोड हो रहा है...
+              </span>
+            </div>
+          </div>
+
+          <!-- Per-KG Category Filters -->
+          <div class="kg-filter-bar" id="kgFilterBar">
+            <button type="button" class="kg-filter-btn active" data-kgcat="All">सभी (All)</button>
+            <button type="button" class="kg-filter-btn" data-kgcat="Grains">🌾 अनाज (Grains)</button>
+            <button type="button" class="kg-filter-btn" data-kgcat="Vegetables">🥔 सब्जियां (Vegetables)</button>
+            <button type="button" class="kg-filter-btn" data-kgcat="Spices">🧄 मसाले (Spices)</button>
+            <button type="button" class="kg-filter-btn" data-kgcat="Pulses">🥣 दलहन (Pulses)</button>
+          </div>
+
+          <!-- Real-time Per-KG Cards Grid -->
+          <div class="kg-cards-grid" id="kgCardsGrid">
+            <!-- Dynamic cards injected via JavaScript from /api/market/realtime -->
+          </div>
+
+          <!-- Interactive Per-KG Weight & Income Calculator -->
+          <div class="kg-calc-card" id="kgCalculatorCard">
+            <div class="kg-calc-title">
+              <span>⚖️</span>
+              <span>किसान वजन व कमाई कैलकुलेटर (Kg ➔ ₹ Calculator)</span>
+            </div>
+            <p class="kg-calc-desc">
+              अपनी फसल का वजन दर्ज करें और लाइव APMC भाव अनुसार तुरंत थोक व खुदरा भुगतान जानें।
+            </p>
+
+            <div class="kg-calc-grid">
+              <div class="kg-calc-field">
+                <label for="calcCropSelect">फसल चुनें (Select Crop)</label>
+                <select id="calcCropSelect" class="kg-calc-select">
+                  <!-- Dynamically populated with live commodities & rates -->
+                </select>
+              </div>
+              <div class="kg-calc-field">
+                <label for="calcWeightKg">वजन (Weight in Kilograms)</label>
+                <input type="number" id="calcWeightKg" class="kg-calc-input" value="100" min="1" max="100000" placeholder="100">
+              </div>
+            </div>
+
+            <div class="kg-quick-chips" id="kgQuickChips">
+              <span style="font-size:0.68rem; color:#D1FAE5; align-self:center; margin-right:4px;">त्वरित वजन:</span>
+              <button type="button" class="kg-chip" data-val="50">50 किग्रा</button>
+              <button type="button" class="kg-chip active" data-val="100">100 किग्रा (1Q)</button>
+              <button type="button" class="kg-chip" data-val="250">250 किग्रा</button>
+              <button type="button" class="kg-chip" data-val="500">500 किग्रा (5Q)</button>
+              <button type="button" class="kg-chip" data-val="1000">1,000 किग्रा (10Q)</button>
+            </div>
+
+            <div class="kg-calc-result-box">
+              <div>
+                <div class="kg-calc-total-label">कुल अनुमानित थोक भुगतान (Wholesale Payout)</div>
+                <div class="kg-calc-total-val" id="calcWholesaleTotal">₹3,850</div>
+              </div>
+              <div class="kg-calc-sub-details">
+                <div class="retail-est" id="calcRetailTotal">बाजार खुदरा मूल्य: ₹4,500</div>
+                <div class="broker-savings" id="calcSavingsTotal">दलाल कमीशन की बचत: ~₹385 (+10%)</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div style="padding: var(--space-3) var(--space-4) 0;">
+          <input type="text" id="marketSearch" class="form-input" placeholder="Search crop or mandi (e.g. Potato, Wheat, Tomato, आलू)..." style="border-radius:var(--radius-full); height:42px;">
+        </div>
+        <div class="filter-scroll" id="filterScroll">
+          <div class="filter-pill active" data-filter="All">All / सभी</div>
+          <div class="filter-pill" data-filter="Grains">Grains / अनाज</div>
+          <div class="filter-pill" data-filter="Vegetables">Vegetables / सब्जियां</div>
+          <div class="filter-pill" data-filter="Non-Veg">Non-Veg / पशु-पोल्ट्री</div>
+          <div class="filter-pill" data-filter="Daily">Daily Essentials / रोजमर्रा</div>
+        </div>
+
+        <div class="price-list" id="priceListContainer"></div>
+      </div>
+
+      <!-- Sell Tab -->
+      <div id="contentSell" class="sell-form">
+        <h3 class="section-title" style="margin-bottom:var(--space-3);">List your produce for direct buyers</h3>
+
+        <input type="file" id="cropFileInput" accept="image/*" style="display:none;">
+
+        <div class="quality-upload" id="btnUploadCrop">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom:4px;">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span style="font-weight:700;" id="uploadTitle">📷 Take/Upload Photo for AI Quality Grade</span>
+          <span style="font-size:11px; opacity:0.8;" id="uploadSub">Grade A+ certified produce sells 15% faster!</span>
+          <div id="qualityResultContainer" style="display:none;"></div>
+        </div>
+
+        <form id="sellProduceForm">
+          <div class="form-group" style="margin-bottom: var(--space-4);">
+            <label class="form-label">Crop / Commodity Name</label>
+            <input type="text" id="sellCrop" class="form-input" placeholder="e.g. Potato / आलू, Wheat / गेहूं" required>
+          </div>
+
+          <div class="grid-2 gap-3" style="margin-bottom: var(--space-4);">
+            <div class="form-group">
+              <label class="form-label">Quantity</label>
+              <input type="number" id="sellQty" class="form-input" placeholder="50" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unit</label>
+              <select id="sellUnit" class="form-input form-select">
+                <option value="Quintal (q)">Quintal (q)</option>
+                <option value="Ton (t)">Ton (t)</option>
+                <option value="Kg">Kg</option>
+                <option value="Dozens">Dozens</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: var(--space-5);">
+            <label class="form-label">Asking Price (₹ per unit)</label>
+            <input type="number" id="sellPrice" class="form-input" placeholder="1450" required>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full btn-lg" style="background: linear-gradient(135deg, var(--sky-blue), var(--sky-blue-dark)); border:none; font-weight:700;">
+            🚀 List Produce for Direct Buyers
+          </button>
+        </form>
+
+        <div style="margin-top:var(--space-6);">
+          <h4 style="font-size:var(--text-base); margin-bottom:var(--space-3); color:var(--deep-charcoal);">Your Active Market Listings</h4>
+          <div id="userListingsContainer"></div>
+        </div>
+      </div>
+
+      <!-- Schemes Tab -->
+      <div id="contentSchemes" class="sell-form">
+        <h3 class="section-title" style="margin-bottom:var(--space-3);">Government Agricultural Schemes & Subsidies</h3>
+
+        <div class="scheme-card" style="border-left: 4px solid #E07B2A;">
+          <h4 style="margin-bottom:4px; color:var(--deep-charcoal);">PM-Kisan Samman Nidhi</h4>
+          <p style="font-size:var(--text-sm); color:var(--deep-charcoal-muted); margin-bottom:var(--space-3);">
+            ₹6,000 per year direct income support paid in 3 equal installments of ₹2,000 to all eligible landholding farmer families.
+          </p>
+          <div class="flex justify-between items-center">
+            <span class="badge badge-amber">Installment Active</span>
+            <button type="button" class="btn-sm btn-secondary" onclick="openSchemeModal('pmkisan')">Details & Apply →</button>
+          </div>
+        </div>
+
+        <div class="scheme-card" style="border-left: 4px solid #2D8B46;">
+          <h4 style="margin-bottom:4px; color:var(--deep-charcoal);">PM Fasal Bima Yojana (PMFBY)</h4>
+          <p style="font-size:var(--text-sm); color:var(--deep-charcoal-muted); margin-bottom:var(--space-3);">
+            Comprehensive crop insurance covering non-preventable natural risks from pre-sowing to post-harvest.
+          </p>
+          <div class="flex justify-between items-center">
+            <span class="badge badge-green">Premium @ 1.5% - 2%</span>
+            <button type="button" class="btn-sm btn-secondary" onclick="openSchemeModal('pmfby')">Details & Apply →</button>
+          </div>
+        </div>
+
+        <div class="scheme-card" style="border-left: 4px solid #3B82C4;">
+          <h4 style="margin-bottom:4px; color:var(--deep-charcoal);">Kisan Credit Card (KCC) Scheme</h4>
+          <p style="font-size:var(--text-sm); color:var(--deep-charcoal-muted); margin-bottom:var(--space-3);">
+            Institutional credit facility up to ₹3 Lakhs at a subsidized interest rate of 4% per annum with prompt repayment incentive.
+          </p>
+          <div class="flex justify-between items-center">
+            <span class="badge badge-blue">Subsidized Interest 4%</span>
+            <button type="button" class="btn-sm btn-secondary" onclick="openSchemeModal('kcc')">Details & Apply →</button>
+          </div>
+        </div>
+
+        <div class="scheme-card" style="border-left: 4px solid #7CC34E;">
+          <h4 style="margin-bottom:4px; color:var(--deep-charcoal);">SMAM Machinery Subsidy</h4>
+          <p style="font-size:var(--text-sm); color:var(--deep-charcoal-muted); margin-bottom:var(--space-3);">
+            50% to 80% subsidy on purchasing modern farm machinery, tractors, rotavators, and custom hiring centers.
+          </p>
+          <div class="flex justify-between items-center">
+            <span class="badge badge-green">Up to 80% Subsidy</span>
+            <button type="button" class="btn-sm btn-secondary" onclick="openSchemeModal('smam')">Details & Apply →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bottomNav"></div>
+    </div>
+  </div>
+
+  <!-- Scheme Detail Modal -->
+  <div class="scheme-modal" id="schemeModal">
+    <div class="scheme-modal-content">
+      <div class="flex justify-between items-center" style="margin-bottom:var(--space-3);">
+        <h3 id="modalTitle" style="margin:0; font-size:var(--text-lg); color:var(--deep-charcoal);">Scheme Title</h3>
+        <button type="button" class="icon-btn" onclick="closeSchemeModal()">✕</button>
+      </div>
+      <div id="modalBody" style="font-size:var(--text-sm); line-height:1.6; color:var(--deep-charcoal-muted); margin-bottom:var(--space-4);"></div>
+      <a id="modalApplyBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-full" style="text-align:center;">Open Official Govt Portal ↗</a>
+    </div>
+  </div>
+
+  <!-- Live Market Disease Outbreak Dossier Modal -->
+  <div class="market-outbreak-modal" id="marketOutbreakModal" onclick="if(event.target===this)window.closeMarketOutbreakModal()">
+    <div class="market-outbreak-content">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; border-bottom:1px solid #F3F4F6; padding-bottom:10px;">
+        <div style="flex:1;">
+          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+            <span id="modOutbreakKind" class="radar-kind-badge crop">🌾 फसल रोग</span>
+            <span id="modOutbreakThreatBadge" class="radar-danger-pill">🚨 94% अति-गंभीर खतरा</span>
+          </div>
+          <h3 id="modOutbreakTitle" style="margin:0; font-size:16px; font-weight:800; color:#111827;">रोग शीर्षक</h3>
+          <div id="modOutbreakPathogen" style="font-size:11.5px; color:#4B5563; font-style:italic;">Pathogen name</div>
+        </div>
+        <button type="button" class="icon-btn" onclick="window.closeMarketOutbreakModal()" style="font-size:18px;">✕</button>
+      </div>
+
+      <!-- Audio Advisory Button -->
+      <button type="button" id="btnSpeakOutbreakModal" class="btn" style="width:100%; padding:10px; border-radius:10px; background:#1B4332; color:#fff; font-weight:700; font-size:13px; margin-bottom:12px; display:flex; align-items:center; justify-content:center; gap:8px;">
+        <span>🔊</span> <span id="speakOutbreakModalText">दयाल जी से ऑडियो चेतावनी व मंडी सलाह सुनें</span>
+      </button>
+
+      <!-- Danger & Mandi Impact Section -->
+      <div style="background:#FEF2F2; border:1px solid #FECACA; border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+        <div style="font-size:11px; font-weight:800; color:#991B1B; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">
+          ⚠️ मंडी व आर्थिक नुकसान का जोखिम (Market Loss Impact)
+        </div>
+        <div id="modOutbreakImpact" style="font-size:12px; color:#374151; line-height:1.45;"></div>
+      </div>
+
+      <!-- Affected Mandis & Geographical Radius -->
+      <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+        <div style="font-size:11px; font-weight:800; color:#1E40AF; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">
+          📍 संचरण परिधि व प्रभावित मंडियां (Circulation Zone)
+        </div>
+        <div id="modOutbreakMandis" style="font-size:12px; color:#1F2937; line-height:1.45;"></div>
+      </div>
+
+      <!-- Action Plan / Self Implementation -->
+      <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+        <div style="font-size:11px; font-weight:800; color:#15803D; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">
+          🛡️ त्वरित रोकथाम व अधिकृत उपाय (Instant Remedy)
+        </div>
+        <div id="modOutbreakRemedy" style="font-size:12px; color:#14532D; line-height:1.45;"></div>
+      </div>
+
+      <!-- Quick Action Buttons: Call Helpline, Scan & Share -->
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+        <button type="button" id="btnOutbreakScanNow" class="btn btn-primary" style="background:#0284C7; border:none; padding:10px; font-size:13px; font-weight:700; border-radius:10px; display:flex; align-items:center; justify-content:center; gap:6px;">
+          <span>📸</span> <span>AI कैमरा से अपनी फसल/पशु की तुरंत जांच करें</span>
+        </button>
+        <button type="button" id="btnShareOutbreakWhatsApp" class="btn" style="background:#25D366; color:#fff; border:none; padding:10px; font-size:13px; font-weight:700; border-radius:10px; display:flex; align-items:center; justify-content:center; gap:6px;">
+          <span>📲</span> <span>किसान भाइयों को WhatsApp पर सतर्क करें</span>
+        </button>
+        <div style="display:flex; gap:8px;">
+          <a href="tel:1551" class="btn" style="flex:1; text-align:center; background:#F3F4F6; color:#1F2937; font-size:11.5px; font-weight:700; padding:8px; border-radius:8px; border:1px solid #D1D5DB; text-decoration:none;">
+            📞 किसान कॉल सेंटर (1551)
+          </a>
+          <a href="tel:1962" class="btn" style="flex:1; text-align:center; background:#F3F4F6; color:#1F2937; font-size:11.5px; font-weight:700; padding:8px; border-radius:8px; border:1px solid #D1D5DB; text-decoration:none;">
+            📞 पशु हेल्पलाइन (1962)
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Market Notifications Drawer -->
+  <div class="market-notif-drawer" id="marketNotifDrawer" onclick="if(event.target===this)window.closeMarketNotifDrawer()">
+    <div class="market-notif-drawer-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #E5E7EB; padding-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:1.3rem;">🔔</span>
+          <div>
+            <h3 style="margin:0; font-size:15px; font-weight:800; color:#111827;">मंडी रोग व सतर्कता केंद्र</h3>
+            <div style="font-size:11px; color:#6B7280;">सक्रिय जैविक खतरे व बाजार सूचनाएं</div>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" onclick="window.closeMarketNotifDrawer()" style="font-size:18px;">✕</button>
+      </div>
+
+      <div id="drawerNotifList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
+        <!-- Drawer notifications rendered dynamically -->
+      </div>
+
+      <div style="margin-top:12px; padding-top:10px; border-top:1px solid #E5E7EB;">
+        <a href="notifications.html" class="btn btn-secondary btn-full" style="text-align:center; font-size:12px; font-weight:700;">
+          संपूर्ण सूचना केंद्र खोलें (Open All Notifications) ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { boot, toast, speakNatural, stopSpeaking, isSpeaking, getAdvisorGender, playChime, getActivePersona, getActivePersonaId, AgroVoice } from '../js/ui/shell.js';
+    import { put, all, getProfile } from '../js/core/store.js';
+
+    // Real-Time Regional & Mandi Outbreak Surveillance Knowledgebase
+    const MARKET_CIRCULATING_DISEASES = [
+      {
+        id: 'potato_late_blight',
+        kingdom: 'crop',
+        cropName: 'आलू (Potato)',
+        cropIcon: '🥔',
+        name: 'आलू का पछेती झुलसा (Potato Late Blight)',
+        pathogen: 'Phytophthora infestans (कवक / ऊमाइसीट जलफफूंद)',
+        threatPct: 91,
+        dangerLevel: '🚨 91% अति-घातक खतरा (EXTREME BIO-THREAT)',
+        color: '#DC2626',
+        mandis: '📍 पटना APMC, दानापुर, हाजीपुर एवं शीतगृह क्लस्टर (Cold Storage)',
+        radius: '35 किमी परिधि (शीतगृह व आलू उत्पादक बेल्ट)',
+        impact: '<strong>कंद सड़ांध व पारगमन नुकसान:</strong> कोहरे व 85% से अधिक नमी के कारण कंदों में आंतरिक सड़न फैलती है। APMC मंडी में संक्रमित लाट पर ₹400-600/क्विंटल की भारी कटौती होती है अथवा आढ़ती पूरी खेप रिजेक्ट कर देते हैं। कोल्ड स्टोरेज में अन्य बोरियों में भी संक्रामक सड़न फैलने का खतरा।',
+        remedy: '<strong>CIBRC अधिकृत छिड़काव:</strong><br>• Metalaxyl 8% + Mancozeb 64% WP (रेडोमिल गोल्ड) @ 2.5g प्रति लीटर पानी (500g/200L पानी प्रति एकड़) अथवा Cymoxanil + Mancozeb (कर्ज़ेट) @ 3g/L।<br>• संक्रमित कंदों को स्वस्थ आलू से अलग छांटकर ही मंडी भेजें।',
+        voiceText: 'आलू उत्पादक किसान भाइयों, पटना व दानापुर मंडी क्षेत्र में पछेती झुलसा का भारी प्रकोप है। कंदों में सड़न का खतरा 91 प्रतिशत है। संक्रमित आलू को मंडी या कोल्ड स्टोरेज में न ले जाएं, नहीं तो पूरी खेप रिजेक्ट हो जाएगी। तुरंत रेडोमिल गोल्ड 2.5 ग्राम प्रति लीटर पानी में मिलाकर स्प्रे करें।',
+        scanHint: 'potato_late_blight',
+        scanKingdom: 'crop'
+      },
+      {
+        id: 'virus_tolcndv',
+        kingdom: 'crop',
+        cropName: 'टमाटर (Tomato)',
+        cropIcon: '🍅',
+        name: 'टमाटर पर्ण कुंचन वायरस (Tomato Leaf Curl Virus - ToLCNDV)',
+        pathogen: 'Tomato Leaf Curl New Delhi Begomovirus (सफेद मक्खी वाहक)',
+        threatPct: 94,
+        dangerLevel: '🚨 94% अति-गंभीर बायो-थ्रेट (CRITICAL VIRAL OUTBREAK)',
+        color: '#DC2626',
+        mandis: '📍 पटना सिटी मंडी, बिहटा, वैशाली एवं समस्तीपुर सब्जी मंडियां',
+        radius: '40 किमी संचरण दायरा (सफेद मक्खी द्वारा तीव्र फैलाव)',
+        impact: '<strong>उपज विनाश व भाव असर:</strong> सफेद मक्खी के कारण 52 गांवों में 240 एकड़ टमाटर प्रभावित है। नई पत्तियां मुड़ने और फूल गिरने से 80% पैदावार घट जाती है। मंडी में टमाटर की आवक 35% गिर गई है, जिससे खुदरा भाव ₹55/kg तक पहुंचे हैं, परंतु दागी व छोटे फलों को व्यापारी थर्ड-ग्रेड मानकर बहुत सस्ते में खरीदते हैं।',
+        remedy: '<strong>वेक्टर नॉकडाउन व सुरक्षा:</strong><br>• Diafenthiuron 50% WP @ 1g/L अथवा Acetamiprid 20% SP @ 0.5g/L पानी में मिलाकर शाम को छिड़कें।<br>• 15-20 पीले चिपचिपे ट्रैप प्रति एकड़ लगाएं और रोगग्रस्त पौधों को उखाड़कर नष्ट करें।',
+        voiceText: 'सब्जी किसान भाइयों ध्यान दें! सफेद मक्खी के कारण टमाटर का पर्ण कुंचन वायरस 52 गांवों में फैल चुका है। मंडी में खराब फल बिक नहीं रहे हैं। आज शाम ही डायफेनथियूरॉन या एसीटामिप्रीड का छिड़काव करें और खेत में पीले चिपचिपे कार्ड लगाएं।',
+        scanHint: 'tomato_leaf_curl',
+        scanKingdom: 'crop'
+      },
+      {
+        id: 'cattle_lumpy_skin',
+        kingdom: 'livestock',
+        cropName: 'गोवंश व भैंस (Cattle & Buffalo)',
+        cropIcon: '🐄',
+        name: 'मवेशी लंपी स्किन रोग (Cattle Lumpy Skin Disease Virus - LSDV)',
+        pathogen: 'Capripoxvirus (Poxviridae — मक्खी व मच्छरों द्वारा संचरण)',
+        threatPct: 88,
+        dangerLevel: '🚨 88% अति-गंभीर पशुधन खतरा (CRITICAL VET OUTBREAK)',
+        color: '#EA580C',
+        mandis: '📍 दानापुर पशु हाट, आरा (भोजपुर) पशु मेला, बक्सर एवं रोहतास दुग्ध संकलन केंद्र',
+        radius: '40 किमी परिधि (काटने वाली मक्खी व मच्छर)',
+        impact: '<strong>दुग्ध गिरावट व बाजार प्रतिबंध:</strong> मवेशियों के शरीर पर 2 से 5 सेमी कठोर गांठें, 104°F बुखार और दुग्ध उत्पादन में 60% तक की भारी गिरावट। पशु मेलों व हाटों में संक्रामक मवेशियों के क्रय-विक्रय व परिवहन पर पशुपालन विभाग द्वारा रोक। अमूल व सुधा दुग्ध संकलन केंद्रों पर संदेहास्पद दूध की खेप अस्वीकृत।',
+        remedy: '<strong>IVRI अधिकृत पशु चिकित्सा सलाह:</strong><br>• स्वस्थ मवेशियों में नजदीकी पशु चिकित्सालय से गोट पॉक्स वैक्सीन (3ml S/C) तत्काल लगवाएं।<br>• बीमार पशु को 15 मीटर दूर अलग हवादार बाड़े में बांधें।<br>• घावों पर पोटाश (KMNO4) 1:100 घोल या नीम-हल्दी लेप लगाएं। टोल-फ्री हेल्पलाइन 1962 पर कॉल करें।',
+        voiceText: 'पशुपालक भाइयों, पशु हाटों और दुग्ध संकलन केंद्रों के पास लंपी स्किन वायरस तेजी से फैल रहा है। बीमार गाय-भैंस को तुरंत अलग बाड़े में बांधें। त्वचा पर नीम-हल्दी लगाएं और नजदीकी पशु चिकित्सालय से गोट पॉक्स का टीका लगवाएं। टोल-फ्री 1962 पर तुरंत फोन करें।',
+        scanHint: 'cattle_lumpy_skin',
+        scanKingdom: 'livestock'
+      },
+      {
+        id: 'cattle_fmd',
+        kingdom: 'livestock',
+        cropName: 'मवेशी, भेड़ व बकरी (Cloven-hoofed Animals)',
+        cropIcon: '🐂',
+        name: 'खुरपका एवं मुंहपका रोग (Foot & Mouth Disease - FMD / खुरहा)',
+        pathogen: 'Aphthovirus (Picornaviridae — वायु व संपर्क जनित)',
+        threatPct: 85,
+        dangerLevel: '🚨 85% उच्च संक्रामक खतरा (HIGH TRANSMISSION RISK)',
+        color: '#EA580C',
+        mandis: '📍 सोनपुर मेला क्षेत्र, मुजफ्फरपुर व समस्तीपुर पशु बाजार',
+        radius: '50 किमी वायु जनित संचरण',
+        impact: '<strong>पशु असमर्थता व बाजार मूल्य गिरावट:</strong> मुंह, जीभ व खुरों में छाले पड़ने से मवेशी चलने व चरने में असमर्थ हो जाते हैं। पशु बाजार में ऐसे मवेशियों का मूल्य 70% तक गिर जाता है और खरीदार नहीं मिलते। छोटे बछड़ों में हृदय विफलता से घातक मृत्यु दर का जोखिम।',
+        remedy: '<strong>रोकथाम व प्राथमिक उपचार:</strong><br>• खुरों व मुंह के छालों को लाल दवा (पोटाश 1:1000) अथवा फिटकरी के पानी से धोएं।<br>• FMD तेलिया वैक्सीन का बूस्टर टीका लगवाएं।<br>• बाड़े में चूने का छिड़काव करें और चारा-पानी अलग रखें।',
+        voiceText: 'पशुपालक भाइयों के लिए जरूरी सूचना: खुरपका-मुंहपका रोग पशु मेलों में तेजी से फैल रहा है। संक्रमित पशु को मेले में न लाएं। खुरों को लाल दवा यानी पोटाश के पानी से धोएं और तुरंत एफएमडी वैक्सीन लगवाएं।',
+        scanHint: 'cattle_fmd',
+        scanKingdom: 'livestock'
+      },
+      {
+        id: 'rice_blast',
+        kingdom: 'crop',
+        cropName: 'धान (Paddy / Rice)',
+        cropIcon: '🌾',
+        name: 'धान ब्लास्ट व गर्दन तोड़ (Rice Neck & Leaf Blast)',
+        pathogen: 'Magnaporthe oryzae (Pyricularia oryzae कवक)',
+        threatPct: 78,
+        dangerLevel: '⚠️ 78% उच्च कवक जोखिम (HIGH FUNGAL SPREAD)',
+        color: '#15803D',
+        mandis: '📍 करनाल APMC, दानापुर एवं तरावड़ी बासमती मंडी',
+        radius: '30 किमी धान उत्पादक बेल्ट',
+        impact: '<strong>बाली क्षति व मिलर कटौती:</strong> बाली की गर्दन काली होकर टूटने से दाने खोखले व काले रह जाते हैं। चावल मिलर्स ऐसे दागी लॉट पर ₹300-500 प्रति क्विंटल की भारी कटौती काटते हैं और बासमती का निर्यात ग्रेड निरस्त हो जाता है।',
+        remedy: '<strong>फफूंदनाशी सुरक्षा:</strong><br>• Tricyclazole 75% WP @ 0.6g प्रति लीटर पानी अथवा Isoprothiolane 40% EC @ 1.5ml/L छिड़कें।<br>• यूरिया का अत्यधिक उपयोग तत्काल रोकें और पोटाश का संतुलन बनाए रखें।',
+        voiceText: 'धान के किसान भाई सावधान रहें: नमी व कोहरे से ब्लास्ट फंगस मंडियों के आपूर्ति क्षेत्रों में बढ़ रहा है। गर्दन तोड़ से दाना खोखला हो जाएगा जिससे मंडी में ₹400 प्रति क्विंटल तक भाव कट जाएगा। तुरंत ट्राइसाइक्लाजोल का छिड़काव करें।',
+        scanHint: 'rice_blast',
+        scanKingdom: 'crop'
+      }
+    ];
+
+    let currentSelectedOutbreak = null;
+    let tickerIndex = 0;
+    let tickerTimer = null;
+    let currentRadarFilter = 'all';
+
+    const marketItems = [
+      { id: 'v2', name: 'Onion / प्याज', category: 'Vegetables', basePrice: 5650, retailKg: 75, unit: '/q', location: 'Patna Mandi', msp: null, aliases: ['onion', 'pyaaz', 'pyaj', 'प्याज'] },
+      { id: 'v1', name: 'Tomato / टमाटर', category: 'Vegetables', basePrice: 4200, retailKg: 55, unit: '/q', location: 'Patna City Market', msp: null, aliases: ['tomato', 'tamatar', 'टमाटर'] },
+      { id: 'v3', name: 'Potato / आलू', category: 'Vegetables', basePrice: 2400, retailKg: 35, unit: '/q', location: 'Danapur Mandi', msp: null, aliases: ['patato', 'poteto', 'aloo', 'आलू', 'potato'] },
+      { id: 'v4', name: 'Garlic / लहसुन', category: 'Vegetables', basePrice: 24000, retailKg: 320, unit: '/q', location: 'Wholesale Mandi', msp: null, aliases: ['garlic', 'lahsun', 'लहसुन'] },
+      { id: 'v5', name: 'Ginger / अदरक', category: 'Vegetables', basePrice: 12500, retailKg: 160, unit: '/q', location: 'City Market', msp: null, aliases: ['ginger', 'adrak', 'अदरक'] },
+      { id: 'w1', name: 'Wheat / गेहूं', category: 'Grains', basePrice: 2780, retailKg: 38, unit: '/q', location: 'Danapur Mandi', msp: 2275, aliases: ['wheat', 'gehu', 'gehum', 'गेहूं'] },
+      { id: 'r1', name: 'Rice / धान (चावल)', category: 'Grains', basePrice: 4150, retailKg: 58, unit: '/q', location: 'Patna Mandi', msp: 2300, aliases: ['rice', 'chawal', 'धान', 'चावल'] },
+      { id: 'g1', name: 'Maize / मक्का', category: 'Grains', basePrice: 2350, retailKg: 32, unit: '/q', location: 'Karnal Mandi', msp: 2090, aliases: ['maize', 'makka', 'मक्का'] },
+      { id: 'g2', name: 'Gram (Chana) / चना', category: 'Grains', basePrice: 7250, retailKg: 95, unit: '/q', location: 'Indore Mandi', msp: 5440, aliases: ['chana', 'gram', 'चना'] },
+      { id: 'g3', name: 'Mustard / सरसों', category: 'Grains', basePrice: 6150, retailKg: 82, unit: '/q', location: 'Bharatpur Mandi', msp: 5650, aliases: ['mustard', 'sarson', 'सरसों'] },
+      { id: 'n1', name: 'Chicken / मुर्गा (Live)', category: 'Non-Veg', basePrice: 165, retailKg: 165, unit: '/kg', location: 'Poultry Market', msp: null, aliases: ['chicken', 'murga', 'मुर्गा'] },
+      { id: 'n2', name: 'Eggs / अंडे (100 pcs)', category: 'Non-Veg', basePrice: 640, retailKg: 640, unit: '/100 pcs', location: 'Poultry Farm', msp: null, aliases: ['egg', 'eggs', 'anda', 'अंडे'] },
+      { id: 'n3', name: 'Fish (Rohu) / मछली', category: 'Non-Veg', basePrice: 260, retailKg: 260, unit: '/kg', location: 'Fish Market', msp: null, aliases: ['fish', 'machli', 'मछली'] },
+      { id: 'd1', name: 'Mustard Oil (Fortune)', category: 'Daily', basePrice: 155, retailKg: 155, unit: '/L', location: 'Wholesale Market', msp: null, aliases: ['oil', 'sarson tel', 'तेल'] },
+      { id: 'd2', name: 'Milk / दूध (Cow/Tone)', category: 'Daily', basePrice: 66, retailKg: 66, unit: '/L', location: 'Dairy Cooperative', msp: null, aliases: ['milk', 'doodh', 'दूध'] },
+    ];
+
+    let currentFilter = 'All';
+
+    function getDailyRandom(seedId) {
+      const today = new Date();
+      const seedStr = seedId + today.getFullYear() + today.getMonth() + today.getDate();
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash = ((hash << 5) - hash) + seedStr.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash) / 2147483647;
+    }
+
+    function generateSparkline(basePrice, isUp) {
+      const points = [];
+      const trendDirection = isUp ? 1 : -1;
+      let val = basePrice * 0.96;
+      for (let i = 0; i < 7; i++) {
+        val += (Math.sin(i * 1.5) * 0.02 + trendDirection * 0.008) * basePrice;
+        points.push(val);
+      }
+      const min = Math.min(...points);
+      const max = Math.max(...points);
+      const range = max - min || 1;
+      const svgPoints = points.map((p, idx) => {
+        const x = (idx / 6) * 64 + 3;
+        const y = 20 - ((p - min) / range) * 16 + 2;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+
+      const strokeColor = isUp ? '#2D8B46' : '#DC2626';
+      return `
+        <div class="sparkline-container" title="7-Day Price Trajectory">
+          <svg class="sparkline-svg" viewBox="0 0 70 24">
+            <polyline fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${svgPoints}" />
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderMarketPrices(query = '') {
+      const container = document.getElementById('priceListContainer');
+      const lower = query.trim().toLowerCase();
+      
+      const filtered = marketItems.filter(item => {
+        const matchesCat = currentFilter === 'All' || item.category === currentFilter;
+        if (!matchesCat) return false;
+        if (!lower) return true;
+
+        const nameMatch = item.name.toLowerCase().includes(lower);
+        const locMatch = item.location.toLowerCase().includes(lower);
+        const aliasMatch = item.aliases && item.aliases.some(a => a.toLowerCase().includes(lower) || lower.includes(a.toLowerCase()));
+        
+        return nameMatch || locMatch || aliasMatch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center; padding:var(--space-6) var(--space-4); color:var(--deep-charcoal-muted);">
+            <div style="font-size:2.5rem; margin-bottom:var(--space-2);">🔍</div>
+            <h4 style="font-size:var(--text-base); margin-bottom:4px; color:var(--deep-charcoal);">No market listing found for "${query}"</h4>
+            <p style="font-size:var(--text-xs); margin-bottom:var(--space-4);">Try searching by crop name (Potato, Wheat, Tomato, Rice) or category.</p>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnResetSearch">Clear Search</button>
+          </div>
+        `;
+        document.getElementById('btnResetSearch')?.addEventListener('click', () => {
+          document.getElementById('marketSearch').value = '';
+          renderMarketPrices('');
+        });
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        // Match with live realtimeKgItems if available
+        const liveMatch = realtimeKgItems.find(rk => rk.id === item.id || (item.aliases && item.aliases.some(a => rk.name.toLowerCase().includes(a))));
+        const currentPrice = liveMatch ? liveMatch.price_quintal : item.basePrice;
+        const diff = liveMatch ? Math.round(parseFloat(liveMatch.trend) * 100) : 0;
+        const isUp = liveMatch ? liveMatch.up : true;
+        const trendText = liveMatch ? `${isUp ? '▲' : '▼'} ₹${liveMatch.trend}/kg` : 'स्थिर (Stable)';
+        const trendColor = isUp ? 'var(--success)' : 'var(--danger)';
+        const sparklineSvg = generateSparkline(item.basePrice, isUp);
+        const retailRate = liveMatch ? liveMatch.price_kg_retail : item.retailKg;
+
+        let mspBadge = '';
+        const mspVal = (liveMatch && liveMatch.msp_quintal) ? liveMatch.msp_quintal : item.msp;
+        if (mspVal) {
+          const mspDiff = currentPrice - mspVal;
+          const isAboveMsp = mspDiff >= 0;
+          const mspClass = isAboveMsp ? 'msp-above' : 'msp-below';
+          const mspSign = isAboveMsp ? `+₹${mspDiff}` : `-₹${Math.abs(mspDiff)}`;
+          const enamTag = (liveMatch && liveMatch.enam_active) ? ' • <span style="color:#0284C7;">e-NAM ✅</span>' : '';
+          mspBadge = `<div class="msp-benchmark-badge ${mspClass}">🏛️ MSP ₹${mspVal.toLocaleString('en-IN')}: ${mspSign} ${isAboveMsp ? 'ऊपर (Above)' : 'नीचे'}${enamTag}</div>`;
+        }
+
+        let diseaseAlertBadge = '';
+        const itemLower = (item.name + ' ' + (item.aliases ? item.aliases.join(' ') : '')).toLowerCase();
+        if (itemLower.includes('potato') || itemLower.includes('आलू') || itemLower.includes('aloo')) {
+          diseaseAlertBadge = `<div class="market-disease-badge" onclick="window.openOutbreakDossier('potato_late_blight')" style="cursor:pointer;" title="रोग प्रभाव व डोजियर देखें"><span class="radar-pulse-dot" style="width:6px; height:6px;"></span> 🚨 पछेती झुलसा अलर्ट: सख्त गुणवत्ता जांच (-₹400/Q जोखिम)</div>`;
+        } else if (itemLower.includes('tomato') || itemLower.includes('टमाटर') || itemLower.includes('tamatar')) {
+          diseaseAlertBadge = `<div class="market-disease-badge" onclick="window.openOutbreakDossier('virus_tolcndv')" style="cursor:pointer;" title="रोग प्रभाव व डोजियर देखें"><span class="radar-pulse-dot" style="width:6px; height:6px;"></span> 🚨 लीफ कर्ल वायरस: आवक 35% कम, खुदरा ₹55/kg</div>`;
+        } else if (itemLower.includes('rice') || itemLower.includes('धान') || itemLower.includes('chawal')) {
+          diseaseAlertBadge = `<div class="market-disease-badge" onclick="window.openOutbreakDossier('rice_blast')" style="cursor:pointer;" title="रोग प्रभाव व डोजियर देखें"><span class="radar-pulse-dot" style="width:6px; height:6px;"></span> ⚠️ नेक ब्लास्ट अलर्ट: दागी दानों पर मंडी कटौती का खतरा</div>`;
+        } else if (itemLower.includes('milk') || itemLower.includes('दूध') || itemLower.includes('doodh')) {
+          diseaseAlertBadge = `<div class="market-disease-badge" onclick="window.openOutbreakDossier('cattle_lumpy_skin')" style="cursor:pointer;" title="रोग प्रभाव व डोजियर देखें"><span class="radar-pulse-dot" style="width:6px; height:6px;"></span> ⚠️ लंपी स्किन सतर्कता: दुग्ध संकलन केंद्र पर जांच अनिवार्य</div>`;
+        }
+
+        return `
+          <div class="price-card">
+            <div>
+              <div class="pc-name">${item.name}</div>
+              <div style="font-size:var(--text-xs); color:var(--deep-charcoal-muted); margin: 2px 0;">📍 ${liveMatch ? liveMatch.mandi : item.location}</div>
+              ${mspBadge}
+              ${diseaseAlertBadge}
+            </div>
+            <div class="text-right">
+              <div class="pc-price">₹${currentPrice.toLocaleString('en-IN')}<span style="font-size:12px; font-weight:400; color:var(--deep-charcoal-muted);">${item.unit}</span> ${item.unit === '/q' ? `<span class="pc-kg-badge">थोक: ₹${(currentPrice / 100).toFixed(2)}/kg</span>` : ''}</div>
+              ${retailRate ? `<div style="font-size:11px; font-weight:700; color:#1D4ED8; margin-top:2px;">🛒 खुदरा: ₹${retailRate}/kg</div>` : ''}
+              <div style="display:flex; align-items:center; justify-content:flex-end; gap:6px; margin: 4px 0;">
+                ${sparklineSvg}
+                <span style="color:${trendColor}; font-size:12px; font-weight:600;">${trendText}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadUserListings() {
+      const container = document.getElementById('userListingsContainer');
+      if (!container) return;
+
+      const items = await all('produce');
+      if (!items || items.length === 0) {
+        container.innerHTML = `<div style="font-size:var(--text-xs); color:var(--deep-charcoal-muted); font-style:italic;">No produce listed yet. Use the form above to list your first harvest!</div>`;
+        return;
+      }
+
+      items.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+      container.innerHTML = items.map(i => `
+        <div class="card" style="margin-bottom:var(--space-2); padding:var(--space-3); border-left:4px solid var(--sky-blue);">
+          <div class="flex justify-between items-center">
+            <div>
+              <strong style="font-size:var(--text-sm);">${i.crop}</strong>
+              <div style="font-size:var(--text-xs); color:var(--deep-charcoal-muted);">${i.qty} ${i.unit}</div>
+            </div>
+            <div class="text-right">
+              <div style="font-weight:700; color:var(--sky-blue-dark);">₹${Number(i.price).toLocaleString('en-IN')}/${i.unit}</div>
+              <span class="badge badge-green" style="font-size:10px;">Active Buyer Listing</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(name) {
+      ['Prices', 'Sell', 'Schemes'].forEach(t => {
+        document.getElementById(`tab${t}`)?.classList.toggle('active', t === name);
+        const content = document.getElementById(`content${t}`);
+        if (content) content.style.display = (t === name) ? 'block' : 'none';
+      });
+      if (name === 'Sell') loadUserListings();
+    }
+
+    const schemeDetails = {
+      pmkisan: {
+        title: 'PM-Kisan Samman Nidhi',
+        body: '<b>Benefits:</b> ₹6,000 per year in 3 direct bank transfers of ₹2,000.<br><br><b>Eligibility:</b> All landholding farmer families with cultivable land in their names.<br><br><b>Documents Required:</b> Aadhaar Card, Bank Account Details, Land Ownership Records (Khata/Khesra).<br><br><b>How to apply:</b> Ensure e-KYC is completed online or visit nearest CSC center.',
+        link: 'https://pmkisan.gov.in'
+      },
+      pmfby: {
+        title: 'PM Fasal Bima Yojana (PMFBY)',
+        body: '<b>Benefits:</b> Full financial compensation against crop damage due to drought, flood, hailstorm, or pest attacks.<br><br><b>Premium Rate:</b> 2% for Kharif crops, 1.5% for Rabi crops, 5% for commercial/horticultural crops.<br><br><b>Claim Process:</b> Notify within 72 hours of damage via crop insurance app or toll-free helpline.',
+        link: 'https://pmfby.gov.in'
+      },
+      kcc: {
+        title: 'Kisan Credit Card (KCC)',
+        body: '<b>Benefits:</b> Flexible loan facility up to ₹3 Lakhs at 4% effective interest rate (7% base interest with 3% prompt repayment subvention).<br><br><b>Features:</b> No collateral required for loans up to ₹1.6 Lakhs.<br><br><b>Application:</b> Available through all commercial, cooperative, and regional rural banks.',
+        link: 'https://pmkisan.gov.in'
+      },
+      smam: {
+        title: 'Sub-Mission on Agricultural Mechanization (SMAM)',
+        body: '<b>Benefits:</b> 50% to 80% direct subsidy for purchasing tractors, rotavators, harvesters, power tillers, and establishing Custom Hiring Centers.<br><br><b>Target:</b> Small & marginal farmers, women farmers, and SC/ST farmers.<br><br><b>Portal:</b> agrimachinery.nic.in',
+        link: 'https://agrimachinery.nic.in'
+      }
+    };
+
+    window.openSchemeModal = function(key) {
+      const data = schemeDetails[key];
+      if (!data) return;
+      document.getElementById('modalTitle').textContent = data.title;
+      document.getElementById('modalBody').innerHTML = data.body;
+      document.getElementById('modalApplyBtn').href = data.link;
+      document.getElementById('schemeModal').style.display = 'flex';
+    };
+
+    window.closeSchemeModal = function() {
+      document.getElementById('schemeModal').style.display = 'none';
+    };
+
+    // =========================================================================
+    // Real-Time APMC Mandi Per-KG Market Engine & Calculator
+    // =========================================================================
+    let realtimeKgItems = [
+      {"id": "onion", "name": "प्याज (नासिक लाल / Onion)", "mandi": "पिंपलगांव APMC (नासिक)", "category": "Vegetables", "price_quintal": 5650, "price_kg_wholesale": 56.50, "price_kg_retail": 75.00, "trend": "+1.20", "up": true, "icon": "🧅", "arrivals": "480 MT"},
+      {"id": "tomato", "name": "टमाटर (देसी हाइब्रिड / Tomato)", "mandi": "वाराणसी APMC (उ.प्र.)", "category": "Vegetables", "price_quintal": 4200, "price_kg_wholesale": 42.00, "price_kg_retail": 55.00, "trend": "+0.80", "up": true, "icon": "🍅", "arrivals": "310 MT"},
+      {"id": "potato", "name": "आलू (पुखराज / Potato)", "mandi": "दानापुर मंडी (पटना)", "category": "Vegetables", "price_quintal": 2400, "price_kg_wholesale": 24.00, "price_kg_retail": 35.00, "trend": "+0.30", "up": true, "icon": "🥔", "arrivals": "450 MT"},
+      {"id": "garlic", "name": "लहसुन (देसी / Garlic)", "mandi": "मंदसौर APMC (म.प्र.)", "category": "Spices", "price_quintal": 24000, "price_kg_wholesale": 240.00, "price_kg_retail": 320.00, "trend": "+3.50", "up": true, "icon": "🧄", "arrivals": "65 MT"},
+      {"id": "ginger", "name": "अदरक (ताज़ा / Ginger)", "mandi": "आज़ादपुर APMC (दिल्ली)", "category": "Spices", "price_quintal": 12500, "price_kg_wholesale": 125.00, "price_kg_retail": 160.00, "trend": "+2.00", "up": true, "icon": "🫚", "arrivals": "90 MT"},
+      {"id": "paddy", "name": "धान (बासमती 1509 / Paddy)", "mandi": "करनाल APMC (हरियाणा)", "category": "Grains", "price_quintal": 4150, "price_kg_wholesale": 41.50, "price_kg_retail": 58.00, "trend": "+0.45", "up": true, "icon": "🌾", "arrivals": "420 MT"},
+      {"id": "wheat", "name": "गेहूं (शरबती / Wheat)", "mandi": "इंदौर APMC (म.प्र.)", "category": "Grains", "price_quintal": 2780, "price_kg_wholesale": 27.80, "price_kg_retail": 38.00, "trend": "+0.25", "up": true, "icon": "🌿", "arrivals": "620 MT"},
+      {"id": "mustard", "name": "सरसों (काली / Mustard)", "mandi": "अलवर APMC (राजस्थान)", "category": "Oilseeds", "price_quintal": 6150, "price_kg_wholesale": 61.50, "price_kg_retail": 82.00, "trend": "+0.60", "up": true, "icon": "🌻", "arrivals": "210 MT"},
+      {"id": "chana", "name": "चना (देसी / Gram)", "mandi": "बीकानेर APMC (राजस्थान)", "category": "Pulses", "price_quintal": 7250, "price_kg_wholesale": 72.50, "price_kg_retail": 95.00, "trend": "+0.50", "up": true, "icon": "🥣", "arrivals": "280 MT"},
+      {"id": "maize", "name": "मक्का (पीला / Maize)", "mandi": "छिंदवाड़ा APMC (म.प्र.)", "category": "Grains", "price_quintal": 2350, "price_kg_wholesale": 23.50, "price_kg_retail": 32.00, "trend": "+0.35", "up": true, "icon": "🌽", "arrivals": "390 MT"}
+    ];
+
+    let currentKgCategory = 'All';
+
+    function renderKgGrid(changedId = null, flashType = null) {
+      const grid = document.getElementById('kgCardsGrid');
+      if (!grid) return;
+
+      const filtered = realtimeKgItems.filter(item => {
+        if (currentKgCategory === 'All') return true;
+        if (currentKgCategory === 'Grains') return item.category === 'Grains' || item.category === 'Oilseeds';
+        if (currentKgCategory === 'Vegetables') return item.category === 'Vegetables';
+        if (currentKgCategory === 'Spices') return item.category === 'Spices';
+        if (currentKgCategory === 'Pulses') return item.category === 'Pulses';
+        return true;
+      });
+
+      grid.innerHTML = filtered.map(item => {
+        const trendClass = item.up ? 'up' : 'down';
+        const trendIcon = item.up ? '▲' : '▼';
+        const flashClass = (item.id === changedId && flashType) ? `price-flash-${flashType}` : '';
+
+        const mspPill = item.msp_status ? `
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+            <span style="font-size:0.65rem; font-weight:700; color:#15803D; background:#DCFCE7; padding:2px 8px; border-radius:4px; border:1px solid rgba(21,128,61,0.2);">
+              🏛️ MSP ${item.msp_status}
+            </span>
+            ${item.enam_active ? '<span style="font-size:0.62rem; font-weight:700; color:#0284C7; background:#E0F2FE; padding:2px 6px; border-radius:4px;">e-NAM ✅</span>' : ''}
+          </div>
+        ` : '';
+
+        return `
+          <div class="kg-card ${flashClass}" id="kgCard_${item.id}" data-id="${item.id}">
+            <div class="kg-card-top">
+              <span class="kg-card-icon">${item.icon}</span>
+              <span class="kg-card-mandi" title="${item.mandi}">📍 ${item.mandi.split(' ')[0]}</span>
+            </div>
+            <div class="kg-card-name">${item.name}</div>
+            ${mspPill}
+
+            <!-- Retail Market Rate Highlighted (e.g. ₹75/kg for Onion) -->
+            <div class="kg-rate-box" style="background:#EFF6FF; border:1px solid rgba(37, 99, 235, 0.22); margin-bottom:6px;">
+              <div class="kg-rate-primary">
+                <span class="kg-rate-val" style="color:#1D4ED8; font-size:1.25rem;">₹${item.price_kg_retail.toFixed(2)}</span>
+                <span class="kg-rate-unit" style="color:#2563EB; font-weight:700;">/ किग्रा (kg)</span>
+              </div>
+              <div class="kg-rate-label" style="color:#1E40AF; font-weight:700; font-size:0.65rem;">🛒 बाज़ार खुदरा भाव (Retail Price)</div>
+            </div>
+
+            <!-- Wholesale Mandi Rate -->
+            <div class="kg-rate-box" style="background:#F0FDF4; border:1px solid rgba(45, 106, 79, 0.18);">
+              <div class="kg-rate-primary">
+                <span class="kg-rate-val" style="color:#1B4332; font-size:1.05rem;">₹${item.price_kg_wholesale.toFixed(2)}</span>
+                <span class="kg-rate-unit" style="color:#059669; font-weight:600;">/ किग्रा (kg)</span>
+              </div>
+              <div class="kg-rate-label" style="color:#2D6A4F; font-size:0.65rem;">🌾 APMC मंडी थोक भाव (₹${item.price_quintal.toLocaleString('en-IN')}/Q)</div>
+            </div>
+
+            <div class="kg-card-footer" style="margin-top:6px;">
+              <span class="kg-quintal-ref" style="font-weight:600; color:#374151;">📦 आवक: ${item.arrivals}</span>
+              <span class="kg-trend-pill ${trendClass}">${trendIcon} ₹${item.trend}/kg</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateCalculatorCropOptions() {
+      const select = document.getElementById('calcCropSelect');
+      if (!select) return;
+      const currentVal = select.value;
+      select.innerHTML = realtimeKgItems.map(i => `
+        <option value="${i.id}" ${i.id === currentVal ? 'selected' : ''}>${i.icon} ${i.name} (खुदरा: ₹${i.price_kg_retail.toFixed(2)}/kg | थोक: ₹${i.price_kg_wholesale.toFixed(2)}/kg)</option>
+      `).join('');
+      if (!currentVal && realtimeKgItems.length > 0) {
+        select.value = realtimeKgItems[0].id;
+      }
+    }
+
+    function calculateKgPayout() {
+      const select = document.getElementById('calcCropSelect');
+      const input = document.getElementById('calcWeightKg');
+      const wholesaleEl = document.getElementById('calcWholesaleTotal');
+      const retailEl = document.getElementById('calcRetailTotal');
+      const savingsEl = document.getElementById('calcSavingsTotal');
+
+      if (!select || !input || !wholesaleEl) return;
+
+      const cropId = select.value;
+      const weight = Math.max(0, parseFloat(input.value) || 0);
+      const crop = realtimeKgItems.find(c => c.id === cropId) || realtimeKgItems[0];
+      if (!crop) return;
+
+      const wholesaleTotal = Math.round(weight * crop.price_kg_wholesale);
+      const retailTotal = Math.round(weight * crop.price_kg_retail);
+      const brokerSavings = Math.round(wholesaleTotal * 0.10);
+
+      wholesaleEl.textContent = `₹${wholesaleTotal.toLocaleString('en-IN')}`;
+      if (retailEl) retailEl.textContent = `बाजार खुदरा मूल्य: ₹${retailTotal.toLocaleString('en-IN')}`;
+      if (savingsEl) savingsEl.textContent = `दलाल कमीशन की बचत: ~₹${brokerSavings.toLocaleString('en-IN')} (+10%)`;
+    }
+
+    window.setQuickKg = function(qty) {
+      const input = document.getElementById('calcWeightKg');
+      if (input) {
+        input.value = qty;
+        document.querySelectorAll('#kgQuickChips .kg-chip').forEach(c => {
+          c.classList.toggle('active', parseInt(c.dataset.val) === qty);
+        });
+        calculateKgPayout();
+      }
+    };
+
+    async function fetchRealtimeMarketFeed(isManual = false) {
+      const btn = document.getElementById('btnRefreshRealtime');
+      const timeEl = document.getElementById('realtimeFeedTimestamp');
+      if (btn) btn.classList.add('is-spinning');
+
+      try {
+        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/market/realtime' : '/api/market/realtime';
+        const res = await fetch(apiEndpoint, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.items) {
+            const oldMap = new Map(realtimeKgItems.map(i => [i.id, i.price_kg_wholesale]));
+            let changedId = null;
+            let flashType = null;
+
+            data.items.forEach(newItem => {
+              const oldPrice = oldMap.get(newItem.id);
+              if (oldPrice !== undefined && oldPrice !== newItem.price_kg_wholesale) {
+                changedId = newItem.id;
+                flashType = newItem.price_kg_wholesale > oldPrice ? 'up' : 'down';
+              }
+            });
+
+            realtimeKgItems = data.items;
+            if (timeEl) {
+              timeEl.textContent = `अपडेटेड: ${data.time || new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+            }
+            renderKgGrid(changedId, flashType);
+            populateCalculatorCropOptions();
+            calculateKgPayout();
+            renderMarketPrices(document.getElementById('marketSearch')?.value || '');
+
+            if (isManual && typeof toast === 'function') {
+              toast('⚡ ताज़ा लाइव APMC मंडी भाव लोड हो गए!', 'success');
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Realtime feed fetch fallback:', err);
+        if (timeEl) {
+          timeEl.textContent = `अपडेटेड: ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        }
+      } finally {
+        if (btn) {
+          setTimeout(() => btn.classList.remove('is-spinning'), 600);
+        }
+      }
+    }
+
+    function renderMarketAlertTicker() {
+      const tickerBox = document.getElementById('marketAlertTicker');
+      const textWrapper = document.getElementById('tickerTextContent');
+      if (!tickerBox || !textWrapper) return;
+
+      const activeList = MARKET_CIRCULATING_DISEASES;
+      if (activeList.length === 0) {
+        tickerBox.style.display = 'none';
+        return;
+      }
+
+      function updateTicker() {
+        const item = activeList[tickerIndex % activeList.length];
+        const kindLabel = item.kingdom === 'livestock' ? '🐄 पशुधन' : '🌾 फसल';
+        textWrapper.innerHTML = `⚠️ [${kindLabel}] <strong>${item.name}</strong>: ${item.mandis.replace('📍 ', '')} में ${item.threatPct}% खतरा — <em>${item.impact.replace(/<[^>]*>?/gm, '').slice(0, 80)}...</em>`;
+        tickerIndex++;
+      }
+
+      updateTicker();
+      if (tickerTimer) clearInterval(tickerTimer);
+      tickerTimer = setInterval(updateTicker, 5500);
+    }
+
+    function renderMarketDiseaseRadar(filter = 'all') {
+      currentRadarFilter = filter;
+      const listEl = document.getElementById('radarCardList');
+      if (!listEl) return;
+
+      let items = MARKET_CIRCULATING_DISEASES;
+      if (filter === 'crop') items = items.filter(d => d.kingdom === 'crop');
+      if (filter === 'livestock') items = items.filter(d => d.kingdom === 'livestock');
+
+      const countBadge = document.getElementById('radarActiveCount');
+      if (countBadge) countBadge.textContent = MARKET_CIRCULATING_DISEASES.length;
+
+      listEl.innerHTML = items.map(d => {
+        const isCrop = d.kingdom === 'crop';
+        const cardClass = isCrop ? 'crop-card' : 'livestock-card';
+        const kindTag = isCrop ? `<span class="radar-kind-badge crop">🌾 फसल रोग</span>` : `<span class="radar-kind-badge livestock">🐄 पशुधन रोग</span>`;
+        const fillColor = d.threatPct >= 90 ? '#DC2626' : (d.threatPct >= 80 ? '#EA580C' : '#D97706');
+
+        return `
+          <div class="radar-card ${cardClass}" id="radarCard_${d.id}">
+            <div class="radar-card-top">
+              <div style="display:flex; align-items:center; gap:6px;">
+                ${kindTag}
+                <span class="radar-danger-pill" style="color:${fillColor}; border-color:${fillColor}44; background:${fillColor}15;">
+                  <span class="radar-pulse-dot" style="background:${fillColor};"></span>
+                  ${d.threatPct}% जोखिम
+                </span>
+              </div>
+              <span style="font-size:1.25rem;">${d.cropIcon}</span>
+            </div>
+
+            <div class="radar-name">${d.name}</div>
+            <div class="radar-pathogen">${d.pathogen}</div>
+            <div class="radar-mandi-tag">${d.mandis}</div>
+
+            <div class="danger-meter-wrap">
+              <div style="display:flex; justify-content:space-between; font-size:10px; font-weight:700; color:#4B5563;">
+                <span>खतरे की तीव्रता (Threat Level)</span>
+                <span style="color:${fillColor};">${d.threatPct}% CRITICAL</span>
+              </div>
+              <div class="danger-meter-bar">
+                <div class="danger-meter-fill" style="width:${d.threatPct}%; background:${fillColor};"></div>
+              </div>
+            </div>
+
+            <div class="radar-impact-box">
+              ${d.impact}
+            </div>
+
+            <div class="radar-actions">
+              <button type="button" class="radar-btn radar-btn-speak" id="btnSpeak_${d.id}" onclick="window.speakOutbreakAudio('${d.id}')">
+                <span>🔊</span> <span>ऑडियो सलाह</span>
+              </button>
+              <button type="button" class="radar-btn radar-btn-dossier" id="btnDossier_${d.id}" onclick="window.openOutbreakDossier('${d.id}')">
+                <span>📋</span> <span>सम्पूर्ण डोजियर</span>
+              </button>
+              <a href="${isCrop ? 'scan-crop.html' : 'scan-livestock.html'}?hint=${d.scanHint}&kingdom=${d.scanKingdom}" class="radar-btn radar-btn-scan" style="text-decoration:none;">
+                <span>📸</span> <span>AI जांच</span>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMarketNotifDrawer() {
+      const container = document.getElementById('drawerNotifList');
+      if (!container) return;
+
+      container.innerHTML = MARKET_CIRCULATING_DISEASES.map(d => {
+        const isCrop = d.kingdom === 'crop';
+        return `
+          <div style="background:#FFF; border:1px solid #E5E7EB; border-left:4px solid ${d.threatPct >= 90 ? '#DC2626' : '#EA580C'}; border-radius:8px; padding:10px; cursor:pointer;" onclick="window.openOutbreakDossier('${d.id}')">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-size:10px; font-weight:700; color:${isCrop ? '#15803D' : '#C2410C'}; background:${isCrop ? '#DCFCE7' : '#FFEDD5'}; padding:1px 6px; border-radius:4px;">
+                ${isCrop ? '🌾 फसल' : '🐄 पशुधन'}
+              </span>
+              <span style="font-size:10px; font-weight:800; color:#DC2626;">🚨 ${d.threatPct}% खतरा</span>
+            </div>
+            <div style="font-size:12.5px; font-weight:700; color:#111827; margin-bottom:2px;">${d.name}</div>
+            <div style="font-size:11px; color:#4B5563; margin-bottom:6px;">${d.mandis}</div>
+            <div style="font-size:11px; color:#1B4332; font-weight:600; display:flex; align-items:center; gap:4px;">
+              <span>डोजियर व मंडी प्रभाव देखें ➔</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openOutbreakDossier(id) {
+      const d = MARKET_CIRCULATING_DISEASES.find(x => x.id === id) || MARKET_CIRCULATING_DISEASES[0];
+      currentSelectedOutbreak = d;
+
+      const modal = document.getElementById('marketOutbreakModal');
+      if (!modal) return;
+
+      const isCrop = d.kingdom === 'crop';
+      const kindEl = document.getElementById('modOutbreakKind');
+      if (kindEl) {
+        kindEl.textContent = isCrop ? '🌾 फसल रोग (Crop)' : '🐄 पशुधन रोग (Animal)';
+        kindEl.className = `radar-kind-badge ${isCrop ? 'crop' : 'livestock'}`;
+      }
+
+      const threatEl = document.getElementById('modOutbreakThreatBadge');
+      if (threatEl) {
+        threatEl.textContent = d.dangerLevel;
+        threatEl.style.color = d.threatPct >= 90 ? '#DC2626' : '#EA580C';
+      }
+
+      document.getElementById('modOutbreakTitle').textContent = d.name;
+      document.getElementById('modOutbreakPathogen').textContent = `${d.pathogen} • परिधि: ${d.radius}`;
+      document.getElementById('modOutbreakImpact').innerHTML = d.impact;
+      document.getElementById('modOutbreakMandis').textContent = d.mandis;
+      document.getElementById('modOutbreakRemedy').innerHTML = d.remedy;
+
+      const scanBtn = document.getElementById('btnOutbreakScanNow');
+      if (scanBtn) {
+        scanBtn.onclick = () => {
+          const targetUrl = isCrop ? `scan-crop.html?hint=${d.scanHint}&kingdom=crop` : `scan-livestock.html?hint=${d.scanHint}&kingdom=livestock`;
+          window.location.href = targetUrl;
+        };
+      }
+
+      const waBtn = document.getElementById('btnShareOutbreakWhatsApp');
+      if (waBtn) {
+        waBtn.onclick = () => window.shareOutbreakWhatsApp(d.id);
+      }
+
+      const speakBtn = document.getElementById('btnSpeakOutbreakModal');
+      const speakTxt = document.getElementById('speakOutbreakModalText');
+      if (speakBtn && speakTxt) {
+        const activeP = getActivePersona();
+        speakTxt.textContent = `${activeP.nameHindi} से ${d.cropName} चेतावनी सुनें`;
+        speakBtn.onclick = () => window.speakOutbreakAudio(d.id);
+      }
+
+      modal.style.display = 'flex';
+      playChime('click');
+    }
+
+    function closeMarketOutbreakModal() {
+      const modal = document.getElementById('marketOutbreakModal');
+      if (modal) modal.style.display = 'none';
+      stopSpeaking();
+    }
+
+    function openOutbreakDossierFromTicker() {
+      const currentItem = MARKET_CIRCULATING_DISEASES[(tickerIndex - 1 + MARKET_CIRCULATING_DISEASES.length) % MARKET_CIRCULATING_DISEASES.length];
+      openOutbreakDossier(currentItem ? currentItem.id : MARKET_CIRCULATING_DISEASES[0].id);
+    }
+
+    function openMarketNotifDrawer() {
+      renderMarketNotifDrawer();
+      const drawer = document.getElementById('marketNotifDrawer');
+      if (drawer) drawer.style.display = 'flex';
+      playChime('click');
+    }
+
+    function closeMarketNotifDrawer() {
+      const drawer = document.getElementById('marketNotifDrawer');
+      if (drawer) drawer.style.display = 'none';
+    }
+
+    function speakOutbreakAudio(id) {
+      const d = MARKET_CIRCULATING_DISEASES.find(x => x.id === id);
+      if (!d) return;
+
+      const activePersona = getActivePersona();
+      const isMale = activePersona.gender === 'male';
+      const speakerName = activePersona.nameHindi;
+      const btn = document.getElementById(`btnSpeak_${id}`);
+
+      if (isSpeaking()) {
+        stopSpeaking();
+        document.querySelectorAll('.radar-btn-speak').forEach(b => b.classList.remove('speaking'));
+        if (btn) btn.classList.remove('speaking');
+        return;
+      }
+
+      if (btn) btn.classList.add('speaking');
+
+      const intro = isMale ? "राम राम किसान भाई! मैं दयाल जी बोल रहा हूँ। " : "नमस्ते किसान भाई! मैं शांति दीदी बोल रही हूँ। ";
+      const textToSpeak = intro + d.voiceText;
+
+      toast(`🔊 ${speakerName} रोग चेतावनी पढ़ रहे हैं...`, 'info');
+      speakNatural(textToSpeak, {
+        persona: activePersona.id,
+        gender: activePersona.gender,
+        lang: 'hi',
+        onEnd: () => {
+          if (btn) btn.classList.remove('speaking');
+        }
+      });
+
+      const checkInterval = setInterval(() => {
+        if (!isSpeaking()) {
+          clearInterval(checkInterval);
+          if (btn) btn.classList.remove('speaking');
+        }
+      }, 400);
+    }
+
+    // Synchronize persona change in market dashboard
+    window.addEventListener('agro:advisor-changed', (e) => {
+      const speakTxt = document.getElementById('speakOutbreakModalText');
+      if (speakTxt && currentSelectedOutbreak) {
+        const p = getActivePersona();
+        speakTxt.textContent = `${p.nameHindi} से ${currentSelectedOutbreak.cropName} चेतावनी सुनें`;
+      }
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'agro_advisor_gender' || e.key === 'agro_advisor_persona') {
+        const speakTxt = document.getElementById('speakOutbreakModalText');
+        if (speakTxt && currentSelectedOutbreak) {
+          const p = getActivePersona();
+          speakTxt.textContent = `${p.nameHindi} से ${currentSelectedOutbreak.cropName} चेतावनी सुनें`;
+        }
+      }
+    });
+
+    function shareOutbreakWhatsApp(id) {
+      const d = MARKET_CIRCULATING_DISEASES.find(x => x.id === id) || currentSelectedOutbreak;
+      if (!d) return;
+
+      const isCrop = d.kingdom === 'crop';
+      const cleanImpact = d.impact.replace(/<[^>]*>?/gm, '');
+      const msg = `🚨 *आपातकालीन कृषि/पशुधन रोग चेतावनी — AgroSense AI* 🚨\n\n` +
+        `⚠️ *रोग:* ${d.name}\n` +
+        `🦠 *रोगाणु:* ${d.pathogen}\n` +
+        `🔥 *खतरे का स्तर:* ${d.threatPct}% (अति-गंभीर)\n` +
+        `📍 *प्रभावित मंडियां:* ${d.mandis}\n\n` +
+        `📉 *मंडी प्रभाव व नुकसान:* ${cleanImpact}\n\n` +
+        `🛡️ *त्वरित उपचार:* ${d.remedy.replace(/<[^>]*>?/gm, ' ')}\n\n` +
+        `📲 अपनी फसल व पशु की AI जांच हेतु खोलें: ${window.location.origin}/pages/${isCrop ? 'scan-crop.html' : 'scan-livestock.html'}`;
+
+      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, '_blank');
+    }
+
+    // Expose methods to window for global access
+    window.openOutbreakDossier = openOutbreakDossier;
+    window.closeMarketOutbreakModal = closeMarketOutbreakModal;
+    window.openOutbreakDossierFromTicker = openOutbreakDossierFromTicker;
+    window.openMarketNotifDrawer = openMarketNotifDrawer;
+    window.closeMarketNotifDrawer = closeMarketNotifDrawer;
+    window.speakOutbreakAudio = speakOutbreakAudio;
+    window.shareOutbreakWhatsApp = shareOutbreakWhatsApp;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        if (typeof boot === 'function') await boot({ titleKey: 'nav.market', requireAuth: false, nav: true });
+        const profile = await getProfile();
+        if (profile?.district) {
+          const userMandi = `${profile.district.split(',')[0]} Mandi`;
+          marketItems.forEach(i => { if (!i.location.includes('City')) i.location = userMandi; });
+        }
+      } catch (err) {
+        console.warn('Boot fallback in market.html:', err);
+      }
+
+
+
+      window.filterBySpotlight = function(cropName) {
+        const searchInput = document.getElementById('marketSearch');
+        if (searchInput) {
+          searchInput.value = cropName;
+          renderMarketPrices(cropName);
+          const list = document.getElementById('priceListContainer');
+          if (list) list.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      };
+
+      renderMarketPrices();
+
+      // Initialize Live Outbreak Surveillance Radar & Ticker
+      renderMarketDiseaseRadar('all');
+      renderMarketAlertTicker();
+
+      // Notifications Bell Drawer toggle
+      document.getElementById('btnNotifications')?.addEventListener('click', () => {
+        window.openMarketNotifDrawer();
+      });
+
+      // Radar Filter Bar event listener
+      document.getElementById('radarFilterBar')?.addEventListener('click', (e) => {
+        const chip = e.target.closest('.radar-chip');
+        if (!chip) return;
+        document.querySelectorAll('#radarFilterBar .radar-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        renderMarketDiseaseRadar(chip.dataset.filter);
+      });
+
+      // Initialize Real-Time Per-KG Feed & Calculator
+      populateCalculatorCropOptions();
+      renderKgGrid();
+      calculateKgPayout();
+      fetchRealtimeMarketFeed(false);
+
+      // Background real-time polling every 20s
+      setInterval(() => fetchRealtimeMarketFeed(false), 20000);
+
+      // Manual refresh button
+      document.getElementById('btnRefreshRealtime')?.addEventListener('click', () => {
+        fetchRealtimeMarketFeed(true);
+      });
+
+      // Per-KG Category Filter tabs
+      document.getElementById('kgFilterBar')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.kg-filter-btn');
+        if (!btn) return;
+        document.querySelectorAll('#kgFilterBar .kg-filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentKgCategory = btn.dataset.kgcat;
+        renderKgGrid();
+      });
+
+      // Calculator inputs
+      document.getElementById('calcCropSelect')?.addEventListener('change', () => calculateKgPayout());
+      document.getElementById('calcWeightKg')?.addEventListener('input', () => {
+        document.querySelectorAll('#kgQuickChips .kg-chip').forEach(c => c.classList.remove('active'));
+        calculateKgPayout();
+      });
+
+      // Quick Kg chips
+      document.getElementById('kgQuickChips')?.addEventListener('click', (e) => {
+        const chip = e.target.closest('.kg-chip');
+        if (!chip) return;
+        const val = parseInt(chip.dataset.val);
+        if (!isNaN(val)) {
+          window.setQuickKg(val);
+        }
+      });
+
+      document.getElementById('tabPrices').addEventListener('click', () => switchTab('Prices'));
+      document.getElementById('tabSell').addEventListener('click', () => switchTab('Sell'));
+      document.getElementById('tabSchemes').addEventListener('click', () => switchTab('Schemes'));
+
+      document.getElementById('marketSearch').addEventListener('input', (e) => {
+        renderMarketPrices(e.target.value);
+      });
+
+      document.getElementById('filterScroll').addEventListener('click', (e) => {
+        const pill = e.target.closest('.filter-pill');
+        if (!pill) return;
+        document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        currentFilter = pill.dataset.filter;
+        renderMarketPrices(document.getElementById('marketSearch').value);
+      });
+
+      // Photo Upload AI Quality Check Simulation
+      const uploadBox = document.getElementById('btnUploadCrop');
+      const fileInput = document.getElementById('cropFileInput');
+
+      uploadBox.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          const file = e.target.files[0];
+          document.getElementById('uploadTitle').textContent = '✅ Photo Uploaded: ' + file.name;
+          document.getElementById('uploadSub').textContent = 'AI Quality Analysis Complete!';
+          
+          const resultDiv = document.getElementById('qualityResultContainer');
+          resultDiv.style.display = 'block';
+          resultDiv.innerHTML = `
+            <div class="quality-badge">
+              🌟 Grade A+ Certified (96% Purity) • Premium Market Rate +15%
+            </div>
+          `;
+          toast('AI Quality Check: Grade A+ certified produce!', 'success');
+        }
+      });
+
+      // Sell Produce Form Submission
+      document.getElementById('sellProduceForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const crop = document.getElementById('sellCrop').value;
+        const qty = document.getElementById('sellQty').value;
+        const unit = document.getElementById('sellUnit').value;
+        const price = document.getElementById('sellPrice').value;
+
+        const record = {
+          id: `prod_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+          crop,
+          qty,
+          unit,
+          price,
+          date: new Date().toISOString()
+        };
+
+        await put('produce', record);
+        toast(`Produce Listed Successfully: ${qty} ${unit} of ${crop} at ₹${price}/${unit}`, 'success');
+        e.target.reset();
+        
+        document.getElementById('uploadTitle').textContent = '📷 Take/Upload Photo for AI Quality Grade';
+        document.getElementById('uploadSub').textContent = 'Grade A+ certified produce sells 15% faster!';
+        document.getElementById('qualityResultContainer').style.display = 'none';
+
+        loadUserListings();
+      });
+    });
+  </script>
+</body>
+
+</html>

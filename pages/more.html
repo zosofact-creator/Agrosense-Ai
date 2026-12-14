@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#15803D">
+  <title>AgroSense AI — सेटिंग्स व सभी सेवाएं (Settings & All Services)</title>
+  <link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <style>
+    .settings-group {
+      margin-bottom: 22px;
+    }
+
+    .settings-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .settings-group-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .settings-group-badge {
+      font-size: 10px;
+      font-weight: 700;
+      background: #F1F5F9;
+      color: #475569;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #CBD5E1;
+    }
+
+    .settings-card-item {
+      padding: 13px 15px;
+      background: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      position: relative;
+    }
+
+    .settings-card-item:hover {
+      border-color: #15803D;
+      background: #F0FDF4;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px -2px rgba(21, 128, 61, 0.12);
+    }
+
+    .settings-card-item:active {
+      transform: scale(0.98);
+    }
+
+    .settings-card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .settings-card-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .settings-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1E293B;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .settings-card-desc {
+      font-size: 11px;
+      color: #64748B;
+      line-height: 1.35;
+    }
+
+    .settings-card-arrow {
+      color: #94A3B8;
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+
+    .settings-card-item:hover .settings-card-arrow {
+      color: #15803D;
+      transform: translateX(3px);
+    }
+
+    .mobile-sys-card {
+      background: linear-gradient(135deg, #0F172A, #1E293B);
+      color: #F8FAFC;
+      border: 1.5px solid #334155;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 22px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.35);
+    }
+
+    .sys-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .live-pulse-badge {
+      font-size: 9.5px;
+      font-weight: 800;
+      background: #14532D;
+      color: #4ADE80;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #22C55E;
+      letter-spacing: 0.3px;
+    }
+
+    .sys-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .sys-metric-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      color: #94A3B8;
+    }
+
+    .metric-value {
+      font-size: 12px;
+      font-weight: 700;
+      color: #F8FAFC;
+    }
+  </style>
+</head>
+
+<body class="bg-surface">
+  <div id="app">
+    <div class="farmer-app">
+      <header class="app-header">
+        <button id="btnBack" class="icon-btn" aria-label="Back" title="पीछे जाएं / Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 id="pageTitle" class="header-title" data-i18n="nav.more">सेटिंग्स व सभी सेवाएं (Settings & Services)</h1>
+        <button id="btnNotifications" class="icon-btn" aria-label="Notifications" title="Notifications">🔔</button>
+      </header>
+
+      <main class="farmer-content animate-slide-up" style="padding: var(--space-4); padding-bottom: 96px;">
+
+        <!-- 1. Mobile Software Engine & Offline Storage Status -->
+        <div class="mobile-sys-card">
+          <div class="sys-card-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:1.35rem;">📲</span>
+              <div>
+                <strong style="font-size:13.5px; color:#F8FAFC;">AgroSense AI Mobile Pro</strong>
+                <p style="font-size:10.5px; color:#94A3B8; margin:0;">Native Progressive Software • Pure Mobile Edition</p>
+              </div>
+            </div>
+            <span class="live-pulse-badge">● 100% ONLINE & SYNCED</span>
+          </div>
+
+          <div class="sys-metrics-grid">
+            <div class="sys-metric-box">
+              <span class="metric-label">ऑफ़लाइन कैश</span>
+              <strong class="metric-value">100% Active</strong>
+            </div>
+            <div class="sys-metric-box">
+              <span class="metric-label">AI इंजन</span>
+              <strong class="metric-value">On-Device + Cloud</strong>
+            </div>
+            <div class="sys-metric-box">
+              <span class="metric-label">GPS सटीकता</span>
+              <strong class="metric-value">±2.8m (RTK GIS)</strong>
+            </div>
+            <div class="sys-metric-box">
+              <span class="metric-label">डेटा एन्क्रिप्शन</span>
+              <strong class="metric-value">AES-256 PIN</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Core Diagnostics & Commerce -->
+        <div class="settings-group">
+          <div class="settings-group-header">
+            <span class="settings-group-title">🎯 मुख्य सेवाएं (Core Diagnostics & Commerce)</span>
+            <span class="settings-group-badge">4 सेवाएं</span>
+          </div>
+
+          <div class="settings-card-item" data-nav="scan">
+            <div class="settings-card-icon" style="background: rgba(21, 128, 61, 0.12); color: #15803D; border: 1px solid rgba(21, 128, 61, 0.25);">📸</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">
+                <span>Scan Crop / फसल रोग स्कैन</span>
+                <span class="badge badge-green" style="font-size:9px;">AI Instant</span>
+              </div>
+              <div class="settings-card-desc">पत्ती की फोटो खींचकर 5 सेकंड में सटीक रोग निदान व जैविक उपचार पाएं</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="expert">
+            <div class="settings-card-icon" style="background: rgba(220, 38, 38, 0.12); color: #DC2626; border: 1px solid rgba(220, 38, 38, 0.25);">🩺</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">
+                <span>Doorstep Doctor & Expert / डॉक्टर व विशेषज्ञ</span>
+                <span style="background: #FEE2E2; color: #DC2626; font-size:9px; font-weight:800; padding:1px 6px; border-radius:8px;">SOS Live</span>
+              </div>
+              <div class="settings-card-desc">खेत पर कृषि व पशु डॉक्टर बुलाएं या ICAR कृषि वैज्ञानिकों से सीधी कॉल करें</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="market">
+            <div class="settings-card-icon" style="background: rgba(2, 132, 199, 0.12); color: #0284C7; border: 1px solid rgba(2, 132, 199, 0.25);">🏪</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">
+                <span>Direct Market (Mandi) / सीधा बाज़ार</span>
+                <span class="badge badge-blue" style="font-size:9px;">APMC Live</span>
+              </div>
+              <div class="settings-card-desc">लाइव मंडी भाव, MSP दरें और बिना बिचौलियों के सीधे खरीदार को फसल बेचें</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="chat">
+            <div class="settings-card-icon" style="background: rgba(16, 185, 129, 0.12); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.25);">💬</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">
+                <span>AI Assistant / किसान साथी (Shanti Didi & Dayal Ji)</span>
+              </div>
+              <div class="settings-card-desc">शांति दीदी और दयाल जी से 13 भारतीय भाषाओं में बोलकर खेती की सलाह लें</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+        </div>
+
+        <!-- 3. Farm, Technology & Assets -->
+        <div class="settings-group">
+          <div class="settings-group-header">
+            <span class="settings-group-title">🚜 खेत व तकनीकी प्रबंधन (Farm & Technology)</span>
+            <span class="settings-group-badge">6 सेवाएं</span>
+          </div>
+
+          <div class="settings-card-item" data-nav="farm">
+            <div class="settings-card-icon" style="background: rgba(16, 185, 129, 0.12); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.25);">🏡</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">My Farm / मेरा खेत व फसलें</div>
+              <div class="settings-card-desc">खेत के भूखंड, बुवाई चक्र, खाद-बीज का रिकॉर्ड और सिंचाई शेड्यूल प्रबंधित करें</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="field">
+            <div class="settings-card-icon" style="background: rgba(13, 148, 136, 0.12); color: #0D9488; border: 1px solid rgba(13, 148, 136, 0.25);">🛰️</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Field GIS & Soil Radar / उपग्रह खेत रडार</div>
+              <div class="settings-card-desc">Sentinel-2 उपग्रह से खेत की नमी, NDVI बायोमास व IoT सेंसर डेटा का लाइव नक्शा</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="livestock">
+            <div class="settings-card-icon" style="background: rgba(234, 88, 12, 0.12); color: #EA580C; border: 1px solid rgba(234, 88, 12, 0.25);">🐄</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Livestock Care / पशु स्वास्थ्य व आहार</div>
+              <div class="settings-card-desc">गाय-भैंस थनैला/लंपी रोग जांच, थूथन बायोमेट्रिक ID और संतुलित आहार कैलकुलेटर</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="drone">
+            <div class="settings-card-icon" style="background: rgba(168, 85, 247, 0.12); color: #A855F7; border: 1px solid rgba(168, 85, 247, 0.25);">🚁</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Drone & Machinery / ड्रोन छिड़काव व रेंटल</div>
+              <div class="settings-card-desc">ड्रोन स्प्रे बुकिंग (DaaS) और कम किराए पर ट्रैक्टर, हार्वेस्टर व कृषि यंत्र लें</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="insurance-claim">
+            <div class="settings-card-icon" style="background: rgba(37, 99, 235, 0.12); color: #2563EB; border: 1px solid rgba(37, 99, 235, 0.25);">📋</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Crop Insurance (PMFBY) / फसल बीमा दावा</div>
+              <div class="settings-card-desc">उपग्रह नुकसान साक्ष्य, नुकसान रिपोर्टिंग और सर्वेक्षक क्लेम डोजियर जनरेटर</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="diseases">
+            <div class="settings-card-icon" style="background: rgba(217, 119, 6, 0.12); color: #D97706; border: 1px solid rgba(217, 119, 6, 0.25);">📚</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Disease Database / रोग निर्देशिका (50+ फ़सलें)</div>
+              <div class="settings-card-desc">धान, गेहूं, मक्का, टमाटर आदि के 50+ फफूंद व कीट रोग और ऑर्गेनिक देसी इलाज</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+        </div>
+
+        <!-- 4. Knowledge, Community & Education -->
+        <div class="settings-group">
+          <div class="settings-group-header">
+            <span class="settings-group-title">📚 ज्ञान, समुदाय व सहायता (Knowledge & Support)</span>
+            <span class="settings-group-badge">3 सेवाएं</span>
+          </div>
+
+          <div class="settings-card-item" data-nav="learn">
+            <div class="settings-card-icon" style="background: rgba(245, 158, 11, 0.12); color: #D97706; border: 1px solid rgba(245, 158, 11, 0.25);">🎓</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Learning Hub / कृषि ज्ञान व योजनाएं</div>
+              <div class="settings-card-desc">प्राकृतिक खेती ट्यूटोरियल, PM-किसान, KCC ऋण और सरकारी सब्सिडी की पूरी जानकारी</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="community">
+            <div class="settings-card-icon" style="background: rgba(99, 102, 241, 0.12); color: #6366F1; border: 1px solid rgba(99, 102, 241, 0.25);">👥</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Farmer Community / किसान समुदाय मंच</div>
+              <div class="settings-card-desc">आसपास के प्रगतिशील किसानों से सवाल पूछें, अनुभव साझा करें और समाधान पाएं</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="notifications">
+            <div class="settings-card-icon" style="background: rgba(239, 68, 68, 0.12); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.25);">🔔</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Alerts & Notifications / मौसम व रोग चेतावनी</div>
+              <div class="settings-card-desc">आंधी-बारिश, तापमान, निकटतम सक्रिय कीट प्रकोप और मंडी मूल्य अलर्ट संदेश</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+        </div>
+
+        <!-- 5. Account, Settings & System -->
+        <div class="settings-group">
+          <div class="settings-group-header">
+            <span class="settings-group-title">⚙️ खाता, सेटिंग्स व सुरक्षा (Account & System Settings)</span>
+            <span class="settings-group-badge">4 विकल्प</span>
+          </div>
+
+          <div class="settings-card-item" data-nav="profile">
+            <div class="settings-card-icon" style="background: rgba(79, 70, 229, 0.12); color: #4F46E5; border: 1px solid rgba(79, 70, 229, 0.25);">👤</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">My Profile & Language / प्रोफ़ाइल व भाषा</div>
+              <div class="settings-card-desc">किसान का नाम, फ़ोन, खेत का क्षेत्रफल, पिन सुरक्षा और 13 भारतीय भाषाएं बदलें</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="admin">
+            <div class="settings-card-icon" style="background: rgba(30, 41, 59, 0.1); color: #1E293B; border: 1px solid rgba(30, 41, 59, 0.25);">⚙️</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Regional Admin Panel / क्षेत्रीय कृषि डैशबोर्ड</div>
+              <div class="settings-card-desc">ज़िला स्तरीय कृषि विज्ञान केंद्र (KVK) व कृषि अधिकारी मॉनिटरिंग कंसोल</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" id="btnStoreModalOpen">
+            <div class="settings-card-icon" style="background: rgba(22, 163, 74, 0.12); color: #16A34A; border: 1px solid rgba(22, 163, 74, 0.25);">📲</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title">Official Mobile App Edition / प्ले स्टोर ऐप</div>
+              <div class="settings-card-desc">Google Play Store व Apple iOS ऐप विवरण और ऑफलाइन इंस्टॉलेशन निर्देश</div>
+            </div>
+            <div class="settings-card-arrow">➔</div>
+          </div>
+
+          <div class="settings-card-item" data-nav="login" style="background: #F0FDF4; border-color: rgba(34, 197, 94, 0.4);">
+            <div class="settings-card-icon" style="background: rgba(34, 197, 94, 0.15); color: #15803D; border: 1px solid rgba(34, 197, 94, 0.3);">🔑</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title" style="color: #15803D;">
+                <span>Phone OTP Login / मोबाइल लॉगिन</span>
+                <span class="badge badge-green" style="font-size:9px;">Real SMS OTP</span>
+              </div>
+              <div class="settings-card-desc">असली 10-अंकों के मोबाइल नंबर पर 6-डिजिट OTP भेजें व सुरक्षित लॉगिन करें</div>
+            </div>
+            <div class="settings-card-arrow" style="color:#15803D;">➔</div>
+          </div>
+
+          <div class="settings-card-item" id="btnSignOut" style="background: #FFF5F5; border-color: rgba(220, 38, 38, 0.35);">
+            <div class="settings-card-icon" style="background: #FFFFFF; color: #DC2626; border: 1px solid rgba(220, 38, 38, 0.3);">🚪</div>
+            <div class="settings-card-content">
+              <div class="settings-card-title" style="color: #DC2626;">Sign Out / लॉग आउट व सत्र लॉक</div>
+              <div class="settings-card-desc">सुरक्षित रूप से लॉगआउट करें या नया किसान खाता रजिस्टर करें</div>
+            </div>
+            <div class="settings-card-arrow" style="color:#DC2626;">➔</div>
+          </div>
+        </div>
+
+      </main>
+
+      <div id="bottomNav"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { boot, toast } from '../js/ui/shell.js';
+    import { signOut } from '../js/core/auth.js';
+    import { navigateTo } from '../js/core/nav.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await boot({ titleKey: 'nav.more', requireAuth: false, nav: true });
+
+      // Handle all data-nav items
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        el.style.cursor = 'pointer';
+        el.addEventListener('click', () => {
+          const route = el.getAttribute('data-nav');
+          if (route) navigateTo(route);
+        });
+      });
+
+      document.getElementById('btnNotifications')?.addEventListener('click', () => {
+        navigateTo('notifications');
+      });
+
+      document.getElementById('btnStoreModalOpen')?.addEventListener('click', () => {
+        navigateTo('dashboard');
+      });
+
+      document.getElementById('btnSignOut')?.addEventListener('click', () => {
+        signOut();
+        toast('सत्र सुरक्षित रूप से समाप्त हो गया');
+        setTimeout(() => navigateTo('splash'), 400);
+      });
+    });
+  </script>
+</body>
+
+</html>

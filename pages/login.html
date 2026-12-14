@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>किसान लॉगिन व OTP सत्यापन — AgroSense AI</title>
+  <link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="manifest" href="../manifest.json">
+  <meta name="theme-color" content="#15803D">
+
+  <style>
+    :root {
+      --primary-green: #15803D;
+      --primary-dark: #0F5132;
+      --accent-green: #22C55E;
+      --bg-cream: #FAFDF7;
+      --card-bg: #FFFFFF;
+      --text-dark: #0F172A;
+      --text-muted: #64748B;
+    }
+
+    body {
+      background: #F1F5F9;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body, 'Noto Sans', sans-serif);
+      color: var(--text-dark);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .login-container {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg-cream);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.08);
+      overflow-x: hidden;
+    }
+
+    /* Top Incoming Real-Time SMS Simulation Banner */
+    .incoming-sms-banner {
+      position: absolute;
+      top: -120px;
+      left: 12px;
+      right: 12px;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(12px);
+      color: #FFFFFF;
+      border-radius: 20px;
+      padding: 14px 16px;
+      z-index: 1000;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.15);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .incoming-sms-banner.show {
+      transform: translateY(132px);
+    }
+
+    .sms-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #94A3B8;
+      font-weight: 700;
+    }
+
+    .sms-body {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #F8FAFC;
+    }
+
+    .sms-code-highlight {
+      font-size: 16px;
+      font-weight: 900;
+      color: #4ADE80;
+      letter-spacing: 2px;
+      background: rgba(34, 197, 94, 0.2);
+      padding: 2px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .btn-autofill {
+      background: #22C55E;
+      color: #052E16;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      align-self: flex-end;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Header */
+    .login-header {
+      padding: 24px 20px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      object-fit: cover;
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.2);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--primary-green);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 0;
+      font-weight: 600;
+    }
+
+    /* Content Cards */
+    .login-body {
+      flex: 1;
+      padding: 10px 20px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hero-box {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #DCFCE7;
+      color: #15803D;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid #86EFAC;
+      margin-bottom: 12px;
+    }
+
+    .hero-heading {
+      font-size: 22px;
+      font-weight: 900;
+      color: #0F172A;
+      margin: 0 0 6px;
+      line-height: 1.3;
+    }
+
+    .hero-desc {
+      font-size: 13px;
+      color: #64748B;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .auth-card {
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+      transition: all 0.3s ease;
+    }
+
+    /* Phone Input Step */
+    .input-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #1E293B;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .phone-input-group {
+      display: flex;
+      align-items: center;
+      border: 2px solid #CBD5E1;
+      border-radius: 16px;
+      padding: 4px 12px;
+      background: #F8FAFC;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .phone-input-group:focus-within {
+      border-color: #15803D;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.12);
+    }
+
+    .country-code-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #1E293B;
+      padding-right: 10px;
+      border-right: 1.5px solid #CBD5E1;
+    }
+
+    .phone-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 12px 10px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #0F172A;
+      outline: none;
+      width: 100%;
+    }
+
+    .phone-input::placeholder {
+      color: #94A3B8;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+
+    /* 6-Digit OTP Box Grid */
+    .otp-digits-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 18px 0 16px;
+    }
+
+    .otp-digit-box {
+      width: 100%;
+      height: 52px;
+      border: 2px solid #CBD5E1;
+      border-radius: 14px;
+      background: #F8FAFC;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 900;
+      color: #0F172A;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .otp-digit-box:focus {
+      border-color: #15803D;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .btn-submit-auth {
+      width: 100%;
+      background: linear-gradient(135deg, #15803D, #22C55E);
+      color: #FFFFFF;
+      border: none;
+      padding: 15px;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(21, 128, 61, 0.25);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .btn-submit-auth:active {
+      transform: scale(0.98);
+    }
+
+    .btn-submit-auth:disabled {
+      background: #94A3B8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .resend-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      font-size: 12px;
+      color: #64748B;
+      font-weight: 700;
+    }
+
+    .btn-resend-link {
+      background: none;
+      border: none;
+      color: #15803D;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0;
+      font-size: 12.5px;
+    }
+
+    .btn-resend-link:disabled {
+      color: #94A3B8;
+      cursor: not-allowed;
+    }
+
+    .btn-change-number {
+      background: none;
+      border: none;
+      color: #2563EB;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 12px;
+      text-decoration: underline;
+    }
+
+    /* Trust & Security Footer */
+    .trust-footer {
+      text-align: center;
+      margin-top: 24px;
+    }
+
+    .trust-badges {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 11px;
+      color: #64748B;
+      font-weight: 700;
+    }
+
+    .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .guest-link {
+      margin-top: 16px;
+      display: inline-block;
+      font-size: 13px;
+      color: #475569;
+      font-weight: 800;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+    }
+
+    .guest-link:hover {
+      background: #E2E8F0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-container">
+
+    <!-- Top Simulated Push Notification (Appears on Real SMS Dispatch) -->
+    <div id="incomingSmsBanner" class="incoming-sms-banner">
+      <div class="sms-header">
+        <span style="display:flex; align-items:center; gap:5px;">
+          <span>💬</span> <span>संदेश (SMS) • अभी (Just now)</span>
+        </span>
+        <span id="smsSenderTag">AGRO-AI</span>
+      </div>
+      <div class="sms-body" id="smsBodyText">
+        AgroSense AI: आपका 6-अंकों का लॉगिन OTP <span class="sms-code-highlight" id="smsCodeHighlight">123456</span> है। यह 5 मिनट के लिए वैध है।
+      </div>
+      <button type="button" class="btn-autofill" onclick="autoFillOtpFromSms()">
+        <span>⚡</span> <span>स्वतः भरें व लॉगिन करें (Auto-Fill & Enter)</span>
+      </button>
+    </div>
+
+    <!-- Header -->
+    <header class="login-header">
+      <div class="brand-group">
+        <img src="../assets/logo.png" alt="AgroSense AI" class="brand-logo-img">
+        <div>
+          <h1 class="brand-title">AgroSense AI</h1>
+          <p class="brand-sub">किसान साथी • हर फसल में साथ</p>
+        </div>
+      </div>
+      <button type="button" id="btnVoiceGuidance" class="icon-btn-light" style="padding:6px 12px; border-radius:20px; background:#DCFCE7; color:#15803D; border:1px solid #86EFAC; font-size:12px; font-weight:800; cursor:pointer;" onclick="speakLoginHelp()">
+        <span>🔊 आवाज़ में सुनें</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="login-body">
+      <div class="hero-box">
+        <div class="hero-badge">
+          <span>🇮🇳</span> <span>डिजिटल कृषि सशक्तिकरण मिशन</span>
+        </div>
+        <h2 class="hero-heading" id="heroTitle">किसान सुरक्षित लॉगिन</h2>
+        <p class="hero-desc" id="heroDesc">
+          फसल रोग जांच, उपग्रह रडार, लाइव मंडी भाव व कृषि वैज्ञानिकों की सहायता के लिए अपने मोबाइल नंबर से लॉगिन करें।
+        </p>
+      </div>
+
+      <!-- STEP 1: Phone Number Input Card -->
+      <div class="auth-card" id="stepPhoneCard">
+        <div class="input-label">
+          <span>📱</span> <span>अपना 10-अंकों का मोबाइल नंबर दर्ज करें</span>
+        </div>
+        <div class="phone-input-group">
+          <div class="country-code-pill">
+            <span>🇮🇳</span>
+            <span>+91</span>
+          </div>
+          <input type="tel" id="inputPhone" class="phone-input" placeholder="98765 43210" maxlength="11" autocomplete="tel">
+        </div>
+        <div id="phoneErrorMsg" style="font-size:11.5px; color:#DC2626; font-weight:700; margin-top:6px; min-height:16px;"></div>
+
+        <button type="button" id="btnSendOtp" class="btn-submit-auth" style="margin-top:12px;" onclick="requestOtp()">
+          <span id="btnSendOtpText">OTP प्राप्त करें (Get OTP)</span>
+          <span>➔</span>
+        </button>
+
+        <div style="text-align:center; margin-top:16px;">
+          <a href="dashboard.html" class="guest-link">
+            <span>👨‍🌾</span> <span>अतिथि रूप में जारी रखें (Continue as Guest)</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- STEP 2: 6-Digit OTP Verification Card (Hidden initially) -->
+      <div class="auth-card" id="stepOtpCard" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div class="input-label" style="margin-bottom:2px;">
+              <span>🔑</span> <span>6-अंकों का OTP कोड दर्ज करें</span>
+            </div>
+            <div style="font-size:11.5px; color:#64748B; font-weight:600;">
+              भेजा गया: <strong id="displayTargetPhone" style="color:#0F172A;">+91 98765 43210</strong>
+            </div>
+          </div>
+          <button type="button" class="btn-change-number" onclick="backToPhoneStep()">बदलें ✏️</button>
+        </div>
+
+        <!-- 6 Individual Digit Inputs -->
+        <div class="otp-digits-grid">
+          <input type="tel" maxlength="1" class="otp-digit-box" id="otp-0" data-idx="0" autofocus>
+          <input type="tel" maxlength="1" class="otp-digit-box" id="otp-1" data-idx="1">
+          <input type="tel" maxlength="1" class="otp-digit-box" id="otp-2" data-idx="2">
+          <input type="tel" maxlength="1" class="otp-digit-box" id="otp-3" data-idx="3">
+          <input type="tel" maxlength="1" class="otp-digit-box" id="otp-4" data-idx="4">
+          <input type="tel" maxlength="1" class="otp-digit-box" id="otp-5" data-idx="5">
+        </div>
+
+        <div id="otpErrorMsg" style="font-size:11.5px; color:#DC2626; font-weight:700; min-height:16px;"></div>
+
+        <button type="button" id="btnVerifyOtp" class="btn-submit-auth" onclick="verifyOtp()">
+          <span id="btnVerifyText">सत्यापित करें व लॉगिन करें (Verify & Login)</span>
+          <span>✓</span>
+        </button>
+
+        <div class="resend-bar">
+          <span id="timerCountdown">पुनः भेजने का समय: <strong>30s</strong></span>
+          <button type="button" id="btnResendOtp" class="btn-resend-link" disabled onclick="resendOtp()">
+            OTP पुनः भेजें (Resend)
+          </button>
+        </div>
+      </div>
+
+      <!-- Trust Badges -->
+      <div class="trust-footer">
+        <div class="trust-badges">
+          <div class="trust-item">
+            <span>🔒</span> <span>AES-256 सुरक्षित</span>
+          </div>
+          <div class="trust-item">
+            <span>🛡️</span> <span>ICAR डाटा सुरक्षा</span>
+          </div>
+          <div class="trust-item">
+            <span>⚡</span> <span>तुरंत एक्टिवेशन</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { boot, toast, speakNatural, playChime } from '../js/ui/shell.js';
+    import { saveProfile } from '../js/core/store.js';
+
+    let currentPhone = '';
+    let currentOtpReceived = '';
+    let countdownInterval = null;
+    let secondsLeft = 30;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await boot({ requireAuth: false, nav: false });
+
+      const phoneInput = document.getElementById('inputPhone');
+      phoneInput?.addEventListener('input', (e) => {
+        let val = e.target.value.replace(/\D/g, '');
+        if (val.length > 10) val = val.slice(0, 10);
+        e.target.value = val;
+        document.getElementById('phoneErrorMsg').textContent = '';
+      });
+
+      phoneInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') requestOtp();
+      });
+
+      // OTP Input boxes navigation
+      const boxes = document.querySelectorAll('.otp-digit-box');
+      boxes.forEach((box, idx) => {
+        box.addEventListener('input', (e) => {
+          const val = e.target.value.replace(/\D/g, '');
+          e.target.value = val ? val[0] : '';
+          document.getElementById('otpErrorMsg').textContent = '';
+          if (val && idx < boxes.length - 1) {
+            boxes[idx + 1].focus();
+          }
+          checkAutoSubmitOtp();
+        });
+
+        box.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+            boxes[idx - 1].focus();
+          } else if (e.key === 'Enter') {
+            verifyOtp();
+          }
+        });
+
+        box.addEventListener('paste', (e) => {
+          e.preventDefault();
+          const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+          if (!paste) return;
+          boxes.forEach((b, i) => {
+            b.value = paste[i] || '';
+          });
+          const targetIdx = Math.min(paste.length, boxes.length - 1);
+          boxes[targetIdx].focus();
+          checkAutoSubmitOtp();
+        });
+      });
+    });
+
+    // Request Real OTP
+    window.requestOtp = async function () {
+      const input = document.getElementById('inputPhone');
+      const errEl = document.getElementById('phoneErrorMsg');
+      const btn = document.getElementById('btnSendOtp');
+      const btnText = document.getElementById('btnSendOtpText');
+
+      const phone = input.value.replace(/\D/g, '');
+      if (phone.length !== 10 || !['6', '7', '8', '9'].includes(phone[0])) {
+        errEl.textContent = 'कृपया एक वैध 10-अंकों का भारतीय मोबाइल नंबर दर्ज करें (6, 7, 8, या 9 से शुरू)';
+        input.focus();
+        return;
+      }
+
+      errEl.textContent = '';
+      btn.disabled = true;
+      btnText.textContent = 'OTP भेजा जा रहा है...';
+
+      try {
+        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/auth/send-otp' : '/api/auth/send-otp';
+        const resp = await fetch(apiEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: phone })
+        });
+
+        const data = await resp.json();
+
+        if (!resp.ok || data.status !== 'success') {
+          errEl.textContent = data.message || 'OTP भेजने में विफल। कृपया पुनः प्रयास करें।';
+          btn.disabled = false;
+          btnText.textContent = 'OTP प्राप्त करें (Get OTP)';
+          return;
+        }
+
+        currentPhone = phone;
+        currentOtpReceived = data.dev_otp || '';
+
+        playChime('chime');
+        toast(`OTP +91 ${phone} पर भेजा गया!`);
+
+        // Switch to Step 2: OTP screen
+        document.getElementById('stepPhoneCard').style.display = 'none';
+        document.getElementById('stepOtpCard').style.display = 'block';
+        document.getElementById('displayTargetPhone').textContent = `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`;
+        document.getElementById('heroTitle').textContent = 'OTP सत्यापन दर्ज करें';
+        document.getElementById('heroDesc').textContent = `हमने आपके मोबाइल नंबर +91 ${phone} पर 6-अंकों का वन-टाइम पासवर्ड भेजा है।`;
+
+        // Start 30s countdown timer
+        startCountdown();
+
+        // Focus first OTP box
+        setTimeout(() => {
+          document.getElementById('otp-0')?.focus();
+        }, 150);
+
+        // Simulate incoming SMS notification banner
+        showIncomingSmsBanner(phone, data.dev_otp);
+
+      } catch (err) {
+        errEl.textContent = 'सर्वर से संपर्क नहीं हो सका। कृपया पुनः प्रयास करें।';
+        btn.disabled = false;
+        btnText.textContent = 'OTP प्राप्त करें (Get OTP)';
+      }
+    };
+
+    // Show simulated live incoming SMS banner
+    function showIncomingSmsBanner(phone, otp) {
+      if (!otp) return;
+      const banner = document.getElementById('incomingSmsBanner');
+      document.getElementById('smsCodeHighlight').textContent = otp;
+      document.getElementById('smsBodyText').innerHTML = `AgroSense AI: आपका 6-अंकों का लॉगिन कोड <span class="sms-code-highlight">${otp}</span> है। यह 5 मिनट के लिए वैध है। किसी से साझा न करें।`;
+
+      banner.classList.add('show');
+      playChime('bell');
+
+      setTimeout(() => {
+        banner.classList.remove('show');
+      }, 9000);
+    }
+
+    // Auto-fill OTP from SMS
+    window.autoFillOtpFromSms = function () {
+      if (!currentOtpReceived || currentOtpReceived.length !== 6) return;
+      const boxes = document.querySelectorAll('.otp-digit-box');
+      boxes.forEach((box, i) => {
+        box.value = currentOtpReceived[i] || '';
+      });
+      document.getElementById('incomingSmsBanner').classList.remove('show');
+      playChime('click');
+      verifyOtp();
+    };
+
+    // Verify OTP
+    window.verifyOtp = async function () {
+      const boxes = document.querySelectorAll('.otp-digit-box');
+      const otp = Array.from(boxes).map(b => b.value).join('');
+      const errEl = document.getElementById('otpErrorMsg');
+      const btn = document.getElementById('btnVerifyOtp');
+      const btnText = document.getElementById('btnVerifyText');
+
+      if (otp.length !== 6) {
+        errEl.textContent = 'कृपया पूरा 6-अंकों का OTP कोड दर्ज करें।';
+        return;
+      }
+
+      errEl.textContent = '';
+      btn.disabled = true;
+      btnText.textContent = 'सत्यापन किया जा रहा है...';
+
+      try {
+        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/auth/verify-otp' : '/api/auth/verify-otp';
+        const resp = await fetch(apiEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: currentPhone, otp: otp })
+        });
+
+        const data = await resp.json();
+
+        if (!resp.ok || data.status !== 'success') {
+          errEl.textContent = data.message || 'अमान्य OTP। कृपया दोबारा जांचें।';
+          btn.disabled = false;
+          btnText.textContent = 'सत्यापित करें व लॉगिन करें (Verify & Login)';
+          boxes[0].focus();
+          return;
+        }
+
+        // Verification successful!
+        playChime('chime');
+        toast('सत्यापन सफल! डैशबोर्ड पर ले जाया जा रहा है...');
+
+        // Save session and phone into farmer profile
+        try {
+          sessionStorage.setItem('agro_session_until', String(Date.now() + 24 * 3600 * 1000));
+          localStorage.setItem('agro_auth_phone', currentPhone);
+          localStorage.setItem('agro_auth_token', data.token);
+          await saveProfile({ phone: currentPhone, phoneVerified: true });
+        } catch (e) {}
+
+        setTimeout(() => {
+          window.location.replace('dashboard.html');
+        }, 600);
+
+      } catch (err) {
+        errEl.textContent = 'सर्वर से संपर्क नहीं हो सका। कृपया पुनः प्रयास करें।';
+        btn.disabled = false;
+        btnText.textContent = 'सत्यापित करें व लॉगिन करें (Verify & Login)';
+      }
+    };
+
+    function checkAutoSubmitOtp() {
+      const boxes = document.querySelectorAll('.otp-digit-box');
+      const otp = Array.from(boxes).map(b => b.value).join('');
+      if (otp.length === 6) {
+        verifyOtp();
+      }
+    }
+
+    // Countdown Timer for Resend
+    function startCountdown() {
+      clearInterval(countdownInterval);
+      secondsLeft = 30;
+      const timerEl = document.getElementById('timerCountdown');
+      const resendBtn = document.getElementById('btnResendOtp');
+      resendBtn.disabled = true;
+
+      countdownInterval = setInterval(() => {
+        secondsLeft--;
+        if (secondsLeft > 0) {
+          timerEl.innerHTML = `पुनः भेजने का समय: <strong>${secondsLeft}s</strong>`;
+        } else {
+          clearInterval(countdownInterval);
+          timerEl.textContent = 'अब आप नया कोड मंगा सकते हैं:';
+          resendBtn.disabled = false;
+        }
+      }, 1000);
+    }
+
+    window.resendOtp = function () {
+      const resendBtn = document.getElementById('btnResendOtp');
+      if (resendBtn.disabled) return;
+      document.querySelectorAll('.otp-digit-box').forEach(b => b.value = '');
+      requestOtp();
+    };
+
+    window.backToPhoneStep = function () {
+      clearInterval(countdownInterval);
+      document.getElementById('stepOtpCard').style.display = 'none';
+      document.getElementById('stepPhoneCard').style.display = 'block';
+      document.getElementById('btnSendOtp').disabled = false;
+      document.getElementById('btnSendOtpText').textContent = 'OTP प्राप्त करें (Get OTP)';
+      document.getElementById('heroTitle').textContent = 'किसान सुरक्षित लॉगिन';
+      document.getElementById('heroDesc').textContent = 'फसल रोग जांच, उपग्रह रडार, लाइव मंडी भाव व कृषि वैज्ञानिकों की सहायता के लिए अपने मोबाइल नंबर से लॉगिन करें।';
+      document.getElementById('inputPhone')?.focus();
+    };
+
+    window.speakLoginHelp = function () {
+      const msg = 'किसान भाई, AgroSense AI में आपका स्वागत है। अपना 10 अंकों का मोबाइल नंबर दर्ज करें और OTP प्राप्त करें बटन दबाएं। आपके फोन पर 6 अंकों का पासवर्ड भेजा जाएगा, जिसे डालकर आप सुरक्षित रूप से लॉगिन कर सकते हैं।';
+      speakNatural(msg, { lang: 'hi-IN' });
+    };
+  </script>
+</body>
+
+</html>

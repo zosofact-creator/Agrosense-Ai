@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.agrosense.farmer",
+      "sha256_cert_fingerprints": [
+        "14:6D:E9:DE:0F:73:C7:CE:86:99:A0:A4:E9:99:43:8E:22:9E:C5:7F:AC:6E:9C:49:73:6E:76:C1:6F:A2:38:59"
+      ]
+    }
+  }
+]

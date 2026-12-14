@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg8" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="100%" stop-color="#FFEDD5"/>
+    </linearGradient>
+    <linearGradient id="can" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#EA580C"/>
+      <stop offset="50%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="24" fill="url(#bg8)"/>
+  <rect x="110" y="22" width="20" height="16" rx="2" fill="#1E293B"/>
+  <rect x="104" y="38" width="32" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+  <rect x="78" y="58" width="84" height="152" rx="14" fill="url(#can)" stroke="#9A3412" stroke-width="1.5"/>
+  <rect x="82" y="78" width="76" height="105" rx="6" fill="#FFFFFF"/>
+  <text x="120" y="94" font-family="Arial, sans-serif" font-size="10" font-weight="900" fill="#047857" text-anchor="middle">Himalaya</text>
+  <text x="120" y="106" font-family="Arial, sans-serif" font-size="6.5" font-weight="700" fill="#64748B" text-anchor="middle">ANIMAL HEALTH</text>
+  <text x="120" y="128" font-family="Arial, sans-serif" font-size="16" font-weight="900" fill="#EA580C" text-anchor="middle">SCAVON®</text>
+  <text x="120" y="142" font-family="Arial, sans-serif" font-size="7.5" font-weight="700" fill="#1E293B" text-anchor="middle">Wound &amp; Maggot Spray</text>
+  <text x="120" y="154" font-family="Arial, sans-serif" font-size="6.5" font-weight="700" fill="#047857" text-anchor="middle">पशु घाव व लंपी घाव रोधक</text>
+  <rect x="86" y="164" width="68" height="12" rx="2" fill="#DCFCE7"/>
+  <text x="120" y="173" font-family="Arial, sans-serif" font-size="7" font-weight="800" fill="#15803D" text-anchor="middle">100% Herbal • Fly Repellent</text>
+  <rect x="82" y="190" width="76" height="12" rx="2" fill="#9A3412"/>
+  <text x="120" y="199" font-family="Arial, sans-serif" font-size="8" font-weight="800" fill="#FFFFFF" text-anchor="middle">100 ml Aerosol Can</text>
+</svg>

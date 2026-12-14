@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AgroSense AI — Kisan Pathshala</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <style>
+    .course-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      margin-bottom: var(--space-4);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .course-banner {
+      height: 120px;
+      background: linear-gradient(135deg, var(--earth-green-dark), var(--earth-green-light));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 3rem;
+    }
+  </style>
+</head>
+
+<body class="bg-surface">
+  <div id="app">
+    <div class="farmer-app">
+      <header class="app-header">
+        <button id="btnBack" class="icon-btn" aria-label="Back" title="पीछे जाएं / Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 id="pageTitle" class="header-title">Kisan Pathshala / किसान पाठशाला</h1>
+        <button id="btnNotifications" class="icon-btn" aria-label="Notifications">🔔</button>
+      </header>
+
+      <main class="farmer-content animate-slide-up" style="padding: var(--space-4); padding-bottom: 90px;">
+        <h3 class="section-title" style="margin-bottom: 12px;">Farming Modules & Guides</h3>
+
+        <div class="course-card">
+          <div class="course-banner">💧</div>
+          <div style="padding:var(--space-4);">
+            <div class="badge badge-green" style="margin-bottom:6px;">Irrigation</div>
+            <h3 style="font-size:var(--text-base); margin-bottom:4px;">Drip Irrigation & Water Conservation</h3>
+            <p style="font-size:var(--text-xs); color:var(--deep-charcoal-muted); margin-bottom:var(--space-3);">Learn how drip systems save 60% water while increasing paddy & vegetable yield by 35%.</p>
+            <button class="btn btn-secondary btn-full btn-sm" onclick="playLesson('Drip Irrigation & Water Conservation')">▶ Watch Tutorial (5 mins)</button>
+          </div>
+        </div>
+
+        <div class="course-card">
+          <div class="course-banner"
+            style="background: linear-gradient(135deg, var(--harvest-amber-dark), var(--harvest-amber));">🌱</div>
+          <div style="padding:var(--space-4);">
+            <div class="badge badge-amber" style="margin-bottom:6px;">Organic Farming</div>
+            <h3 style="font-size:var(--text-base); margin-bottom:4px;">Zero Budget Natural Farming (ZBNF)</h3>
+            <p style="font-size:var(--text-xs); color:var(--deep-charcoal-muted); margin-bottom:var(--space-3);">Preparation guide for Jeevamrut and Bijamrut organic pest deterrents.</p>
+            <button class="btn btn-secondary btn-full btn-sm" onclick="playLesson('Zero Budget Natural Farming (ZBNF)')">📖 Read Step-by-Step Guide</button>
+          </div>
+        </div>
+
+        <div class="course-card">
+          <div class="course-banner"
+            style="background: linear-gradient(135deg, var(--sky-blue-dark), var(--sky-blue));">🧪</div>
+          <div style="padding:var(--space-4);">
+            <div class="badge badge-sky" style="margin-bottom:6px;">Soil Health</div>
+            <h3 style="font-size:var(--text-base); margin-bottom:4px;">Soil Health Card & NPK Testing</h3>
+            <p style="font-size:var(--text-xs); color:var(--deep-charcoal-muted); margin-bottom:var(--space-3);">How to collect soil samples correctly for testing at your nearest KVK center.</p>
+            <button class="btn btn-secondary btn-full btn-sm" onclick="playLesson('Soil Health Card & NPK Testing')">▶ Watch Tutorial (4 mins)</button>
+          </div>
+        </div>
+      </main>
+
+      <div id="bottomNav"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { boot, toast } from '../js/ui/shell.js';
+
+    window.playLesson = function (title) {
+      toast(`▶ पाठ शुरू: ${title} (Lesson Loaded)`, 'success');
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await boot({ titleKey: 'learn.title', requireAuth: false, nav: true });
+
+
+    });
+  </script>
+</body>
+
+</html>

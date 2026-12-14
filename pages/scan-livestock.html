@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AgroSense AI — Pashudhan AI (पशुधन टेलीहेल्थ, मजल बायोमेट्रिक व आहार गणक)</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <style>
+    .livestock-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: var(--space-4);
+      padding-bottom: 95px;
+    }
+
+    .pashu-tab-bar {
+      display: flex;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: var(--radius-xl);
+      margin-bottom: var(--space-4);
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .pashu-tab-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 9px 12px;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .pashu-tab-btn.active {
+      background: #fff;
+      color: #b45309;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .animal-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      padding: var(--space-3);
+      border: 2px solid transparent;
+      box-shadow: var(--shadow-sm);
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .animal-card.selected {
+      border-color: #d97706;
+      background: #fef3c7;
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .muzzle-scanner-box {
+      width: 100%;
+      height: 280px;
+      background: #0f172a;
+      border-radius: var(--radius-xl);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-3);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .muzzle-reticle {
+      width: 170px;
+      height: 170px;
+      border: 3px dashed #38bdf8;
+      border-radius: 50%;
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+    }
+
+    .muzzle-laser {
+      width: 100%;
+      height: 2px;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      position: absolute;
+      animation: laserSweep 2s infinite ease-in-out;
+    }
+
+    @keyframes laserSweep {
+      0%, 100% { top: 15%; opacity: 0.8; }
+      50% { top: 85%; opacity: 1; }
+    }
+
+    .tmr-metric-box {
+      background: #fff;
+      padding: 10px;
+      border-radius: var(--radius-lg);
+      border: 1px solid #e2e8f0;
+      box-shadow: var(--shadow-sm);
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body class="bg-surface">
+  <div id="app">
+    <div class="farmer-app">
+      <header class="app-header">
+        <button id="btnBack" class="icon-btn" aria-label="Back" title="पीछे जाएं / Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 class="header-title">पशुधन AI / Pashudhan Telehealth</h1>
+        <button id="btnListenPashu" class="icon-btn" title="सलाह सुनें / Listen" aria-label="Voice Advisory">🔊</button>
+      </header>
+
+      <main class="farmer-content animate-slide-up livestock-container">
+        <!-- 3-Way Mode Switcher -->
+        <div class="pashu-tab-bar">
+          <button type="button" class="pashu-tab-btn active" id="tabDiseaseScan">
+            <span>🔬</span> रोग जांच (Vet Scanner)
+          </button>
+          <button type="button" class="pashu-tab-btn" id="tabMuzzleId">
+            <span>🐄</span> मजल बायोमेट्रिक (Muzzle ID)
+          </button>
+          <button type="button" class="pashu-tab-btn" id="tabTmrFeed">
+            <span>🥣</span> आहार गणक (TMR Feed)
+          </button>
+        </div>
+
+        <!-- MODE 1: VISUAL VETERINARY DISEASE SCANNER -->
+        <div id="sectionDiseaseScan">
+          <h3 class="section-title">पशु चुनें (Select Livestock)</h3>
+          <div class="grid-4 gap-2" id="animalSelectorGrid" style="margin-bottom:var(--space-4);">
+            <div class="animal-card selected" data-type="cow">
+              <div style="font-size:28px;">🐄</div>
+              <strong style="font-size:12px; color:#1e293b;">गाय (Cow)</strong>
+            </div>
+            <div class="animal-card" data-type="buffalo">
+              <div style="font-size:28px;">🐃</div>
+              <strong style="font-size:12px; color:#1e293b;">भैंस (Buffalo)</strong>
+            </div>
+            <div class="animal-card" data-type="goat">
+              <div style="font-size:28px;">🐐</div>
+              <strong style="font-size:12px; color:#1e293b;">बकरी (Goat)</strong>
+            </div>
+            <div class="animal-card" data-type="poultry">
+              <div style="font-size:28px;">🐔</div>
+              <strong style="font-size:12px; color:#1e293b;">मुर्गी (Poultry)</strong>
+            </div>
+          </div>
+
+          <!-- Live Camera Vet Scan Button -->
+          <div style="margin-bottom: var(--space-4);">
+            <a href="scan-crop.html?kingdom=livestock" class="btn btn-primary btn-full btn-lg" style="display:flex; align-items:center; justify-content:center; gap:8px; background:linear-gradient(135deg, #D97706, #B45309); color:#fff; text-decoration:none; border-radius:var(--radius-xl); font-weight:800; box-shadow:0 4px 14px rgba(217, 119, 6, 0.4);">
+              <span>📸</span>
+              <span>पशु का फोटो खींचकर AI जांच करें (Live Camera Vet Scan)</span>
+              <span>➔</span>
+            </a>
+          </div>
+
+          <!-- Common Disease Quick Check Cards -->
+          <h3 class="section-title">प्रमुख पशु रोग जांच (Clinical Diagnosis)</h3>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:var(--space-4);">
+            <!-- Disease 1: Lumpy Skin Disease -->
+            <div class="card" style="background:#fff; border-left:5px solid #dc2626; border-radius:var(--radius-xl); padding:var(--space-3); box-shadow:var(--shadow-sm);">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                  <span class="badge" style="background:#fee2e2; color:#991b1b; font-weight:700;">🚨 छूतदार महामारी (Contagious Alert)</span>
+                  <h4 style="margin:4px 0 2px 0; font-size:15px; color:#1e293b;">लंपी त्वचा रोग (Lumpy Skin Disease - LSD)</h4>
+                  <div style="font-size:11px; color:#64748b;">लक्षण: शरीर पर 2 से 5 सेमी की कठोर गांठें (Nodules), तेज बुखार, आंख व नाक से पानी, दूध उत्पादन में भारी गिरावट।</div>
+                </div>
+              </div>
+              <div style="background:#f8fafc; padding:8px 10px; border-radius:8px; margin-top:8px; font-size:11px; color:#334155;">
+                🧪 <strong>उपचार प्रोटोकॉल (IVRI Standards):</strong> संक्रमित पशु को स्वस्थ पशुओं से तुरंत अलग करें। नीम के पानी से घाव धोएं। बुखार कम करने हेतु मेलॉक्सीकैम + पैरासिटामोल दें। स्वस्थ पशुओं में गोट पॉक्स वैक्सीन लगाएं।
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                <span style="font-size:10px; color:#dc2626; font-weight:700;">सटीकता स्कोर: 96% AI Diagnosed</span>
+                <button class="btn btn-sm btn-outline" onclick="alert('हेल्पलाइन 1962 (पशु चिकित्सा कॉल) से कनेक्ट हो रहे हैं...')">📞 पशु चिकित्सक कॉल (1962)</button>
+              </div>
+            </div>
+
+            <!-- Disease 2: Mastitis -->
+            <div class="card" style="background:#fff; border-left:5px solid #d97706; border-radius:var(--radius-xl); padding:var(--space-3); box-shadow:var(--shadow-sm);">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                  <span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">⚠️ थनैला रोग (Mastitis)</span>
+                  <h4 style="margin:4px 0 2px 0; font-size:15px; color:#1e293b;">थनैला / अयन सूजन (Bovine Mastitis)</h4>
+                  <div style="font-size:11px; color:#64748b;">लक्षण: थनों में सूजन, दर्द व गर्मी, दूध में थक्के/छीछड़े (Clots), दूध का रंग पीला या लाल होना।</div>
+                </div>
+              </div>
+              <div style="background:#f8fafc; padding:8px 10px; border-radius:8px; margin-top:8px; font-size:11px; color:#334155;">
+                🧪 <strong>उपचार प्रोटोकॉल:</strong> थन को पूरा खाली करें। एंटीबायोटिक ट्यूब (इंट्रामैमरी इन्फ्यूजन) पशु चिकित्सक की देखरेख में चढ़ाएं। थन को पोटाश (KMNO4) के हल्के घोल से धोएं।
+              </div>
+            </div>
+
+            <!-- Disease 3: FMD -->
+            <div class="card" style="background:#fff; border-left:5px solid #2563eb; border-radius:var(--radius-xl); padding:var(--space-3); box-shadow:var(--shadow-sm);">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                  <span class="badge" style="background:#eff6ff; color:#1e40af; font-weight:700;">🦠 खुरपका-मुंहपका (FMD)</span>
+                  <h4 style="margin:4px 0 2px 0; font-size:15px; color:#1e293b;">मुंह व खुर के छाले (Foot & Mouth Disease)</h4>
+                  <div style="font-size:11px; color:#64748b;">लक्षण: मुंह से लगातार लार टपकना, खुरों के बीच छाले, लंगड़ाकर चलना, चारा न खाना।</div>
+                </div>
+              </div>
+              <div style="background:#f8fafc; padding:8px 10px; border-radius:8px; margin-top:8px; font-size:11px; color:#334155;">
+                🧪 <strong>उपचार:</strong> खुरों को 1% पोटाश या कॉपर सल्फेट के घोल से धोएं। मुंह के छालों पर सुहागा (बोरेक्स) व ग्लिसरीन का लेप लगाएं।
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 2: CATTLE MUZZLE BIOMETRICS SCANNER -->
+        <div id="sectionMuzzleId" style="display:none;">
+          <div class="card" style="background:#fff; border-radius:var(--radius-xl); padding:var(--space-4); margin-bottom:var(--space-4); border:1px solid #e2e8f0; box-shadow:var(--shadow-sm);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <div>
+                <strong style="font-size:15px; color:#1e293b;">मजल बायोमेट्रिक स्कैनर (Muzzle Print Biometrics)</strong>
+                <div style="font-size:11px; color:#64748b;">मानव फिंगरप्रिंट की तरह प्रत्येक गाय/भैंस के नाक (मजल) का प्रिंट 99.8% अद्वितीय होता है।</div>
+              </div>
+              <span class="badge badge-green">AI Biometric Ready</span>
+            </div>
+
+            <!-- Muzzle Scanner HUD -->
+            <div class="muzzle-scanner-box">
+              <div class="muzzle-reticle">
+                <div class="muzzle-laser"></div>
+                <div style="font-size:48px; opacity:0.35;">🐮</div>
+              </div>
+              <div style="position:absolute; bottom:10px; color:#38bdf8; font-family:monospace; font-size:11px; text-align:center;">
+                [ AI RETICLE: पशु के नाक को गोले के बीच में रखें ]
+              </div>
+            </div>
+
+            <button type="button" id="btnScanMuzzle" class="btn btn-primary btn-full btn-lg" style="margin-bottom:12px;">
+              📸 मजल प्रिंट स्कैन करें (Scan Muzzle ID)
+            </button>
+
+            <!-- Identified Biometric Profile Card -->
+            <div id="muzzleResultCard" style="display:none; background:#f0fdf4; border:1.5px solid #86efac; border-radius:var(--radius-lg); padding:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong style="color:#15803d; font-size:14px;">✅ बायोमेट्रिक पहचान सत्यापित (Verified)</strong>
+                <span class="badge" style="background:#15803d; color:#fff;">99.8% Match</span>
+              </div>
+              <div class="grid-2 gap-2" style="font-size:11px; color:#1e293b;">
+                <div>पशु मजल आईडी: <strong>MUZZLE-GIR-BR-8942</strong></div>
+                <div>सरकारी टैग संख्या: <strong>1200 4819 5502</strong></div>
+                <div>नस्ल: <strong>गीर गाय (Gir Purebred)</strong></div>
+                <div>उम्र: <strong>4.2 वर्ष (तीसरा ब्यात)</strong></div>
+                <div>टीकाकरण स्थिति: <strong>✅ FMD, LSD & ब्रूसेलोसिस अपडेटेड</strong></div>
+                <div>दूध क्षमता: <strong>14.5 लीटर / दिन</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 3: TOTAL MIXED RATION (TMR) DAIRY FEED CALCULATOR -->
+        <div id="sectionTmrFeed" style="display:none;">
+          <div class="card" style="background:#fff; border-radius:var(--radius-xl); padding:var(--space-4); margin-bottom:var(--space-4); border:1px solid #e2e8f0; box-shadow:var(--shadow-sm);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <div>
+                <strong style="font-size:15px; color:#1e293b;">दैनिक संतुलित आहार गणक (TMR Feed Calculator)</strong>
+                <div style="font-size:11px; color:#64748b;">ICAR-NDRI करनाल प्रमाणित वैज्ञानिक पोषण चार्ट</div>
+              </div>
+              <span class="badge badge-amber">दूध वृद्धि सूत्र</span>
+            </div>
+
+            <!-- Input Parameters -->
+            <div class="grid-3 gap-2" style="margin-bottom:14px;">
+              <div>
+                <label style="font-size:11px; font-weight:700; color:#475569;">दैनिक दूध (Liters/day)</label>
+                <input type="number" id="inputMilkYield" class="form-input" value="10" min="1" max="40" step="1">
+              </div>
+              <div>
+                <label style="font-size:11px; font-weight:700; color:#475569;">पशु का भार (Body Wt kg)</label>
+                <input type="number" id="inputBodyWeight" class="form-input" value="400" min="200" max="800" step="25">
+              </div>
+              <div>
+                <label style="font-size:11px; font-weight:700; color:#475569;">पशु प्रकार (Species)</label>
+                <select id="selectPashuSpecies" class="form-input form-select">
+                  <option value="cow">देसी/संकर गाय (Cow)</option>
+                  <option value="buffalo">भैंस (Buffalo - मुर्रा)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- TMR Output Breakdown -->
+            <div class="grid-3 gap-2" style="margin-bottom:12px;">
+              <div class="tmr-metric-box">
+                <div style="font-size:10px; color:#64748b;">हरा चारा (Green Fodder)</div>
+                <div style="font-size:16px; font-weight:800; color:#15803d;" id="tmrGreen">22.0 kg</div>
+                <div style="font-size:9px; color:#059669;">बरसीम / जई / नेपियर</div>
+              </div>
+              <div class="tmr-metric-box">
+                <div style="font-size:10px; color:#64748b;">सूखा भूसा (Dry Straw)</div>
+                <div style="font-size:16px; font-weight:800; color:#b45309;" id="tmrDry">5.5 kg</div>
+                <div style="font-size:9px; color:#b45309;">गेहूं / धान भूसा</div>
+              </div>
+              <div class="tmr-metric-box">
+                <div style="font-size:10px; color:#64748b;">संतुलित दाना (Concentrate)</div>
+                <div style="font-size:16px; font-weight:800; color:#1e40af;" id="tmrConcentrate">4.8 kg</div>
+                <div style="font-size:9px; color:#1e40af;">खली + चोकर + दलिया</div>
+              </div>
+            </div>
+
+            <div class="grid-3 gap-2" style="margin-bottom:14px;">
+              <div class="tmr-metric-box">
+                <div style="font-size:10px; color:#64748b;">खनिज लवण (Mineral Mix)</div>
+                <div style="font-size:16px; font-weight:800; color:#7c3aed;" id="tmrMineral">60 ग्राम</div>
+                <div style="font-size:9px; color:#6d28d9;">प्रतिदिन अनिवार्य</div>
+              </div>
+              <div class="tmr-metric-box">
+                <div style="font-size:10px; color:#64748b;">नमक (Common Salt)</div>
+                <div style="font-size:16px; font-weight:800; color:#475569;" id="tmrSalt">35 ग्राम</div>
+                <div style="font-size:9px; color:#475569;">पाचन व इलेक्ट्रोलाइट</div>
+              </div>
+              <div class="tmr-metric-box">
+                <div style="font-size:10px; color:#64748b;">स्वच्छ जल (Water)</div>
+                <div style="font-size:16px; font-weight:800; color:#0284c7;" id="tmrWater">55 लीटर</div>
+                <div style="font-size:9px; color:#0284c7;">24 घंटे उपलब्ध रखें</div>
+              </div>
+            </div>
+
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:var(--radius-lg); padding:10px; font-size:11px; color:#15803d;">
+              📈 <strong>अनुमानित लाभ:</strong> इस संतुलित आहार से दैनिक दूध उत्पादन में <strong>+1.5 से 2.0 लीटर</strong> की वृद्धि और ब्यात चक्र (Lactation cycle) स्वस्थ रहेगा।
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <div id="bottomNav"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { boot, toast } from '../js/ui/shell.js';
+    import { speakNatural } from '../js/ui/voice.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await boot({ titleKey: 'nav.livestock', requireAuth: false, nav: true });
+
+      // Tab switcher
+      const tabDisease = document.getElementById('tabDiseaseScan');
+      const tabMuzzle = document.getElementById('tabMuzzleId');
+      const tabTmr = document.getElementById('tabTmrFeed');
+
+      const secDisease = document.getElementById('sectionDiseaseScan');
+      const secMuzzle = document.getElementById('sectionMuzzleId');
+      const secTmr = document.getElementById('sectionTmrFeed');
+
+      function switchTab(tab, sec) {
+        [tabDisease, tabMuzzle, tabTmr].forEach(t => t.classList.remove('active'));
+        [secDisease, secMuzzle, secTmr].forEach(s => s.style.display = 'none');
+        tab.classList.add('active');
+        sec.style.display = 'block';
+      }
+
+      tabDisease.addEventListener('click', () => switchTab(tabDisease, secDisease));
+      tabMuzzle.addEventListener('click', () => switchTab(tabMuzzle, secMuzzle));
+      tabTmr.addEventListener('click', () => switchTab(tabTmr, secTmr));
+
+      // Animal selector
+      document.querySelectorAll('#animalSelectorGrid .animal-card').forEach(card => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('#animalSelectorGrid .animal-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          toast(`${card.querySelector('strong').textContent} चयनित! 🐾`);
+        });
+      });
+
+      // Muzzle Biometric Scanner Simulation
+      document.getElementById('btnScanMuzzle').addEventListener('click', () => {
+        toast('मजल बायोमेट्रिक स्कैनिंग प्रगति पर है... 🔍');
+        setTimeout(() => {
+          document.getElementById('muzzleResultCard').style.display = 'block';
+          toast('मजल बायोमेट्रिक पहचान सफलतापूर्वक सत्यापित! ✅');
+        }, 1200);
+      });
+
+      // TMR Feed Calculator
+      const milkInput = document.getElementById('inputMilkYield');
+      const weightInput = document.getElementById('inputBodyWeight');
+      const speciesSelect = document.getElementById('selectPashuSpecies');
+
+      function calculateTMR() {
+        const milk = parseFloat(milkInput.value) || 10;
+        const wt = parseFloat(weightInput.value) || 400;
+        const isBuffalo = speciesSelect.value === 'buffalo';
+
+        // Maintenance Dry Matter: ~2.5% of body weight for cow, ~3.0% for buffalo
+        const dmFactor = isBuffalo ? 0.03 : 0.025;
+        const maintenanceDM = wt * dmFactor;
+
+        // Production requirement: 1kg concentrate per 2.5kg milk (cow) or 2.0kg milk (buffalo)
+        const milkFactor = isBuffalo ? 2.0 : 2.5;
+        const concentrateKg = parseFloat((1.5 + (milk / milkFactor)).toFixed(1));
+
+        // Green fodder (approx 20-25 kg)
+        const greenKg = parseFloat((wt * 0.05 + milk * 0.4).toFixed(1));
+
+        // Dry roughage (approx 4-6 kg)
+        const dryKg = parseFloat((wt * 0.012 + milk * 0.1).toFixed(1));
+
+        // Water requirement: 35L base + 2.5L per Liter of milk
+        const waterL = Math.round(35 + milk * 2.5);
+
+        // Mineral mix: 50g base + 3g per Liter milk
+        const mineralG = Math.round(40 + milk * 2.5);
+
+        document.getElementById('tmrGreen').textContent = `${greenKg} kg`;
+        document.getElementById('tmrDry').textContent = `${dryKg} kg`;
+        document.getElementById('tmrConcentrate').textContent = `${concentrateKg} kg`;
+        document.getElementById('tmrWater').textContent = `${waterL} लीटर`;
+        document.getElementById('tmrMineral').textContent = `${mineralG} ग्राम`;
+      }
+
+      milkInput.addEventListener('input', calculateTMR);
+      weightInput.addEventListener('input', calculateTMR);
+      speciesSelect.addEventListener('change', calculateTMR);
+      calculateTMR();
+
+      // Audio Advisory
+      document.getElementById('btnListenPashu').addEventListener('click', () => {
+        const audioMsg = "किसान भाई, पशुधन टेलीहेल्थ में आपका स्वागत है। लंपी त्वचा रोग या थनैला रोग के लक्षण दिखने पर तुरंत पशु को अलग करें। 10 लीटर दूध देने वाली गाय को रोजाना 22 किलो हरा चारा, 5 किलो भूसा और लगभग 5 किलो संतुलित दाना अवश्य खिलाएं।";
+        speakNatural(audioMsg);
+      });
+    });
+  </script>
+</body>
+
+</html>

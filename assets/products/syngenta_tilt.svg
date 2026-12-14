@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="100%" stop-color="#DCFCE7"/>
+    </linearGradient>
+    <linearGradient id="bottle" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="30%" stop-color="#FFFFFF"/>
+      <stop offset="70%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="50%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1E40AF"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="24" fill="url(#bg)"/>
+  <rect x="98" y="24" width="44" height="28" rx="4" fill="url(#cap)"/>
+  <line x1="98" y1="32" x2="142" y2="32" stroke="#1E3A8A" stroke-width="1.5"/>
+  <line x1="98" y1="40" x2="142" y2="40" stroke="#1E3A8A" stroke-width="1.5"/>
+  <path d="M 104 52 L 136 52 L 144 76 L 96 76 Z" fill="url(#bottle)"/>
+  <rect x="72" y="76" width="96" height="132" rx="16" fill="url(#bottle)" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="76" y="92" width="88" height="98" rx="6" fill="#0284C7"/>
+  <rect x="76" y="92" width="88" height="24" rx="4" fill="#0369A1"/>
+  <text x="120" y="108" font-family="Arial, sans-serif" font-size="11" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="1">syngenta</text>
+  <rect x="80" y="120" width="80" height="36" rx="4" fill="#FFFFFF"/>
+  <text x="120" y="138" font-family="Arial, sans-serif" font-size="16" font-weight="900" fill="#0369A1" text-anchor="middle">TILT®</text>
+  <text x="120" y="150" font-family="Arial, sans-serif" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">Propiconazole 25% EC</text>
+  <polygon points="120,162 108,180 132,180" fill="#2563EB" stroke="#1E40AF" stroke-width="1"/>
+  <rect x="80" y="183" width="80" height="12" rx="3" fill="#0369A1"/>
+  <text x="120" y="192" font-family="Arial, sans-serif" font-size="8" font-weight="800" fill="#FEF08A" text-anchor="middle">250 ml • CIBRC Certified</text>
+  <circle cx="152" cy="88" r="7" fill="#F59E0B" stroke="#D97706" stroke-width="1"/>
+  <text x="152" y="91" font-family="Arial, sans-serif" font-size="6" font-weight="900" fill="#78350F" text-anchor="middle">100%</text>
+</svg>

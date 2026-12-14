@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg11" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="24" fill="url(#bg11)"/>
+  <rect x="62" y="44" width="116" height="162" rx="10" fill="#0284C7" stroke="#0369A1" stroke-width="2"/>
+  <rect x="62" y="44" width="116" height="24" rx="4" fill="#0369A1"/>
+  <text x="120" y="60" font-family="Arial, sans-serif" font-size="11" font-weight="900" fill="#E0F2FE" text-anchor="middle">TATA RALLIS</text>
+  <rect x="70" y="78" width="100" height="76" rx="6" fill="#FFFFFF"/>
+  <text x="120" y="104" font-family="Arial, sans-serif" font-size="20" font-weight="900" fill="#0284C7" text-anchor="middle">BLITOX 50</text>
+  <text x="120" y="120" font-family="Arial, sans-serif" font-size="7.5" font-weight="700" fill="#1E293B" text-anchor="middle">Copper Oxychloride 50% WP</text>
+  <text x="120" y="134" font-family="Arial, sans-serif" font-size="7.5" font-weight="700" fill="#0369A1" text-anchor="middle">कॉपर ऑक्सीक्लोराइड कवकनाशी</text>
+  <polygon points="120,162 108,182 132,182" fill="#2563EB" stroke="#FFFFFF" stroke-width="1"/>
+  <rect x="70" y="188" width="100" height="12" rx="2" fill="#BAE6FD"/>
+  <text x="120" y="197" font-family="Arial, sans-serif" font-size="8" font-weight="800" fill="#0369A1" text-anchor="middle">500 g • Contact Protectant</text>
+</svg>

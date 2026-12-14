@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AgroSense AI — Profile</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../css/app.css">
+</head>
+
+<body class="bg-surface">
+  <div id="app">
+    <div class="farmer-app">
+      <!-- App Header -->
+      <header class="app-header">
+        <button id="btnBack" class="icon-btn" aria-label="Back" title="पीछे जाएं / Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 id="pageTitle" class="header-title" data-i18n="profile.title">किसान प्रोफ़ाइल / Profile</h1>
+        <button id="btnNotifications" class="icon-btn" aria-label="Notifications">🔔</button>
+      </header>
+
+      <main class="farmer-content animate-slide-up" style="padding: var(--space-4); padding-bottom: 90px;">
+        <div class="card"
+          style="text-align:center; padding: var(--space-6) var(--space-4); margin-bottom: var(--space-4);">
+          <div id="profileAvatar"
+            style="width:80px; height:80px; background:linear-gradient(135deg, var(--earth-green), var(--earth-green-light)); border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:2rem; font-family:var(--font-display); font-weight:700; margin:0 auto var(--space-3);">
+            🌾</div>
+          <h3 id="profileName" style="margin-bottom: var(--space-1); font-weight: 700;">किसान / Farmer</h3>
+          <p id="profileLocation" style="color: var(--deep-charcoal-muted); font-size: var(--text-sm);">Patna, Bihar</p>
+
+          <div style="margin-top:var(--space-6); text-align:left;" class="profile-details-list">
+            <div
+              style="padding:var(--space-3); border-bottom:1px solid rgba(0,0,0,0.05); display:flex; align-items:center; justify-content: space-between;">
+              <span style="font-weight:600;">📱 फ़ोन नंबर / Phone</span>
+              <span id="profilePhone" style="color:var(--deep-charcoal-muted);">--</span>
+            </div>
+            <div
+              style="padding:var(--space-3); border-bottom:1px solid rgba(0,0,0,0.05); display:flex; align-items:center; justify-content: space-between;">
+              <span style="font-weight:600;">🌾 मुख्य फ़सलें / Crops</span>
+              <span id="profileCrops" style="color:var(--deep-charcoal-muted);">--</span>
+            </div>
+            <div
+              style="padding:var(--space-3); border-bottom:1px solid rgba(0,0,0,0.05); display:flex; align-items:center; justify-content: space-between;">
+              <span style="font-weight:600;">📐 ज़मीन (एकड़) / Land</span>
+              <span id="profileLand" style="color:var(--deep-charcoal-muted);">--</span>
+            </div>
+            <div
+              style="padding:var(--space-3); border-bottom:1px solid rgba(0,0,0,0.05); display:flex; align-items:center; justify-content: space-between;">
+              <span style="font-weight:600;">🔒 PIN Security</span>
+              <span id="profilePinStatus" class="badge badge-green">Protected</span>
+            </div>
+            <div
+              style="padding:var(--space-3); border-bottom:1px solid rgba(0,0,0,0.05); display:flex; align-items:center; justify-content: space-between;">
+              <span style="font-weight:600;">🌐 भाषा / Language</span>
+              <select id="profileLangSelect" class="form-input" style="width:auto; max-width:180px; padding:4px 8px; font-size:12px; font-weight:700; height:34px; border-radius:8px; border:1.5px solid var(--earth-green-200); background:#fff; color:var(--deep-charcoal);">
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top: 24px; display: flex; flex-direction: column; gap: 12px;">
+            <button id="btnEditProfile" class="btn btn-secondary btn-full"
+              style="display:flex; align-items:center; justify-content:center; gap:8px;">
+              ✏️ Edit Farmer Profile
+            </button>
+            <button id="btnSignOut" class="btn btn-secondary btn-full"
+              style="color: var(--status-danger); border-color: var(--status-danger); display:flex; align-items:center; justify-content:center; gap:8px;">
+              🚪 Lock / Sign Out
+            </button>
+            <button id="btnResetAll" class="btn btn-full"
+              style="background: rgba(192,57,43,0.1); color: var(--status-danger); border: none; font-size: var(--text-xs); padding: 8px;">
+              ⚠️ Clear All Local Farm Data & Reset
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <div id="bottomNav"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { boot, toast, setLanguage, currentLang, LANGUAGES, LANGUAGE_WELCOME_VOICE, speakNatural, getAdvisorGender } from '../js/ui/shell.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await boot({ titleKey: 'profile.title', requireAuth: false, nav: true });
+
+      const name = localStorage.getItem('agro_user_name') || 'रमेश कुमार';
+      const phone = localStorage.getItem('agro_user_phone') || '9876543210';
+      const state = localStorage.getItem('agro_user_state') || 'Bihar';
+      const district = localStorage.getItem('agro_user_district') || 'Patna';
+      const village = localStorage.getItem('agro_user_village') || '';
+      const land = localStorage.getItem('agro_user_land') || '2.5';
+      const crops = localStorage.getItem('agro_user_crops') || 'धान, गेहूं';
+
+      const locStr = (village ? village + ', ' : '') + district + ', ' + state;
+
+      document.getElementById('profileName').textContent = name + ' जी';
+      document.getElementById('profileLocation').textContent = locStr;
+      document.getElementById('profilePhone').textContent = phone;
+      document.getElementById('profileCrops').textContent = crops;
+      document.getElementById('profileLand').textContent = land + ' एकड़ (Acres)';
+
+      const avatar = document.getElementById('profileAvatar');
+      if (avatar && name) {
+        avatar.textContent = name.charAt(0).toUpperCase();
+      }
+
+      // Populate & wire up language selector
+      const langSelect = document.getElementById('profileLangSelect');
+      if (langSelect) {
+        const cur = currentLang() || 'hi';
+        langSelect.innerHTML = LANGUAGES.map(l => `<option value="${l.id}" ${l.id === cur ? 'selected' : ''}>${l.icon} ${l.name} (${l.native})</option>`).join('');
+        langSelect.addEventListener('change', async () => {
+          const newLang = langSelect.value;
+          await setLanguage(newLang);
+          const gender = getAdvisorGender();
+          const welcomeMap = LANGUAGE_WELCOME_VOICE[newLang] || LANGUAGE_WELCOME_VOICE['hi'];
+          speakNatural(welcomeMap[gender] || welcomeMap['female'], { lang: newLang, gender: gender });
+          toast(`🌐 भाषा बदली: ${LANGUAGES.find(l => l.id === newLang)?.name || newLang}`, 'success');
+        });
+      }
+
+
+
+      document.getElementById('btnEditProfile')?.addEventListener('click', function() {
+        window.location.href = 'onboarding.html';
+      });
+
+      document.getElementById('btnSignOut')?.addEventListener('click', function() {
+        localStorage.removeItem('agro_session_until');
+        toast('सत्र समाप्त हो गया (Signed Out)', 'info');
+        setTimeout(() => {
+          window.location.href = 'onboarding.html';
+        }, 600);
+      });
+
+      document.getElementById('btnResetAll')?.addEventListener('click', function() {
+        if (confirm('Are you sure you want to erase all farm records and reset?')) {
+          localStorage.clear();
+          toast('डेटा रीसेट सफल! (Reset Done)', 'warning');
+          setTimeout(() => {
+            window.location.href = '../index.html';
+          }, 600);
+        }
+      });
+    });
+  </script>
+</body>
+
+</html>

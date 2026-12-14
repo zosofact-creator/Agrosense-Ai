@@ -1,0 +1,24 @@
+# Huge temporary/browser test artifacts (not needed on Render)
+scratch/
+.chrome_*/
+temp_profile/
+.audio_cache/
+__pycache__/
+*.pyc
+*.log
+.server_*.log
+.debug_*.log
+
+# Local test/audit outputs & Windows helpers
+scratch_*.jpg
+test_*.jpg
+test_*.png
+test_*.mp3
+*_preview.png
+crop_landmark_check_*.jpg
+dayal_*.jpg
+shanti_*.jpg
+test_*.vbs
+test_vbs_echo.txt
+hive/
+roster-backups/

@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AgroSense AI — आपातकालीन सूचनाएं व वायरस अलर्ट (Notifications)</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <style>
+    /* Filter chips */
+    .notif-filter-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .notif-filter-bar::-webkit-scrollbar { display: none; }
+
+    .notif-chip {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1.5px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #475569;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+    }
+    .notif-chip.active {
+      background: #0F172A;
+      color: #FFFFFF;
+      border-color: #0F172A;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Notification Cards */
+    .notif-card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1.5px solid #E2E8F0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .notif-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .notif-card.viral-urgent {
+      border: 2px solid #EF4444;
+      background: linear-gradient(135deg, #FEF2F2, #FFF7ED);
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.15);
+    }
+
+    .notif-card.viral-livestock {
+      border: 2px solid #F97316;
+      background: linear-gradient(135deg, #FFF7ED, #FEF3C7);
+      box-shadow: 0 4px 16px rgba(249, 115, 22, 0.12);
+    }
+
+    .viral-urgent-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #FEE2E2;
+      color: #DC2626;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 12px;
+      margin-bottom: 0px;
+      border: 1px solid #FCA5A5;
+      animation: pulseAlert 2s infinite ease-in-out;
+    }
+    .notif-card.viral-livestock .viral-urgent-badge {
+      background: #FFEDD5;
+      color: #EA580C;
+      border-color: #FDBA74;
+      animation: none;
+    }
+    .notif-card.viral-livestock .notif-unread-dot {
+      background: #EA580C;
+    }
+    @keyframes pulseAlert {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+    }
+
+    .notif-unread-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #EF4444;
+      display: inline-block;
+      animation: blinkDot 1.5s infinite;
+    }
+    @keyframes blinkDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .meta-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(0,0,0,0.05);
+      color: #475569;
+    }
+
+    /* Modal / Bottom Sheet for Complete Notification Details */
+    .notif-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 10000;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+      animation: fadeInModal 0.2s ease;
+    }
+    .notif-modal.active {
+      display: flex;
+    }
+    @keyframes fadeInModal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .notif-sheet {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      border-radius: 24px 24px 0 0;
+      overflow-y: auto;
+      padding: 20px 16px 36px;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3);
+      position: relative;
+      animation: slideUpSheet 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideUpSheet {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #CBD5E1;
+      border-radius: 4px;
+      margin: 0 auto 14px;
+    }
+
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      margin: 8px 0;
+    }
+    .info-table tr {
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .info-table tr:last-child {
+      border-bottom: none;
+    }
+    .info-table td {
+      padding: 7px 4px;
+    }
+    .info-lbl {
+      color: #64748B;
+      font-weight: 700;
+      width: 36%;
+    }
+    .info-val {
+      color: #0F172A;
+      font-weight: 700;
+    }
+  </style>
+</head>
+
+<body class="bg-surface">
+  <div id="app">
+    <div class="farmer-app">
+      <!-- Header -->
+      <header class="app-header">
+        <button id="btnBack" class="icon-btn" aria-label="Back" title="पीछे जाएं / Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 id="pageTitle" class="header-title" data-i18n="notif.title">सूचनाएं व अलर्ट (Notifications)</h1>
+        <button id="btnMarkRead" class="icon-btn" title="सब पढ़ें / Mark all read" aria-label="Mark all read" style="font-size:12px; font-weight:800;">✓✓</button>
+      </header>
+
+      <main class="farmer-content animate-slide-up" style="padding: var(--space-4); padding-bottom: 95px;">
+        <!-- Category Filter Tabs -->
+        <div class="notif-filter-bar" id="notifFilterBar">
+          <button type="button" class="notif-chip active" onclick="filterNotifications('all')">
+            <span>🌐</span> सभी (All)
+          </button>
+          <button type="button" class="notif-chip" onclick="filterNotifications('virus')">
+            <span>🔴</span> वायरस अलर्ट (Viral Alert)
+          </button>
+          <button type="button" class="notif-chip" onclick="filterNotifications('crop')">
+            <span>🌾</span> फसल सुरक्षा
+          </button>
+          <button type="button" class="notif-chip" onclick="filterNotifications('livestock')">
+            <span>🐄</span> पशु स्वास्थ्य
+          </button>
+          <button type="button" class="notif-chip" onclick="filterNotifications('market')">
+            <span>📊</span> मंडी भाव
+          </button>
+          <button type="button" class="notif-chip" onclick="filterNotifications('advisory')">
+            <span>💧</span> मौसम/सिंचाई
+          </button>
+        </div>
+
+        <!-- Notification List Container -->
+        <div id="notifList"></div>
+      </main>
+
+      <!-- Bottom Navigation -->
+      <div id="bottomNav"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Slide-Up Modal: Complete Virus / Disease Information Dossier -->
+  <div class="notif-modal" id="notifDetailModal" onclick="closeNotifModal(event)">
+    <div class="notif-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <span id="modalCategoryBadge" class="viral-urgent-badge" style="max-width:calc(100% - 40px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+          <span class="notif-unread-dot"></span>
+          <span>🚨 ICAR-IARI आपातकालीन चेतावनी • 94% संक्रमण फैलाव</span>
+        </span>
+        <button type="button" onclick="closeNotifModal()" style="background:#F1F5F9; border:none; border-radius:50%; width:28px; height:28px; font-size:14px; font-weight:800; color:#64748B; cursor:pointer; flex-shrink:0;">✕</button>
+      </div>
+
+      <h2 id="modalTitle" style="font-size:17px; font-weight:900; color:#0F172A; margin:0 0 4px; line-height:1.3;">
+        टमाटर पर्ण कुंचन वायरस (Tomato Leaf Curl New Delhi Virus - ToLCNDV)
+      </h2>
+      <div id="modalSub" style="font-size:12px; color:#64748B; font-weight:600; margin-bottom:12px;">
+        Begomovirus • सफेद मक्खी (Whitefly) द्वारा अति-संक्रामक फैलाव
+      </div>
+
+      <!-- Quick Audio Advisory Player -->
+      <button type="button" id="btnSpeakModalAlert" style="width:100%; padding:10px; border-radius:12px; background:linear-gradient(135deg, #15803D, #22C55E); border:none; color:#FFFFFF; font-size:12.5px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; margin-bottom:14px; box-shadow:0 3px 10px rgba(22, 163, 74, 0.3);">
+        <span id="lblSpeakModal">🔊 आवाज़ में सुनें (Voice Advisory)</span>
+      </button>
+
+      <!-- Live Vector & Spread Alert Box -->
+      <div style="background:#FFF5F5; border:1.5px solid #FCA5A5; border-radius:14px; padding:12px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:12.5px; color:#B91C1C; display:flex; align-items:center; gap:6px;">
+            <span>⚠️</span> <span>क्षेत्रीय संचरण व क्षति चेतावनी (Threat Gauge)</span>
+          </strong>
+          <span style="font-size:10px; font-weight:800; background:#FEE2E2; color:#DC2626; padding:2px 8px; border-radius:10px;" id="modalThreatPct">94% जोखिम</span>
+        </div>
+        <div style="font-size:11.5px; color:#7F1D1D; line-height:1.45;" id="modalUrgentWarning">
+          जिले के 52 गांवों में 64% खेतों में सफेद मक्खी की अत्यधिक सक्रियता दर्ज की गई है। संक्रमण होने पर 85% से 100% टमाटर की उपज नष्ट हो सकती है।
+        </div>
+      </div>
+
+      <!-- Section: Geographical Coverage & Outbreak Scope (राज्य व ज़िला कवरेज) -->
+      <div style="background:#FFF1F2; border:1.5px solid #FDA4AF; border-radius:14px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:800; color:#9F1239; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+          <span>📍</span> <span>भौगोलिक फैलाव व प्रभावित क्षेत्र (Geographical Coverage)</span>
+        </div>
+        <table class="info-table" id="modalGeoTable">
+          <tr><td class="info-lbl">खतरे का स्तर:</td><td class="info-val" style="color:#DC2626; font-weight:900;" id="geoSeverity">🚨 अति-गंभीर व खतरनाक (CRITICAL / VERY HIGH)</td></tr>
+          <tr><td class="info-lbl">प्रभावित राज्य:</td><td class="info-val" id="geoState">बिहार (उत्तर प्रदेश सीमावर्ती)</td></tr>
+          <tr><td class="info-lbl">प्रभावित ज़िला:</td><td class="info-val" id="geoDistrict">पटना (Patna), वैशाली, समस्तीपुर, नालंदा</td></tr>
+          <tr><td class="info-lbl">प्रखंड / तहसील:</td><td class="info-val" id="geoTehsil">फुलवारी शरीफ, बिहटा, संपतचक, दानापुर, मनेर</td></tr>
+          <tr><td class="info-lbl">कवर किए गए गांव:</td><td class="info-val" id="geoVillages">52 गांव (सबलपुर, नेउरा, खगौल, कन्हौली आदि)</td></tr>
+          <tr><td class="info-lbl">प्रभावित रकबा:</td><td class="info-val" id="geoAcres">240+ एकड़ सघन टमाटर क्षेत्र (312 किसान)</td></tr>
+          <tr><td class="info-lbl">प्रसार परिधि:</td><td class="info-val" id="geoRadius">35 किमी संचरण दायरा (हवा व सफेद मक्खी)</td></tr>
+        </table>
+      </div>
+
+      <!-- Section 1: Viral Microbiology & Genetics -->
+      <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:800; color:#1E293B; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+          <span>🧬</span> <span>विषाणु सूक्ष्मजीव विज्ञान व जीनोम (Virology & Genetics)</span>
+        </div>
+        <table class="info-table" id="modalVirologyTable">
+          <tr><td class="info-lbl">वायरस कुल (Family):</td><td class="info-val" id="vFam">Geminiviridae</td></tr>
+          <tr><td class="info-lbl">जीनस (Genus):</td><td class="info-val" id="vGen">Begomovirus</td></tr>
+          <tr><td class="info-lbl">जीनोम संरचना:</td><td class="info-val" id="vGenome">Bipartite circular ssDNA (DNA-A + DNA-B, ~2.7 kb)</td></tr>
+          <tr><td class="info-lbl">कण संरचना:</td><td class="info-val" id="vCapsid">Twin geminate particles (22 × 38 nm)</td></tr>
+          <tr><td class="info-lbl">होस्ट रेंज:</td><td class="info-val" id="vHost">टमाटर, मिर्च, बैंगन, पपीता, कद्दू वर्गीय फसलें</td></tr>
+        </table>
+      </div>
+
+      <!-- Section 2: Vector Transmission Dynamics -->
+      <div style="background:#F0FDF4; border:1px solid #86EFAC; border-radius:14px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:800; color:#14532D; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+          <span>🪰</span> <span>वाहक कीट एवं संचरण गतिशीलता (Vector Transmission)</span>
+        </div>
+        <table class="info-table" id="modalVectorTable">
+          <tr><td class="info-lbl">कीट वाहक (Vector):</td><td class="info-val" id="vecInsect" style="color:#DC2626;">सफेद मक्खी (Bemisia tabaci, Biotype B & Q)</td></tr>
+          <tr><td class="info-lbl">संचरण प्रकार:</td><td class="info-val" id="vecMode">Persistent Circulative Non-Propagative</td></tr>
+          <tr><td class="info-lbl">अर्जन समय (AAP):</td><td class="info-val" id="vecAap">15 से 30 मिनट रस चूसने पर स्थायी संचरण</td></tr>
+          <tr><td class="info-lbl">मौसम ट्रिगर:</td><td class="info-val" id="vecWeather">तापमान 32-38°C व शुष्क हवा में मक्खियों की संख्या 4 गुना तेज</td></tr>
+        </table>
+      </div>
+
+      <!-- Section 3: Visual Diagnostic Symptoms -->
+      <div style="background:#FFFBEB; border:1.5px solid #FCD34D; border-radius:14px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:800; color:#92400E; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+          <span>🔍</span> <span>खेत में पहचान के मुख्य लक्षण (Diagnostic Symptoms)</span>
+        </div>
+        <ul id="modalSymptomsList" style="margin:0; padding-left:18px; font-size:11.5px; color:#78350F; line-height:1.5;">
+          <li>पत्तियों का ऊपर एवं अंदर की ओर कप के आकार में मुड़ना (Upward Leaf Curling)</li>
+          <li>शिराओं का मोटा होना, विरूपण व जालीदार शिरा उद्भव (Enation & Vein Thickening)</li>
+          <li>पौधों का ठूंठदार बौनापन (Severe stunting & shortened internodes)</li>
+          <li>फूलों का भारी झड़ना व फलों का न लगना (85-100% उपज हानि)</li>
+        </ul>
+      </div>
+
+      <!-- Section 4: CIBRC Prescriptions & Biocontrol -->
+      <div style="background:#EFF6FF; border:1.5px solid #93C5FD; border-radius:14px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:800; color:#1E40AF; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+          <span>🧪</span> <span>CIBRC अनुमोदित वेक्टर नियंत्रण व एंटी-वायरल उपाय</span>
+        </div>
+        <div style="font-size:11.5px; color:#1E3A8A; line-height:1.5;" id="modalTreatmentDetails">
+          <strong>1. रासायनिक वेक्टर नॉकडाउन स्प्रे:</strong><br>
+          • <strong>Diafenthiuron 50% WP</strong> @ 1g/L पानी (200g प्रति एकड़) अथवा<br>
+          • <strong>Acetamiprid 20% SP</strong> @ 0.5g/L पानी (100g प्रति एकड़) अथवा<br>
+          • <strong>Cyantraniliprole 10.26% OD</strong> @ 1.8ml/L पानी<br><br>
+          <strong>2. जैविक व वानस्पतिक सुरक्षा:</strong><br>
+          • कोल्ड-प्रेस्ड नीम तेल (10,000 ppm) @ 3ml/L पानी + 1ml लिक्विड सोप<br>
+          • <em>Beauveria bassiana</em> (2×10⁸ CFU) @ 5g/L पानी (शाम 5 बजे के बाद छिड़कें)<br><br>
+          <strong>3. पौधा प्रतिरक्षा उत्तेजक (SAR):</strong><br>
+          • सैलिसिलिक एसिड (100 ppm) + चीटोसन (2ml/L) का छिड़काव पौधे की आंतरिक वायरल सुरक्षा बढ़ाता है।
+        </div>
+      </div>
+
+      <!-- Section 5: Biosecurity Field Checklist -->
+      <div style="background:#F1F5F9; border:1px solid #CBD5E1; border-radius:14px; padding:12px; margin-bottom:14px;">
+        <div style="font-size:12px; font-weight:800; color:#0F172A; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+          <span>🛡️</span> <span>5-सूत्रीय खेत क्वारंटाइन व सुरक्षा चेकलिस्ट</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:11px; color:#334155;">
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" checked style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>रॉगिंग (Roguing):</strong> प्रारंभिक संक्रमित पौधों को उखाड़कर काले पॉलीथिन बैग में बंद करें और खेत से दूर गड्ढे में दबाएं।</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" checked style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>पीले चिपचिपे ट्रैप:</strong> 15-20 पीले कार्ड प्रति एकड़ फसल की ऊंचाई से 15 सेमी ऊपर लगाएं।</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>सिल्वर परावर्तक मल्च:</strong> यूवी परावर्तन से सफेद मक्खियों का खेत में उतरना रुकता है।</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>बैरियर फसल:</strong> खेत के चारों तरफ मक्का या ज्वार की 3 घनी कतारें लगाएं।</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>संतुलित पोषण:</strong> अतिरिक्त यूरिया बंद करें; जिंक (33%) 2g/L + बोरॉन 1g/L स्प्रे करें।</span>
+          </label>
+      <!-- Section 6: Immediate Self-Implementation Plan (खेत में तुरंत खुद लागू करें) -->
+      <div style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:14px; padding:12px; margin-bottom:14px;">
+        <div style="font-size:12px; font-weight:900; color:#14532D; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+          <span>⚡</span> <span>खेत में तुरंत खुद लागू करने योग्य कार्ययोजना (Immediate Implementation Plan)</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px; font-size:11px; color:#14532D;" id="modalSelfImplList">
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" checked style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>आज शाम 4:30 बजे स्प्रे:</strong> Diafenthiuron 50% WP (1g/L) या Acetamiprid 20% SP (0.5g/L) का पत्तियों की निचली सतह पर सघन छिड़काव करें।</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" checked style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>कल सुबह 7 बजे पीले ट्रैप:</strong> 15-20 पीले चिपचिपे कार्ड प्रति एकड़ फसल की ऊंचाई से 15 सेमी ऊपर लकड़ी की खूंटियों पर लगाएं।</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>तत्काल रॉगिंग (Roguing):</strong> प्रारंभिक मुड़ी पत्तियों वाले पौधों को सावधानी से उखाड़कर काले पॉलीथिन बैग में बंद करें और गड्ढे में दबाएं।</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>वानस्पतिक सुरक्षा कवच:</strong> 3 दिन बाद कोल्ड-प्रेस्ड नीम तेल (10,000 ppm) @ 3ml/L पानी + 1ml सर्फ का सुरक्षात्मक छिड़काव करें।</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" style="accent-color:#16A34A; margin-top:2px;">
+            <span><strong>प्रतिरक्षा बूस्टर (SAR):</strong> सैलिसिलिक एसिड (100 ppm) + चीटोसन (2ml/L) का छिड़काव करके पौधे की आंतरिक वायरल प्रतिरोधक क्षमता बढ़ाएं।</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Action Buttons inside Modal -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+        <button type="button" class="btn btn-primary" onclick="goToScanCropFromModal()" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800; padding:11px;">
+          <span>📷</span> <span>पत्ती का AI स्कैन करें</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="consultDoctorFromModal()" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800; padding:11px; background:#EFF6FF; border-color:#93C5FD; color:#1D4ED8;">
+          <span>💬</span> <span>डॉक्टर से चर्चा करें</span>
+        </button>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+        <button type="button" class="btn btn-primary" onclick="shareAlertWhatsAppFromModal()" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:11.5px; font-weight:800; padding:10px; background:#25D366; border:none; color:#FFFFFF;">
+          <span>📲</span> <span>व्हाट्सएप अलर्ट भेजें</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="openFullScreenAlertPage()" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:11.5px; font-weight:800; padding:10px;">
+          <span>📄</span> <span>पूर्ण स्क्रीन देखें</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { boot, toast, speakNatural, isSpeaking, stopSpeaking, getAdvisorGender, playChime, getActivePersona, getActivePersonaId, AgroVoice } from '../js/ui/shell.js';
+    import { all, markAllRead } from '../js/core/store.js';
+    import { navigateTo } from '../js/core/nav.js';
+
+    // Rich Agricultural Virus & General Notifications Knowledgebase
+    const NOTIFICATIONS_DATA = [
+      {
+        id: 'virus_tolcndv',
+        category: 'virus',
+        isViral: true,
+        priority: 1,
+        title: '🚨 [आपातकालीन वायरस अलर्ट] टमाटर पर्ण कुंचन वायरस (ToLCNDV)',
+        subtitle: 'Tomato Leaf Curl New Delhi Begomovirus — सफेद मक्खी प्रकोप',
+        body: 'जिले के 52 गांवों में सफेद मक्खी (Whitefly) के तेजी से पनपने के कारण 64% खेतों में पर्ण कुंचन विषाणु का गंभीर प्रकोप देखा गया है। नई पत्तियां ऊपर की ओर मुड़ने व कल्ले रुकने से पहले तत्काल रोकथाम करें।',
+        threatPct: '96% अति-गंभीर बायो-थ्रेट',
+        urgentWarning: 'जिले के 52 गांवों में 64% खेतों में सफेद मक्खी की अत्यधिक सक्रियता दर्ज की गई है। संक्रमण होने पर 85% से 100% टमाटर की उपज नष्ट हो सकती है।',
+        time: '10 मिनट पहले (Live ICAR Advisory)',
+        color: '#DC2626',
+        badge: '🚨 खतरनाक व अति-गंभीर (CRITICAL / VERY HIGH)',
+        crop: 'टमाटर (Tomato)',
+        section: '🌾 पादप विषाणु विज्ञान (Plant Virology Section)',
+        severityLevel: '🚨 अति-गंभीर व खतरनाक (CRITICAL / VERY HIGH)',
+        pathogen: 'Tomato Leaf Curl New Delhi Begomovirus (ToLCNDV)',
+        geo: {
+          severity: '🚨 अति-गंभीर व खतरनाक (CRITICAL / VERY HIGH)',
+          state: 'बिहार (उत्तर प्रदेश सीमावर्ती)',
+          district: 'पटना (Patna), वैशाली, समस्तीपुर, नालंदा',
+          tehsil: 'फुलवारी शरीफ, बिहटा, संपतचक, दानापुर, मनेर व फतुहा प्रखंड',
+          villages: '52 गांव (सबलपुर, नेउरा, खगौल, कन्हौली, मनेर दीयारा)',
+          acres: '240+ एकड़ सघन टमाटर क्षेत्र (312 किसान परिवार)',
+          radius: '35 किमी संचरण दायरा (हवा व सफेद मक्खी द्वारा तीव्र प्रसार)'
+        },
+        selfImplementation: [
+          'आज शाम 4:30 बजे स्प्रे: Diafenthiuron 50% WP (1g/L) या Acetamiprid 20% SP (0.5g/L) का पत्तियों की निचली सतह पर सघन छिड़काव करें।',
+          'कल सुबह 7 बजे पीले ट्रैप: 15-20 पीले चिपचिपे कार्ड प्रति एकड़ फसल की ऊंचाई से 15 सेमी ऊपर लकड़ी की खूंटियों पर लगाएं।',
+          'तत्काल रॉगिंग (Roguing): प्रारंभिक मुड़ी पत्तियों वाले पौधों को सावधानी से उखाड़कर काले पॉलीथिन बैग में बंद करें और गड्ढे में दबाएं।',
+          'वानस्पतिक सुरक्षा कवच: 3 दिन बाद कोल्ड-प्रेस्ड नीम तेल (10,000 ppm) @ 3ml/L पानी + 1ml सर्फ का सुरक्षात्मक छिड़काव करें।',
+          'प्रतिरक्षा बूस्टर (SAR): सैलिसिलिक एसिड (100 ppm) + चीटोसन (2ml/L) का छिड़काव करके पौधे की आंतरिक वायरल प्रतिरोधक क्षमता बढ़ाएं।'
+        ],
+        virology: {
+          family: 'Geminiviridae',
+          genus: 'Begomovirus',
+          genome: 'Bipartite circular ssDNA (DNA-A + DNA-B, ~2.7 kb)',
+          capsid: 'Twin geminate particles (22 × 38 nm)',
+          host: 'टमाटर, मिर्च, बैंगन, पपीता, कद्दू वर्गीय फसलें'
+        },
+        vector: {
+          insect: 'सफेद मक्खी (Bemisia tabaci, Biotype B & Q)',
+          mode: 'Persistent Circulative Non-Propagative',
+          aap: '15 से 30 मिनट रस चूसने पर स्थायी संचरण',
+          weather: 'तापमान 32-38°C व शुष्क हवा में मक्खियों की संख्या 4 गुना तेज'
+        },
+        symptoms: [
+          'नई पत्तियों का ऊपर एवं अंदर की ओर कप के आकार में मुड़ना (Upward Leaf Curling)',
+          'शिराओं का मोटा होना, विरूपण व जालीदार शिरा उद्भव (Enation & Vein Thickening)',
+          'पौधों का ठूंठदार बौनापन (Severe stunting & shortened internodes)',
+          'फूलों का भारी झड़ना व फलों का न लगना (85-100% उपज हानि)'
+        ],
+        treatment: `<strong>1. रासायनिक वेक्टर नॉकडाउन स्प्रे:</strong><br>
+• <strong>Diafenthiuron 50% WP</strong> @ 1g/L पानी (200g प्रति एकड़) अथवा<br>
+• <strong>Acetamiprid 20% SP</strong> @ 0.5g/L पानी (100g प्रति एकड़) अथवा<br>
+• <strong>Cyantraniliprole 10.26% OD</strong> @ 1.8ml/L पानी<br><br>
+<strong>2. जैविक व वानस्पतिक सुरक्षा:</strong><br>
+• कोल्ड-प्रेस्ड नीम तेल (10,000 ppm) @ 3ml/L पानी + 1ml लिक्विड सोप<br>
+• <em>Beauveria bassiana</em> (2×10⁸ CFU) @ 5g/L पानी (शाम 5 बजे के बाद छिड़कें)<br><br>
+<strong>3. पौधा प्रतिरक्षा उत्तेजक (SAR):</strong><br>
+• सैलिसिलिक एसिड (100 ppm) + चीटोसन (2ml/L) का छिड़काव पौधे की आंतरिक वायरल सुरक्षा बढ़ाता है।`,
+        speechAdvisory: 'किसान भाई, ICAR आपातकालीन चेतावनी: बिहार राज्य के पटना जिले व 52 गांवों में सफेद मक्खी के कारण टमाटर का पर्ण कुंचन वायरस अत्यंत तेजी से फैल रहा है। 240 एकड़ फसल प्रभावित है। पत्तियां मुड़ने और पौधे बौने होने से पहले तुरंत डायफेनथियूरॉन 1 ग्राम प्रति लीटर या एसीटामिप्रीड आधा ग्राम प्रति लीटर पानी में मिलाकर स्प्रे करें। साथ में पीले चिपचिपे कार्ड लगाएं और रोगग्रस्त पौधों को उखाड़कर जमीन में दबा दें।'
+      },
+      {
+        id: 'virus_lsdv',
+        category: 'virus',
+        isViral: true,
+        priority: 2,
+        title: '🔴 [पशुधन विषाणु अलर्ट] मवेशी लंपी स्किन रोग (Lumpy Skin Disease Virus)',
+        subtitle: 'Capripoxvirus — मक्खी व मच्छरों द्वारा तीव्र प्रसार',
+        body: 'जिले की गौशालाओं में मवेशियों के शरीर पर 2 से 5 सेमी कठोर पिंडीय गांठें (Nodules), 104°F तेज बुखार और दुग्ध उत्पादन में 60% गिरावट के मामले सामने आए हैं। तत्काल टीकाकरण व पृथक्करण करें।',
+        threatPct: '88% जोखिम',
+        urgentWarning: 'मक्खियों व किलनी द्वारा मवेशियों में संक्रमण तेजी से फैल रहा है। संक्रमित पशु को तुरंत स्वस्थ पशुओं से अलग बांधें व गोट पॉक्स वैक्सीन लगवाएं।',
+        time: '45 मिनट पहले (IVRI निगरानी)',
+        color: '#EA580C',
+        badge: '🚨 खतरनाक व अति-गंभीर (CRITICAL / VERY HIGH)',
+        crop: 'गाय व भैंस (Cattle & Buffalo)',
+        section: '🐄 पशुधन विषाणु विज्ञान (Veterinary Virology Section)',
+        severityLevel: '🚨 अति-गंभीर व खतरनाक (CRITICAL / VERY HIGH)',
+        pathogen: 'Lumpy Skin Disease Virus (Poxviridae Capripoxvirus)',
+        geo: {
+          severity: '🚨 अति-गंभीर व खतरनाक (CRITICAL / VERY HIGH)',
+          state: 'बिहार (भोजपुर व शाहाबाद क्षेत्र)',
+          district: 'पटना (Patna), भोजपुर (आरा), बक्सर, रोहतास',
+          tehsil: 'दानापुर, बिहटा, कोईलवर, बड़हरा व आरा सदर प्रखंड',
+          villages: '38 पंचायतें व 46 दुग्ध उत्पादक गांव',
+          acres: '420+ मवेशी प्रभावित (185 दुग्ध उत्पादक परिवार)',
+          radius: '40 किमी संचरण परिधि (काटने वाली मक्खी व मच्छर)'
+        },
+        selfImplementation: [
+          'तत्काल पशु पृथक्करण (Quarantine): संक्रमित गाय/भैंस को तुरंत स्वस्थ पशुओं से 15 मीटर दूर हवादार बाड़े में अलग बांधें।',
+          'गोट पॉक्स टीकाकरण: नजदीकी पशु चिकित्सालय (हेल्पलाइन 1962) से स्वस्थ मवेशियों में 3ml गोट पॉक्स वैक्सीन तत्काल लगवाएं।',
+          'घावों का रोगाणुनाशी उपचार: त्वचा की गांठों व छालों पर पोटाश (KMNO4) 1:1000 घोल अथवा नीम व हल्दी का लेप सुबह-शाम लगाएं।',
+          'कीट वाहक नियंत्रण: बाड़े में कपूर व नीम की सूखी पत्तियों का धुआं करें और मक्खी-मच्छर भगाने हेतु साइपरमेथ्रिन 1% का छिड़काव करें।',
+          'बुखार व दर्द निवारण: पशु चिकित्सक के परामर्श से मेलोक्सीकैम + पैरासिटामोल बोलस दें तथा गुनगुने पानी में गुड़ व अजवाइन का काढ़ा पिलाएं।'
+        ],
+        virology: {
+          family: 'Poxviridae',
+          genus: 'Capripoxvirus',
+          genome: 'Double-Stranded DNA (dsDNA, ~151 kb)',
+          capsid: 'Brick-shaped enveloped virion (300 × 270 nm)',
+          host: 'गाय, बैल, संकर मवेशी व भैंस'
+        },
+        vector: {
+          insect: 'काटने वाली मक्खियां (Stomoxys calcitrans), मच्छर (Aedes) व किलनी (Ticks)',
+          mode: 'Mechanical & Vector Vector-borne transmission',
+          aap: 'रक्त चूसते समय त्वरित संचरण',
+          weather: 'वर्षा उपरांत जलभराव व उमस में वाहक कीटों की तीव्र वृद्धि'
+        },
+        symptoms: [
+          'त्वचा पर 2-5 सेमी कठोर पिंडीय गांठें (Hard Cutaneous Nodules)',
+          'तेज बुखार (104°F - 106°F) व भूख न लगना',
+          'पैरों व गर्दन में प्रदाह सूजन तथा लंगड़ापन',
+          'दुग्ध उत्पादन में 50-70% की आकस्मिक भारी गिरावट'
+        ],
+        treatment: `<strong>1. आपातकालीन टीकाकरण:</strong><br>
+• गोट पॉक्स वैक्सीन (Goat Pox Vaccine) 3ml सब-क्यूटेनियस (स्वस्थ पशुओं में)<br><br>
+<strong>2. एंटी-इन्फ्लेमेटरी व द्वितीयक संक्रमण रोकथाम:</strong><br>
+• मेलोक्सीकैम + पैरासिटामोल (Meloxicam) बुखार व दर्द निवारण हेतु<br>
+• घावों पर पोटाश (KMNO4) का हल्का घोल अथवा नीम-हल्दी का लेप लगाएं<br><br>
+<strong>3. पशु चिकित्सा हेल्पलाइन:</strong> टोल-फ्री 1962 पर कॉल करें।`,
+        speechAdvisory: 'पशुपालक भाई, IVRI पशु चिकित्सा अलर्ट: लंपी स्किन वायरस के प्रसार को रोकने के लिए बीमार गाय-भैंस को तुरंत अलग बाड़े में बांधें। त्वचा की गांठों पर नीम और हल्दी का लेप लगाएं और नजदीकी पशु चिकित्सक से गोट पॉक्स वैक्सीन लगवाएं। किसी भी समस्या पर टोल-फ्री 1962 पर तुरंत संपर्क करें।'
+      },
+      {
+        id: 'rice_blast',
+        category: 'crop',
+        isViral: false,
+        priority: 3,
+        title: '🌾 धान ब्लास्ट रोग (Rice Blast Fungal Warning)',
+        subtitle: 'Magnaporthe oryzae — पत्तियों पर आंख जैसे धब्बे',
+        body: 'पटना और दानापुर क्षेत्र में पिछले 48 घंटों की नमी के कारण धान की पत्तियों पर तर्कुरूपी धब्बे देखे गए हैं। ट्राइसाइक्लाजोल 75% WP @ 0.6g/L का छिड़काव करें।',
+        time: '3 घंटे पहले',
+        color: '#15803D',
+        badge: '🌾 कवक संक्रमण (Fungal)',
+        crop: 'धान (Paddy)',
+        pathogen: 'Magnaporthe oryzae (Pyricularia oryzae)',
+        threatPct: '72% जोखिम',
+        urgentWarning: 'अत्यधिक आर्द्रता (>85%) और रात के ओस के कारण फंगल स्पोर तेजी से फैल रहे हैं। यूरिया का अधिक छिड़काव तुरंत रोकें।',
+        virology: {
+          family: 'Pyriculariaceae',
+          genus: 'Magnaporthe',
+          genome: 'Ascomycota filamentous fungus',
+          capsid: 'Pyriform 3-celled conidia',
+          host: 'धान (Paddy / Rice)'
+        },
+        vector: {
+          insect: 'पवन वेग (Wind Dispersal)',
+          mode: 'वायु जनित बीजाणु (Airborne Conidia)',
+          aap: '4-6 घंटे पत्ती गीला रहने पर संक्रमण',
+          weather: 'आर्द्रता >85%, तापमान 20-25°C'
+        },
+        symptoms: [
+          'पत्तियों पर आंख अथवा नाव के आकार के संकेंद्रित धब्बे (Spindle-shaped lesions)',
+          'धब्बों का केंद्र भूरा-सलेटी व किनारा गहरा कत्थई',
+          'गंभीर स्थिति में पत्तियों का सूखना व बाली टूटना (Neck Blast)'
+        ],
+        treatment: `• <strong>Tricyclazole 75% WP</strong> @ 0.6g प्रति लीटर पानी अथवा<br>
+• <strong>Isoprothiolane 40% EC</strong> @ 1.5ml प्रति लीटर पानी छिड़कें।`,
+        speechAdvisory: 'धान के किसानों के लिए अलर्ट: मौसम में अधिक नमी के कारण ब्लास्ट फफूंद का खतरा बढ़ गया है। पत्तियों पर नाव जैसे धब्बे दिखते ही ट्राइसाइक्लाजोल का छिड़काव करें।'
+      },
+      {
+        id: 'potato_late_blight',
+        category: 'crop',
+        isViral: false,
+        priority: 4,
+        title: '🥔 [फसल कवक अलर्ट] आलू पछेती झुलसा (Potato Late Blight)',
+        subtitle: 'Phytophthora infestans — कंद सड़ांध व पत्ती परिगलन',
+        body: 'पटना, दानापुर व हाजीपुर शीतगृह क्षेत्र में कोहरे व 85% आर्द्रता के कारण आलू में पछेती झुलसा का भारी प्रकोप। संक्रमित कंदों से कोल्ड स्टोरेज व मंडी में 40-70% सड़न का खतरा।',
+        time: '1 घंटा पहले (ICAR-CPRI चेतावनी)',
+        color: '#DC2626',
+        badge: '🚨 अति-घातक खतरा (CRITICAL BIO-THREAT)',
+        crop: 'आलू (Potato)',
+        section: '🌾 पादप रोग विज्ञान (Plant Pathology Section)',
+        severityLevel: '🚨 अति-घातक (CRITICAL / VERY HIGH)',
+        pathogen: 'Phytophthora infestans (ऊमाइसीट जलफफूंद)',
+        threatPct: '91% अति-घातक जोखिम',
+        urgentWarning: 'कोहरे व ठंड में कवक का फैलाव अत्यंत तीव्र है। संक्रमित कंदों को स्वस्थ आलू से अलग छांटें अन्यथा मंडी में पूरी खेप रिजेक्ट हो जाएगी।',
+        geo: {
+          severity: '🚨 अति-घातक (CRITICAL / VERY HIGH)',
+          state: 'बिहार व उत्तर प्रदेश',
+          district: 'पटना, वैशाली, सारण, समस्तीपुर',
+          tehsil: 'दानापुर, बिहटा, मनेर, हाजीपुर',
+          villages: '44 आलू उत्पादक गांव व शीतगृह क्लस्टर',
+          acres: '380+ एकड़ आलू फसल प्रभावित',
+          radius: '35 किमी परिधि'
+        },
+        selfImplementation: [
+          'तत्काल स्प्रे: Metalaxyl 8% + Mancozeb 64% WP (रेडोमिल गोल्ड) @ 2.5g/L पानी में छिड़कें।',
+          'वैकल्पिक दवा: Cymoxanil 8% + Mancozeb 64% WP (कर्ज़ेट) @ 3g/L पानी।',
+          'खेत में जलभराव न होने दें और यूरिया का अधिक छिड़काव तुरंत रोकें।',
+          'संक्रमित पौधों को उखाड़कर गहरे गड्ढे में दबाएं ताकि बीजाणु हवा में न उड़ें।'
+        ],
+        virology: {
+          family: 'Peronosporaceae',
+          genus: 'Phytophthora',
+          genome: 'Oomycete diploid organism (~240 Mb)',
+          capsid: 'Lemon-shaped papillate sporangia (25-35 µm)',
+          host: 'आलू, टमाटर एवं सोलेनेसी कुल'
+        },
+        vector: {
+          insect: 'वायु जनित स्पोरेंजिया व ओस की बूंदें',
+          mode: 'हवा व छीटों द्वारा तीव्र फैलाव',
+          aap: '2-4 घंटे पत्ती गीली रहने पर बीजाणु अंकुरण',
+          weather: 'तापमान 12-22°C व आर्द्रता >85%'
+        },
+        symptoms: [
+          'पत्तियों के किनारों पर जलसिक्त भूरे-काले धब्बे',
+          'पत्ती की निचली सतह पर सफेद रुई जैसी फफूंद',
+          'तनों पर भूरे घाव व कंदों का भीतर से कत्थई सड़ांध'
+        ],
+        treatment: `<strong>1. रासायनिक सुरक्षा:</strong><br>
+• <strong>Metalaxyl 8% + Mancozeb 64% WP</strong> @ 2.5g/L पानी (500g प्रति एकड़) अथवा<br>
+• <strong>Cymoxanil + Mancozeb</strong> @ 3g/L पानी छिड़कें।<br><br>
+<strong>2. जैविक नियंत्रण:</strong><br>
+• <em>Trichoderma viride</em> (2×10⁸ CFU) @ 5g/L पानी छिड़कें।`,
+        speechAdvisory: 'आलू उत्पादक किसान भाइयों, पटना व दानापुर मंडी क्षेत्र में पछेती झुलसा का भारी प्रकोप है। कंदों में सड़न का खतरा 91 प्रतिशत है। संक्रमित आलू को मंडी या कोल्ड स्टोरेज में न ले जाएं, नहीं तो पूरी खेप रिजेक्ट हो जाएगी। तुरंत रेडोमिल गोल्ड 2.5 ग्राम प्रति लीटर पानी में मिलाकर स्प्रे करें।'
+      },
+      {
+        id: 'cattle_fmd',
+        category: 'virus',
+        isViral: true,
+        priority: 5,
+        title: '🐂 [पशुधन सतर्कता] खुरपका एवं मुंहपका रोग (Foot & Mouth Disease)',
+        subtitle: 'Aphthovirus — मुंह व खुरों में छाले व लार टपकना',
+        body: 'पशु हाटों व मेलों में खुरपका-मुंहपका (खुरहा) के मामले मिले हैं। मुंह व खुरों में घाव से मवेशी लंगड़ाने लगे हैं। पशु बाजार में ऐसे मवेशियों का मूल्य 70% गिर जाता है।',
+        time: '2 घंटे पहले (पशुपालन विभाग)',
+        color: '#EA580C',
+        badge: '🚨 उच्च संक्रामक (HIGH TRANSMISSION)',
+        crop: 'गाय, भैंस, भेड़ व बकरी',
+        section: '🐄 पशुधन विषाणु विज्ञान (Veterinary Virology)',
+        severityLevel: '🚨 उच्च संक्रामक जोखिम',
+        pathogen: 'Foot-and-Mouth Disease Virus (Aphthovirus)',
+        threatPct: '85% संक्रामक खतरा',
+        urgentWarning: 'वायु व सीधे संपर्क से यह वायरस बहुत तेजी से फैलता है। बीमार मवेशियों को पशु मेले में न ले जाएं और बाड़े में चूने का छिड़काव करें।',
+        geo: {
+          severity: '🚨 उच्च संक्रामक जोखिम',
+          state: 'बिहार',
+          district: 'सारण (सोनपुर), मुजफ्फरपुर, वैशाली, पटना',
+          tehsil: 'सोनपुर, हाजीपुर, महुआ',
+          villages: '26 पशुपालक गांव व मेला क्षेत्र',
+          acres: '180+ मवेशी प्रभावित',
+          radius: '50 किमी संचरण परिधि'
+        },
+        selfImplementation: [
+          'मुंह व खुरों की सफाई: लाल दवा (KMNO4) 1:1000 घोल या फिटकरी पानी से दिन में 2 बार घाव धोएं।',
+          'तुरंत टीकाकरण: स्वस्थ मवेशियों को FMD तेलिया वैक्सीन का टीका लगवाएं।',
+          'चारा-पानी अलग: संक्रमित पशु का चारा व पानी स्वस्थ पशुओं से पूरी तरह अलग रखें।',
+          'मुलायम आहार: दलिया, गुड़ व उबला चारा दें ताकि मुंह के छालों में दर्द न हो।'
+        ],
+        virology: {
+          family: 'Picornaviridae',
+          genus: 'Aphthovirus',
+          genome: 'Positive-sense single-stranded RNA (~8.2 kb)',
+          capsid: 'Non-enveloped icosahedral virion (25-30 nm)',
+          host: 'गाय, बैल, भैंस, भेड़, बकरी व सूअर'
+        },
+        vector: {
+          insect: 'वायु जनित एरोसोल, लार व सीधे संपर्क द्वारा',
+          mode: 'अत्यंत संक्रामक वायु संचरण (10-20 किमी तक हवा में)',
+          aap: 'संक्रमित मवेशी के संपर्क में आते ही संचरण',
+          weather: 'हवा व नमी में वायरस कई दिनों तक सक्रिय'
+        },
+        symptoms: [
+          'मुंह, मसूड़ों व जीभ पर दर्दनाक छाले (Vesicles)',
+          'मुंह से लगातार चिपचिपी लार गिरना',
+          'खुरों के बीच छाले व तेज दर्द से लंगड़ापन',
+          'दूध उत्पादन में अचानक भारी गिरावट'
+        ],
+        treatment: `<strong>1. घाव रोगाणुनाशी सफाई:</strong><br>
+• पोटाश (KMNO4) 1:1000 घोल अथवा बोरिक एसिड पाउडर ग्लिसरीन में मिलाकर मुंह के छालों पर लगाएं।<br><br>
+<strong>2. टीकाकरण:</strong><br>
+• नजदीकी पशु अस्पताल से FMD रक्षा-बायोवैक टीका लगवाएं।`,
+        speechAdvisory: 'पशुपालक भाइयों, खुरपका-मुंहपका रोग पशु मेलों में तेजी से फैल रहा है। संक्रमित पशु को मेले में न लाएं। खुरों को लाल दवा के पानी से धोएं और तुरंत एफएमडी वैक्सीन लगवाएं।'
+      },
+      {
+        id: 'market_up',
+        category: 'market',
+        isViral: false,
+        priority: 4,
+        title: '📊 दानापुर मंडी भाव में ₹120 की तेजी (Market Price Surge)',
+        subtitle: 'गेहूं व सरसों के थोक दामों में उछाल',
+        body: 'दानापुर एवं बिहटा मंडी में गेहूं का भाव ₹2,545/क्विंटल पहुंचा। सरसों का भाव ₹5,850/क्विंटल दर्ज। किसान भाई आज की तारीख में उपज बेचकर अधिक मुनाफा कमा सकते हैं।',
+        time: 'कल सुबह 10:15',
+        color: '#0284C7',
+        badge: '📈 बाजार भाव अपडेट',
+        crop: 'गेहूं व सरसों'
+      },
+      {
+        id: 'soil_moisture',
+        category: 'advisory',
+        isViral: false,
+        priority: 5,
+        title: '💧 मृदा नमी व उपग्रह सिंचाई परामर्श (Satellite Irrigation)',
+        subtitle: 'खेत 1 व 2 में मृदा नमी अनुकूल (34% VWC)',
+        body: 'सेंसर व सैटेलाइट डेटा के अनुसार आगामी 48 घंटों में सिंचाई की आवश्यकता नहीं है। इससे बिजली व डीजल की ₹450 प्रति एकड़ बचत होगी।',
+        time: '2 दिन पहले',
+        color: '#D97706',
+        badge: '🛰️ सैटेलाइट सलाह',
+        crop: 'सभी खेत'
+      }
+    ];
+
+    let activeFilter = 'all';
+    let currentSelectedAlert = null;
+
+    window.filterNotifications = function (category) {
+      activeFilter = category;
+      const chips = document.querySelectorAll('#notifFilterBar .notif-chip');
+      chips.forEach(c => {
+        c.classList.remove('active');
+        if (c.getAttribute('onclick')?.includes(`'${category}'`)) c.classList.add('active');
+      });
+      renderNotifications();
+      playChime('click');
+    };
+
+    function renderNotifications() {
+      const container = document.getElementById('notifList');
+      if (!container) return;
+
+      const filtered = NOTIFICATIONS_DATA.filter(item => {
+        if (activeFilter === 'all') return true;
+        if (activeFilter === 'virus') return item.isViral === true;
+        return item.category === activeFilter;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center; padding:40px 20px; color:#64748B;">
+            <div style="font-size:36px; margin-bottom:8px;">🔔</div>
+            <div style="font-size:14px; font-weight:800; color:#1E293B;">इस श्रेणी में कोई नई सूचना नहीं है</div>
+            <div style="font-size:11px; margin-top:4px;">सभी नवीनतम अपडेट्स के लिए 'सभी (All)' चुनें।</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const isViralUrgent = item.id === 'virus_tolcndv';
+        const isViralLivestock = item.id === 'virus_lsdv';
+        const cardClass = isViralUrgent ? 'notif-card viral-urgent' : (isViralLivestock ? 'notif-card viral-livestock' : 'notif-card');
+
+        return `
+          <div class="${cardClass}" onclick="openNotificationDetail('${item.id}')">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+              <span class="${isViralUrgent || isViralLivestock ? 'viral-urgent-badge' : 'meta-tag'}" style="${!isViralUrgent && !isViralLivestock ? `color:${item.color}; background:${item.color}15;` : ''}">
+                ${item.isViral ? '<span class="notif-unread-dot"></span>' : ''}
+                <span>${item.badge || item.category}</span>
+              </span>
+              <span style="font-size:10.5px; font-weight:700; color:#64748B; margin-left:auto;">${item.time}</span>
+            </div>
+
+            <h3 style="font-size:14.5px; font-weight:900; color:#0F172A; margin:0 0 4px; line-height:1.35;">
+              ${item.title}
+            </h3>
+
+            ${item.subtitle ? `<div style="font-size:11.5px; color:#64748B; font-weight:700; margin-bottom:6px;">${item.subtitle}</div>` : ''}
+
+            <p style="font-size:12px; color:#334155; margin:0 0 10px; line-height:1.45;">
+              ${item.body}
+            </p>
+
+            ${item.isViral ? `
+              <div style="background:#FFF1F2; border:1px solid #FECDD3; border-radius:10px; padding:7px 10px; margin-bottom:8px; display:flex; flex-direction:column; gap:3px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px;">
+                  <span style="font-weight:900; color:#BE123C; font-size:11.5px;">${item.severityLevel || '🚨 अति-गंभीर व खतरनाक (CRITICAL)'}</span>
+                  <span style="font-size:10px; font-weight:800; background:#FEE2E2; color:#DC2626; padding:1px 7px; border-radius:6px;">⚠️ ${item.threatPct || 'उच्च जोखिम'}</span>
+                </div>
+                <div style="font-size:11px; font-weight:700; color:#475569;">
+                  <span>🏷️ ${item.section || 'पादप विषाणु विज्ञान'}</span>
+                </div>
+                <div style="font-size:11px; font-weight:700; color:#0F172A;">
+                  <span>📍 राज्य: ${item.geo?.state || 'बिहार'} • ज़िला: ${item.geo?.district || 'पटना'}</span>
+                  <span style="color:#64748B;"> (${item.geo?.villages || '52 गांव'} • ${item.geo?.acres || '240+ एकड़'})</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                <span style="font-size:10px; font-weight:700; background:#F1F5F9; color:#0F172A; padding:2px 8px; border-radius:6px;">
+                  🌾 ${item.crop || 'फसल'}
+                </span>
+                <span style="font-size:10px; font-weight:700; background:#DCFCE7; color:#15803D; padding:2px 8px; border-radius:6px;">
+                  ⚡ तुरंत खुद लागू करने योग्य नुस्खा
+                </span>
+              </div>
+            ` : ''}
+
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #E2E8F0; padding-top:8px;">
+              <span style="font-size:11px; font-weight:800; color:${item.color || '#2563EB'};">
+                🔍 संपूर्ण विवरण व रोकथाम देखें ➔
+              </span>
+              <button type="button" class="btn-voice-listen" onclick="event.stopPropagation(); playNotificationAudio('${item.id}', this)" style="background:#F1F5F9; border:1px solid #CBD5E1; border-radius:20px; padding:3px 10px; font-size:11px; font-weight:800; color:#334155; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                <span>🔊</span> <span>आवाज़ में सुनें</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Modal Details Engine
+    window.openNotificationDetail = function (notifId) {
+      const alert = NOTIFICATIONS_DATA.find(n => n.id === notifId) || NOTIFICATIONS_DATA[0];
+      currentSelectedAlert = alert;
+
+      const modal = document.getElementById('notifDetailModal');
+      if (!modal) return;
+
+      // Populate Elements
+      document.getElementById('modalTitle').textContent = alert.title.replace(/🚨|🔴/g, '').trim();
+      document.getElementById('modalSub').textContent = alert.subtitle || alert.body;
+      document.getElementById('modalThreatPct').textContent = alert.threatPct || 'तत्काल कार्रवाई';
+      document.getElementById('modalUrgentWarning').innerHTML = alert.urgentWarning || alert.body;
+
+      // Category badge
+      const badgeEl = document.getElementById('modalCategoryBadge');
+      if (badgeEl) {
+        badgeEl.innerHTML = `<span class="notif-unread-dot"></span> <span>${alert.badge || 'आपातकालीन अलर्ट'}</span>`;
+      }
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || '--'; };
+
+      // Geographical Coverage Table
+      const geo = alert.geo || {};
+      setTxt('geoSeverity', geo.severity || alert.severityLevel || '🚨 अति-गंभीर व खतरनाक (CRITICAL / VERY HIGH)');
+      setTxt('geoState', geo.state || 'बिहार (उत्तर प्रदेश सीमावर्ती)');
+      setTxt('geoDistrict', geo.district || 'पटना (Patna), वैशाली, समस्तीपुर');
+      setTxt('geoTehsil', geo.tehsil || 'फुलवारी शरीफ, बिहटा, दानापुर, मनेर');
+      setTxt('geoVillages', geo.villages || '52 गांव');
+      setTxt('geoAcres', geo.acres || '240+ एकड़ क्षेत्र');
+      setTxt('geoRadius', geo.radius || '35 किमी संचरण दायरा');
+
+      // Virology Table
+      const v = alert.virology || {};
+      setTxt('vFam', v.family || 'Geminiviridae');
+      setTxt('vGen', v.genus || 'Begomovirus');
+      setTxt('vGenome', v.genome || 'Circular Single-Stranded DNA (ssDNA)');
+      setTxt('vCapsid', v.capsid || 'Geminate Capsid (22 × 38 nm)');
+      setTxt('vHost', v.host || alert.crop || 'टमाटर व सोलेनेसी फसलें');
+
+      // Vector Table
+      const vec = alert.vector || {};
+      setTxt('vecInsect', vec.insect || 'सफेद मक्खी (Bemisia tabaci)');
+      setTxt('vecMode', vec.mode || 'Persistent Circulative Non-Propagative');
+      setTxt('vecAap', vec.aap || '15-30 मिनट में रस चूसने पर अर्जन');
+      setTxt('vecWeather', vec.weather || 'तापमान >32°C व शुष्क मौसम');
+
+      // Symptoms List
+      const symList = document.getElementById('modalSymptomsList');
+      if (symList && alert.symptoms) {
+        symList.innerHTML = alert.symptoms.map(s => `<li>${s}</li>`).join('');
+      }
+
+      // Treatment Details
+      const trtEl = document.getElementById('modalTreatmentDetails');
+      if (trtEl && alert.treatment) {
+        trtEl.innerHTML = alert.treatment;
+      }
+
+      // Immediate Self-Implementation List
+      const selfList = document.getElementById('modalSelfImplList');
+      if (selfList && alert.selfImplementation && Array.isArray(alert.selfImplementation)) {
+        selfList.innerHTML = alert.selfImplementation.map((step, idx) => `
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" ${idx < 2 ? 'checked' : ''} style="accent-color:#16A34A; margin-top:2px;">
+            <span>${step}</span>
+          </label>
+        `).join('');
+      }
+
+      modal.classList.add('active');
+      playChime('click');
+    };
+
+    function resetVoiceButtons() {
+      document.querySelectorAll('.btn-voice-listen').forEach(b => {
+        b.innerHTML = '<span>🔊</span> <span>आवाज़ में सुनें</span>';
+        b.style.background = '#F1F5F9';
+        b.style.color = '#334155';
+        b.style.borderColor = '#CBD5E1';
+      });
+      const lbl = document.getElementById('lblSpeakModal');
+      if (lbl) lbl.textContent = '🔊 आवाज़ में सुनें (Voice Advisory)';
+    }
+
+    window.closeNotifModal = function (e) {
+      if (e && e.target && e.target !== e.currentTarget && e.currentTarget.id === 'notifDetailModal') return;
+      const modal = document.getElementById('notifDetailModal');
+      if (modal) modal.classList.remove('active');
+      stopSpeaking();
+      resetVoiceButtons();
+    };
+
+    // Voice advisory playback
+    window.playNotificationAudio = function (notifId, btn) {
+      const alert = NOTIFICATIONS_DATA.find(n => n.id === notifId) || NOTIFICATIONS_DATA[0];
+      const activePersona = getActivePersona();
+      const isMale = activePersona.gender === 'male';
+      const intro = isMale ? "राम राम किसान भाई! मैं दयाल जी बोल रहा हूँ। " : "नमस्ते किसान भाई! मैं शांति दीदी बोल रही हूँ। ";
+      const textToSpeak = intro + (alert.speechAdvisory || `${alert.title}। ${alert.body}`);
+
+      if (isSpeaking()) {
+        stopSpeaking();
+        resetVoiceButtons();
+        return;
+      }
+
+      resetVoiceButtons();
+      playChime('click');
+
+      if (btn) {
+        btn.innerHTML = '<span>⏹️</span> <span>रोकें (Stop)</span>';
+        btn.style.background = '#FEE2E2';
+        btn.style.color = '#DC2626';
+        btn.style.borderColor = '#FCA5A5';
+      }
+
+      speakNatural(textToSpeak, {
+        lang: 'hi-IN',
+        persona: activePersona.id,
+        gender: activePersona.gender,
+        onEnd: () => {
+          resetVoiceButtons();
+        }
+      });
+    };
+
+    // Audio button inside modal
+    document.getElementById('btnSpeakModalAlert')?.addEventListener('click', () => {
+      if (!currentSelectedAlert) return;
+      const lbl = document.getElementById('lblSpeakModal');
+      const activePersona = getActivePersona();
+      const isMale = activePersona.gender === 'male';
+
+      if (isSpeaking()) {
+        stopSpeaking();
+        resetVoiceButtons();
+        return;
+      }
+      resetVoiceButtons();
+      playChime('click');
+      if (lbl) lbl.textContent = '⏹️ बोलना बंद करें (Stop)';
+      const intro = isMale ? "राम राम किसान भाई! मैं दयाल जी बोल रहा हूँ। " : "नमस्ते किसान भाई! मैं शांति दीदी बोल रही हूँ। ";
+      const textToSpeak = intro + (currentSelectedAlert.speechAdvisory || `${currentSelectedAlert.title}। ${currentSelectedAlert.body}`);
+
+      speakNatural(textToSpeak, {
+        lang: 'hi-IN',
+        persona: activePersona.id,
+        gender: activePersona.gender,
+        onEnd: () => {
+          resetVoiceButtons();
+        }
+      });
+    });
+
+    function updateNotifAdvisorUI() {
+      const p = getActivePersona();
+      const lbl = document.getElementById('lblSpeakModal');
+      if (lbl && !isSpeaking()) {
+        lbl.textContent = `🔊 ${p.nameHindi} की आवाज़ में सुनें`;
+      }
+    }
+    updateNotifAdvisorUI();
+
+    window.addEventListener('agro:advisor-changed', updateNotifAdvisorUI);
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'agro_advisor_gender' || e.key === 'agro_advisor_persona') {
+        updateNotifAdvisorUI();
+      }
+    });
+
+    // Navigation and Action Handlers
+    window.goToScanCropFromModal = function () {
+      closeNotifModal();
+      window.location.href = 'scan-crop.html';
+    };
+
+    window.consultDoctorFromModal = function () {
+      const title = currentSelectedAlert?.title || 'वायरस अलर्ट';
+      try {
+        localStorage.setItem('agro_consult_context', JSON.stringify({
+          disease: title,
+          crop: currentSelectedAlert?.crop || 'फसल',
+          confidence: '95% (ICAR अलर्ट)',
+          message: `नमस्ते! मुझे सूचना मिली है: ${title}। कृपया इसके सफेद मक्खी नियंत्रण एवं एंटी-वायरल बचाव पर सलाह दें।`
+        }));
+      } catch {}
+      closeNotifModal();
+      window.location.href = 'chat.html?consult=1';
+    };
+
+    window.shareAlertWhatsAppFromModal = function () {
+      const alert = currentSelectedAlert || NOTIFICATIONS_DATA[0];
+      const msg = `*🚨 AgroSense AI — आपातकालीन वायरस अलर्ट*\n` +
+        `━━━━━━━━━━━━━━━━━━━━━━\n` +
+        `🔬 *विषाणु:* ${alert.title.replace(/🚨|🔴/g, '').trim()}\n` +
+        `🌾 *प्रभावित फसल:* ${alert.crop || 'फसल'}\n` +
+        `🪰 *वाहक कीट:* ${alert.vector?.insect || 'सफेद मक्खी (Whitefly)'}\n` +
+        `⚠️ *जोखिम:* ${alert.threatPct || '94% अति-संक्रामक'}\n\n` +
+        `🧪 *CIBRC प्रमाणित रोकथाम दवा:*\n` +
+        `• Diafenthiuron 50% WP @ 1g/L पानी (या)\n` +
+        `• Acetamiprid 20% SP @ 0.5g/L पानी\n` +
+        `• नीम तेल (10,000 ppm) @ 3ml/L\n` +
+        `• पीले चिपचिपे कार्ड (15-20 प्रति एकड़) लगाएं\n\n` +
+        `📢 *पड़ोसी किसान भाइयों को तुरंत सूचित करें!*\n` +
+        `AgroSense AI पर लाइव रिपोर्ट देखें।`;
+
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+    };
+
+    window.openFullScreenAlertPage = function () {
+      const id = currentSelectedAlert?.id || 'virus_tolcndv';
+      window.location.href = `alert-detail.html?id=${id}`;
+    };
+
+    // Render immediately so content is visible with 0ms delay
+    renderNotifications();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const autoOpen = urlParams.get('open') || urlParams.get('id');
+    if (autoOpen) {
+      setTimeout(() => openNotificationDetail(autoOpen), 150);
+    }
+
+    async function initPage() {
+      try {
+        await boot({ titleKey: 'notif.title', requireAuth: false, nav: true });
+      } catch (err) {
+        console.warn('Boot fallback:', err);
+      }
+
+      renderNotifications();
+      if (autoOpen) openNotificationDetail(autoOpen);
+
+      document.getElementById('btnBack')?.addEventListener('click', () => {
+        window.location.href = 'dashboard.html';
+      });
+
+      document.getElementById('btnMarkRead')?.addEventListener('click', async () => {
+        if (typeof markAllRead === 'function') await markAllRead().catch(() => {});
+        toast('सभी सूचनाएं पढ़ी गईं चिन्हित की गईं ✓', 'success');
+        playChime('success');
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initPage);
+    } else {
+      initPage();
+    }
+  </script>
+</body>
+
+</html>

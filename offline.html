@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ऑफ़लाइन — AgroSense AI</title>
+  <meta name="theme-color" content="#2D5016">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32">
+  <!--
+  Service-worker fallback. Styles are inlined on purpose: this page has to render
+  even if styles.css itself could not be fetched, which is the exact situation it
+  exists for.
+-->
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #FAF7F0;
+      color: #1A1A0F;
+      font-family: 'Noto Sans', 'Segoe UI', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+
+    .mark {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 24px;
+      font-size: 40px;
+      background: linear-gradient(135deg, #3D6B1E, #1F3810);
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 8px;
+      color: #2D5016;
+    }
+
+    .sub {
+      font-size: 15px;
+      line-height: 1.65;
+      color: rgba(26, 26, 15, 0.62);
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(45, 80, 22, 0.08);
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(26, 26, 15, 0.5);
+      margin-bottom: 12px;
+    }
+
+    .link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(45, 80, 22, 0.07);
+      color: #1A1A0F;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .link:last-child {
+      border-bottom: none;
+    }
+
+    .link span:first-child {
+      font-size: 20px;
+      width: 28px;
+      text-align: center;
+    }
+
+    .link small {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: rgba(26, 26, 15, 0.55);
+    }
+
+    button {
+      width: 100%;
+      min-height: 52px;
+      border: none;
+      border-radius: 14px;
+      background: #2D5016;
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 18px;
+      font-size: 13px;
+      color: rgba(26, 26, 15, 0.55);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #C0392B;
+    }
+
+    .dot.online {
+      background: #2D8B46;
+    }
+
+    .note {
+      margin-top: 20px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: rgba(26, 26, 15, 0.5);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <img src="assets/logo-emblem.png" alt="AgroSense AI Logo" style="width: 84px; height: 84px; margin: 0 auto 20px; display: block; border-radius: 24px; box-shadow: 0 4px 16px rgba(45,80,22,0.15);">
+
+    <h1>आप ऑफ़लाइन हैं<br><span style="font-size:17px;font-weight:600;color:rgba(26,26,15,0.6)">You are offline</span>
+    </h1>
+    <p class="sub">
+      यह पन्ना अभी सेव नहीं है। आपका सारा खेत-रिकॉर्ड फ़ोन में सुरक्षित है — नीचे के पन्ने बिना इंटरनेट भी चलेंगे।<br>
+      <span style="opacity:0.75">This page was not saved yet. All your farm records are safe on this phone, and the
+        pages below work without a network.</span>
+    </p>
+
+    <div class="card">
+      <h2>ऑफ़लाइन उपलब्ध / Available offline</h2>
+      <a class="link" id="linkDashboard" href="pages/dashboard.html">
+        <span aria-hidden="true">🏠</span>
+        <span>होम<small>Dashboard — last saved weather &amp; tasks</small></span>
+      </a>
+      <a class="link" id="linkDisease" href="pages/disease-db.html">
+        <span aria-hidden="true">📖</span>
+        <span>रोग जानकारी<small>Disease guide — fully offline</small></span>
+      </a>
+      <a class="link" id="linkScan" href="pages/scan-crop.html">
+        <span aria-hidden="true">📷</span>
+        <span>फ़सल स्कैन<small>Crop scan — runs on your phone</small></span>
+      </a>
+      <a class="link" id="linkFarm" href="pages/farm.html">
+        <span aria-hidden="true">📒</span>
+        <span>खेत का हिसाब<small>Farm records &amp; ledger</small></span>
+      </a>
+    </div>
+
+    <button type="button" id="retry">फिर कोशिश करें / Try again</button>
+
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">इंटरनेट नहीं है / No connection</span>
+    </div>
+
+    <p class="note">
+      किसान कॉल सेंटर / Kisan Call Centre —
+      <a href="tel:18001801551" style="color:#2D5016;font-weight:600">1800-180-1551</a>
+      (टोल फ़्री, फ़ोन कॉल के लिए इंटरनेट ज़रूरी नहीं)
+    </p>
+  </div>
+
+  <script>
+    var dot = document.getElementById('dot');
+    var text = document.getElementById('statusText');
+
+    // Fix relative links if offline.html was rendered for a URL under /pages/
+    var isSubFolder = window.location.pathname.includes('/pages/');
+    if (isSubFolder) {
+      document.getElementById('linkDashboard').href = 'dashboard.html';
+      document.getElementById('linkDisease').href = 'disease-db.html';
+      document.getElementById('linkScan').href = 'scan-crop.html';
+      document.getElementById('linkFarm').href = 'farm.html';
+    }
+
+    function getHomeUrl() {
+      return isSubFolder ? 'dashboard.html' : 'pages/dashboard.html';
+    }
+
+    function sync() {
+      var online = navigator.onLine;
+      dot.className = 'dot' + (online ? ' online' : '');
+      text.textContent = online
+        ? 'इंटरनेट आ गया / Back online'
+        : 'इंटरनेट नहीं है / No connection';
+    }
+
+    window.addEventListener('online', function () {
+      sync();
+      setTimeout(function () { location.replace(getHomeUrl()); }, 500);
+    });
+    window.addEventListener('offline', sync);
+    sync();
+
+    document.getElementById('retry').addEventListener('click', function () {
+      if (navigator.onLine) {
+        location.replace(getHomeUrl());
+      } else {
+        window.location.reload();
+      }
+    });
+  </script>
+</body>
+
+</html>

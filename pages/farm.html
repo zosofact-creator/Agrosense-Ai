@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AgroSense AI — Farm Management</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <style>
+    .field-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      padding: var(--space-4);
+      margin-bottom: var(--space-3);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+  </style>
+</head>
+
+<body class="bg-surface">
+  <div id="app">
+    <div class="farmer-app">
+      <header class="app-header">
+        <button id="btnBack" class="icon-btn" aria-label="Back" title="पीछे जाएं / Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 id="pageTitle" class="header-title">Mera Khet / मेरा खेत</h1>
+        <button id="btnNotifications" class="icon-btn" aria-label="Notifications">🔔</button>
+      </header>
+
+      <main class="farmer-content animate-slide-up" style="padding: var(--space-4); padding-bottom: 90px;">
+        <!-- Summary Banner -->
+        <div class="card"
+          style="background: linear-gradient(135deg, var(--earth-green-dark), var(--earth-green)); color: white; margin-bottom: var(--space-4);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:var(--text-xs); opacity:0.9;">कुल पंजीकृत रकबा (Total Land)</div>
+              <div style="font-size:var(--text-2xl); font-weight:700; font-family:var(--font-display);">2.5 Acres (4.0 Bigha)</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:var(--text-xs); opacity:0.9;">सक्रिय फसलें (Active Crops)</div>
+              <div style="font-size:var(--text-xl); font-weight:700;">धान व गेहूं (Paddy & Wheat)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advanced AgTech Quick Navigation Cards -->
+        <div class="grid-2 gap-3" style="margin-bottom: var(--space-4);">
+          <a href="field.html" class="card" style="text-decoration:none; color:inherit; background:#f0fdf4; border:1px solid #bbf7d0; display:flex; flex-direction:column; justify-content:space-between; padding:12px;">
+            <div>
+              <div style="font-size:24px; margin-bottom:4px;">🛰️</div>
+              <strong style="font-size:13px; color:#15803d; display:block;">खेत उपग्रह रडार (GIS Radar)</strong>
+              <div style="font-size:10px; color:#64748b; margin-top:2px;">NDVI, NDRE, NDWI व ज़ोनल खाद सलाह</div>
+            </div>
+            <span style="font-size:11px; font-weight:700; color:#15803d; margin-top:8px;">रडार खोलें →</span>
+          </a>
+
+          <a href="insurance-claim.html" class="card" style="text-decoration:none; color:inherit; background:#eff6ff; border:1px solid #bfdbfe; display:flex; flex-direction:column; justify-content:space-between; padding:12px;">
+            <div>
+              <div style="font-size:24px; margin-bottom:4px;">🏛️</div>
+              <strong style="font-size:13px; color:#1e40af; display:block;">फसल बीमा दावा (PMFBY)</strong>
+              <div style="font-size:10px; color:#64748b; margin-top:2px;">72-घंटे में उपग्रह प्रमाणित क्षति पत्रक</div>
+            </div>
+            <span style="font-size:11px; font-weight:700; color:#1e40af; margin-top:8px;">दावा दर्ज करें →</span>
+          </a>
+        </div>
+
+        <!-- Add Field Form -->
+        <div class="card" style="margin-bottom: var(--space-4);">
+          <h3 style="margin-bottom:var(--space-2); font-size:var(--text-base);">Add New Field / नया खेत जोड़ें</h3>
+          <form id="addFieldForm">
+            <div class="grid-2 gap-2" style="margin-bottom:var(--space-2);">
+              <input type="text" id="fieldName" class="form-input" placeholder="Field Name (e.g. Field 1)" required>
+              <input type="number" step="0.1" id="fieldArea" class="form-input" placeholder="Area (Acres)" required>
+            </div>
+            <div class="grid-2 gap-2" style="margin-bottom:var(--space-3);">
+              <input type="text" id="fieldCrop" class="form-input" placeholder="Crop (e.g. Rice / धान)" required>
+              <select id="fieldSoil" class="form-input form-select">
+                <option>Alluvial / जलोढ़</option>
+                <option>Clay / चिकनी</option>
+                <option>Sandy / बलुई</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full btn-sm">Save Field / खेत सहेजें</button>
+          </form>
+        </div>
+
+        <h3 class="section-title">Your Registered Fields</h3>
+        <div id="fieldList"></div>
+      </main>
+
+      <div id="bottomNav"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { boot, toast } from '../js/ui/shell.js';
+    import { all, add } from '../js/core/store.js';
+
+    const defaultFields = [
+      { id: '1', name: 'Uttar Tola Field', area: 1.5, crop: 'Rice (धान - Sonam)', soil: 'Alluvial', moisture: '68% (Optimal)', status: 'Healthy', ndvi: '0.78' },
+      { id: '2', name: 'Dakshin Tola Field', area: 1.0, crop: 'Wheat (गेहूं - PBW 343)', soil: 'Clay Loam', moisture: '45% (Needs Water)', status: 'Irrigation Required', ndvi: '0.54' },
+    ];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await boot({ titleKey: 'farm.title', requireAuth: false, nav: true });
+
+      let fields = await all('fields');
+      if (!fields || fields.length === 0) fields = defaultFields;
+
+      function renderFields() {
+        const container = document.getElementById('fieldList');
+        container.innerHTML = fields.map(f => `
+          <div class="field-card">
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+              <strong style="font-size:var(--text-base); color:var(--deep-charcoal);">${f.name}</strong>
+              <span class="badge ${f.status.includes('Needs') || f.status.includes('Required') ? 'badge-amber' : 'badge-green'}">${f.status || 'Active'}</span>
+            </div>
+            <div style="font-size:var(--text-xs); color:var(--deep-charcoal-muted); margin-bottom:var(--space-2);">
+              📐 Area: ${f.area} Acres (${(f.area * 1.61).toFixed(1)} Bigha) • 🌾 Crop: ${f.crop}
+            </div>
+            <div style="font-size:var(--text-xs); background:var(--cream-white); padding:8px; border-radius:var(--radius-md); display:flex; justify-content:space-between; margin-bottom:8px;">
+              <span>💧 Soil Moisture: <strong>${f.moisture || '55%'}</strong></span>
+              <span>🛰️ NDVI Health: <strong>${f.ndvi || '0.74'}</strong></span>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <a href="field.html" class="btn btn-outline btn-sm" style="flex:1; text-decoration:none; text-align:center; padding:5px 8px; font-size:11px;">
+                🛰️ उपग्रह रडार
+              </a>
+              <a href="insurance-claim.html" class="btn btn-secondary btn-sm" style="flex:1; text-decoration:none; text-align:center; padding:5px 8px; font-size:11px;">
+                📄 बीमा दावा (PMFBY)
+              </a>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      renderFields();
+
+      document.getElementById('addFieldForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('fieldName').value;
+        const area = parseFloat(document.getElementById('fieldArea').value);
+        const crop = document.getElementById('fieldCrop').value;
+        const soil = document.getElementById('fieldSoil').value;
+
+        const newField = { id: Date.now().toString(), name, area, crop, soil, moisture: '60% (Optimal)', status: 'Healthy' };
+        await add('fields', newField);
+        fields.push(newField);
+        renderFields();
+        e.target.reset();
+        toast(`Field "${name}" registered successfully! 🎉`);
+      });
+
+
+    });
+  </script>
+</body>
+
+</html>

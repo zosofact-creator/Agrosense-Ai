@@ -1,0 +1,83 @@
+{
+  "id": "/?source=pwa",
+  "name": "AgroSense AI — किसान सहायक (Doctor & Farm Advisory)",
+  "short_name": "AgroSense",
+  "description": "Doorstep agricultural & veterinary doctor booking with live GPS tracking, AI crop disease triage, live weather, direct mandi MSP rates, and voice guidance for Indian farmers.",
+  "lang": "hi-IN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "window-controls-overlay", "minimal-ui", "browser"],
+  "orientation": "portrait-primary",
+  "background_color": "#FAF7F0",
+  "theme_color": "#15803D",
+  "categories": ["agriculture", "productivity", "utilities", "business"],
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "play",
+      "id": "com.agrosense.farmer",
+      "url": "https://play.google.com/store/apps/details?id=com.agrosense.farmer"
+    }
+  ],
+  "icons": [
+    { "src": "assets/icons/icon-72.png", "sizes": "72x72", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-128.png", "sizes": "128x128", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-144.png", "sizes": "144x144", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-152.png", "sizes": "152x152", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-384.png", "sizes": "384x384", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    {
+      "src": "dashboard_preview.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "AgroSense AI Home Dashboard & Weather"
+    },
+    {
+      "src": "market_preview.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Direct Mandi & MSP Reference Rates"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "खेत पर डॉक्टर / Doorstep Doctor",
+      "short_name": "Doctor SOS",
+      "description": "Book verified agricultural & veterinary doctor to your farm with live GPS tracking",
+      "url": "./pages/expert.html?mode=doorstep",
+      "icons": [{ "src": "assets/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "फ़सल स्कैन करें / Scan crop",
+      "short_name": "Scan",
+      "description": "Photograph a leaf or livestock and run on-device disease triage",
+      "url": "./pages/scan-crop.html",
+      "icons": [{ "src": "assets/icons/shortcut-scan.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "मंडी भाव / Market prices",
+      "short_name": "Market",
+      "description": "MSP reference rates and direct farmer-to-buyer trade log",
+      "url": "./pages/market.html",
+      "icons": [{ "src": "assets/icons/shortcut-market.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "कृषि सहायक / Farm assistant",
+      "short_name": "AgroBot",
+      "description": "Ask agricultural questions offline in your local language",
+      "url": "./pages/chat.html",
+      "icons": [{ "src": "assets/icons/shortcut-chat.png", "sizes": "96x96", "type": "image/png" }]
+    }
+  ]
+}

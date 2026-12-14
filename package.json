@@ -1,0 +1,32 @@
+{
+  "name": "agrosense-ai",
+  "version": "2.4.0",
+  "description": "AgroSense AI — Production Indian Agricultural & Veterinary Healthcare SuperApp",
+  "private": true,
+  "scripts": {
+    "start": "python server.py",
+    "cap:init": "npx cap init \"AgroSense AI\" com.agrosense.farmer --web-dir .",
+    "cap:add:android": "npx cap add android",
+    "cap:add:ios": "npx cap add ios",
+    "cap:sync": "npx cap sync",
+    "cap:open:android": "npx cap open android",
+    "cap:open:ios": "npx cap open ios",
+    "build:android": "npx cap sync android && cd android && ./gradlew assembleRelease",
+    "build:bundle": "npx cap sync android && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/camera": "^6.0.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/geolocation": "^6.0.1",
+    "@capacitor/haptics": "^6.0.1",
+    "@capacitor/ios": "^6.1.2",
+    "@capacitor/keyboard": "^6.0.2",
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.1"
+  },
+  "author": "AgroSense AI Team",
+  "license": "UNLICENSED"
+}
