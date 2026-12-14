@@ -406,6 +406,10 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
         headers_str = b"".join(getattr(self, '_headers_buffer', []))
         if b"Access-Control-Allow-Origin" not in headers_str:
             self.send_header('Access-Control-Allow-Origin', '*')
+        path_only = self.path.split('?')[0].lower()
+        if path_only in ('', '/', '/sw.js') or path_only.endswith(('.html', '.js', '.css')):
+            if b"Cache-Control" not in headers_str:
+                self.send_header('Cache-Control', 'no-cache, must-revalidate')
         super().end_headers()
 
     def do_OPTIONS(self):

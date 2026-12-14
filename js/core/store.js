@@ -33,6 +33,8 @@ export const STORES = Object.keys(SCHEMA);
 const MIRROR_KEY = 'agro_profile_mirror';
 /** Legacy key that the original prototype pages read directly. Kept in sync. */
 const LEGACY_NAME_KEY = 'agro_user_name';
+const AUTH_VERSION_KEY = 'agro_auth_version';
+const CURRENT_AUTH_VERSION = 'v2_fresh_login';
 
 let dbPromise = null;
 
@@ -196,27 +198,44 @@ export const DEFAULT_FARMER_PROFILE = {
  * { id:'me', name, phone, lang, state, district, lat, lon, crops[], livestock[],
  *   areaUnit, pinHash, pinSalt, createdAt, updatedAt, accessibility:{largeText,highContrast} }
  */
+function isLegacyUnverifiedSeed(profile) {
+  if (!profile || !profile.name) return true;
+  try {
+    if (localStorage.getItem(AUTH_VERSION_KEY) !== CURRENT_AUTH_VERSION) return true;
+  } catch { /* ignore */ }
+  return profile.name === 'रमेश कुमार' && String(profile.phone || '') === '9876543210' && !profile.phoneVerified;
+}
+
 export async function getProfile() {
+  try {
+    if (localStorage.getItem(AUTH_VERSION_KEY) !== CURRENT_AUTH_VERSION) {
+      await wipeAll().catch(() => {});
+      return null;
+    }
+  } catch { /* ignore */ }
   const stored = await get('profile', 'me');
-  if (stored && stored.name) {
+  if (stored && stored.name && !isLegacyUnverifiedSeed(stored)) {
     writeMirror(stored);
     return stored;
   }
   const mirror = readMirror();
-  if (mirror && mirror.name) return mirror;
+  if (mirror && mirror.name && !isLegacyUnverifiedSeed(mirror)) return mirror;
   return null;
 }
 
 /** Synchronous best-effort read for the splash screen route guard. */
 export function readMirror() {
   try {
+    if (localStorage.getItem(AUTH_VERSION_KEY) !== CURRENT_AUTH_VERSION) {
+      return null;
+    }
     const raw = localStorage.getItem(MIRROR_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.name) return parsed;
+      if (parsed && parsed.name && !isLegacyUnverifiedSeed(parsed)) return parsed;
     }
     const legacyName = localStorage.getItem(LEGACY_NAME_KEY);
-    if (legacyName && legacyName.trim()) {
+    if (legacyName && legacyName.trim() && legacyName.trim() !== 'रमेश कुमार') {
       return {
         id: 'me',
         name: legacyName.trim(),
@@ -237,8 +256,11 @@ export function readMirror() {
 }
 
 export async function saveProfile(patch) {
-  const current = (await getProfile()) || (await get('profile', 'me')) || { id: 'me', createdAt: Date.now() };
+  const current = (await getProfile()) || { id: 'me', createdAt: Date.now() };
   const next = { ...current, ...patch, id: 'me', updatedAt: Date.now() };
+  if (next.name) {
+    try { localStorage.setItem(AUTH_VERSION_KEY, CURRENT_AUTH_VERSION); } catch { /* ignore */ }
+  }
   writeMirror(next);
   try {
     await put('profile', next);
@@ -339,6 +361,7 @@ export async function wipeAll() {
       'agro_auth_token',
       'agro_lang',
       'agro_session_until',
+      AUTH_VERSION_KEY,
     ];
     keysToClear.forEach((k) => localStorage.removeItem(k));
     sessionStorage.removeItem('agro_session_until');

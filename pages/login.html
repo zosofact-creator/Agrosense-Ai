@@ -517,30 +517,30 @@
         <div class="field-grid-2">
           <div>
             <div class="input-label" style="font-size:12px; margin-bottom:5px;">
-              <span>📍</span> <span>ज़िला / गाँव (District)</span>
+              <span>📍</span> <span>ज़िला / गाँव (District) *</span>
             </div>
-            <input type="text" id="inputDistrict" class="field-input" placeholder="जैसे: इंदौर / नासिक" value="">
+            <input type="text" id="inputDistrict" class="field-input" placeholder="जैसे: इंदौर / नासिक" autocomplete="off" value="">
           </div>
           <div>
             <div class="input-label" style="font-size:12px; margin-bottom:5px;">
-              <span>🗺️</span> <span>राज्य (State)</span>
+              <span>🗺️</span> <span>राज्य (State) *</span>
             </div>
-            <input type="text" id="inputState" class="field-input" placeholder="जैसे: मध्य प्रदेश" value="">
+            <input type="text" id="inputState" class="field-input" placeholder="जैसे: मध्य प्रदेश" autocomplete="off" value="">
           </div>
         </div>
 
         <div class="field-grid-2">
           <div>
             <div class="input-label" style="font-size:12px; margin-bottom:5px;">
-              <span>🌾</span> <span>मुख्य फसल (Crop)</span>
+              <span>🌾</span> <span>मुख्य फसल (Crop) *</span>
             </div>
-            <input type="text" id="inputCrop" class="field-input" placeholder="जैसे: गेहूं, सोयाबीन" value="">
+            <input type="text" id="inputCrop" class="field-input" placeholder="जैसे: गेहूं, सोयाबीन" autocomplete="off" value="">
           </div>
           <div>
             <div class="input-label" style="font-size:12px; margin-bottom:5px;">
-              <span>📐</span> <span>ज़मीन (Acres)</span>
+              <span>📐</span> <span>ज़मीन (Acres) *</span>
             </div>
-            <input type="number" step="0.1" id="inputLand" class="field-input" placeholder="जैसे: 2.5" value="">
+            <input type="number" step="0.1" id="inputLand" class="field-input" placeholder="जैसे: 2.5" autocomplete="off" value="">
           </div>
         </div>
 
@@ -713,6 +713,32 @@
       if (phone.length !== 10 || !['6', '7', '8', '9'].includes(phone[0])) {
         errEl.textContent = 'कृपया एक वैध 10-अंकों का भारतीय मोबाइल नंबर दर्ज करें (6, 7, 8, या 9 से शुरू)';
         input.focus();
+        return;
+      }
+
+      const districtEl = document.getElementById('inputDistrict');
+      const stateEl = document.getElementById('inputState');
+      const cropEl = document.getElementById('inputCrop');
+      const landEl = document.getElementById('inputLand');
+
+      if (!(districtEl?.value || '').trim()) {
+        errEl.textContent = 'कृपया अपना ज़िला / गाँव लिखें (Please enter your District/Village)';
+        districtEl?.focus();
+        return;
+      }
+      if (!(stateEl?.value || '').trim()) {
+        errEl.textContent = 'कृपया अपना राज्य लिखें (Please enter your State)';
+        stateEl?.focus();
+        return;
+      }
+      if (!(cropEl?.value || '').trim()) {
+        errEl.textContent = 'कृपया अपनी मुख्य फसल लिखें (Please enter your primary crop)';
+        cropEl?.focus();
+        return;
+      }
+      if (!(landEl?.value || '').trim() || Number(landEl.value) <= 0) {
+        errEl.textContent = 'कृपया अपनी ज़मीन का रकबा (एकड़ में) लिखें (Please enter land area in acres)';
+        landEl?.focus();
         return;
       }
 

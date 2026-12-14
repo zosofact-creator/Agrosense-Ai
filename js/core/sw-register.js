@@ -15,7 +15,20 @@ export function registerServiceWorker() {
     const swUrl = inPages ? '../sw.js' : './sw.js';
     const scope = inPages ? '../' : './';
 
-    navigator.serviceWorker.register(swUrl, { scope }).catch((err) => {
+    let reloadingForUpdate = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloadingForUpdate) return;
+      reloadingForUpdate = true;
+      // Reload once if an older service worker just got replaced so fresh HTML/JS takes effect immediately
+      if (sessionStorage.getItem('agro_sw_updated_once') !== '1') {
+        sessionStorage.setItem('agro_sw_updated_once', '1');
+        window.location.reload();
+      }
+    });
+
+    navigator.serviceWorker.register(swUrl, { scope, updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
+    }).catch((err) => {
       console.warn('[sw] registration failed:', err.message);
     });
   };

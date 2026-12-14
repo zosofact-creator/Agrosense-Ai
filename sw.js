@@ -13,7 +13,7 @@
  *   - falls back to offline.html for any navigation it cannot satisfy
  */
 
-const VERSION = 'v3.9.11';
+const VERSION = 'v3.9.12';
 const SHELL_CACHE = `agrosense-shell-${VERSION}`;
 const ASSET_CACHE = `agrosense-assets-${VERSION}`;
 const FONT_CACHE = 'agrosense-fonts-v1';   // fonts are immutable; keep across versions
@@ -39,6 +39,7 @@ const CRITICAL = [
 /** Everything else: precached best-effort so the first offline load still works. */
 const PRECACHE = [
   // pages
+  './pages/login.html',
   './pages/onboarding.html',
   './pages/dashboard.html',
   './pages/scan-crop.html',
@@ -206,6 +207,11 @@ self.addEventListener('fetch', (event) => {
       event.respondWith(handleRangeRequest(request, ASSET_CACHE));
       return;
     }
+    // Always try network first for app code/styles/manifests so updates apply on first open
+    if (/\.(js|css|json|html)$/i.test(url.pathname)) {
+      event.respondWith(networkFirstAsset(request, ASSET_CACHE));
+      return;
+    }
     event.respondWith(staleWhileRevalidate(request, ASSET_CACHE));
   }
   // Anything else (e.g. wa.me) goes straight to the network.
@@ -295,6 +301,22 @@ async function cacheFirst(request, cacheName) {
   } catch {
     return cached || Response.error();
   }
+}
+
+async function networkFirstAsset(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const shell = await caches.open(SHELL_CACHE);
+  try {
+    const response = await fetch(request, { cache: 'no-cache' });
+    if (response && response.ok) {
+      cache.put(request, response.clone());
+      return response;
+    }
+  } catch {
+    // Offline fallback below
+  }
+  const cached = (await cache.match(request)) || (await shell.match(request));
+  return cached || new Response('', { status: 504, statusText: 'Offline' });
 }
 
 async function staleWhileRevalidate(request, cacheName) {

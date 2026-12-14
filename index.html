@@ -97,7 +97,8 @@
     // Safe Service Worker Registration
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { scope: './' })
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+          .then((reg) => reg.update().catch(() => {}))
           .catch((err) => console.warn('[sw] splash reg bypass:', err.message));
       });
     }
