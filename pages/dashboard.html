@@ -632,6 +632,12 @@
       overflow: hidden;
     }
 
+    @media (max-width: 480px) {
+      #liveDiseaseMap.leaflet-container {
+        touch-action: pan-y !important;
+      }
+    }
+
     .leaflet-container {
       font-family: inherit;
     }
@@ -3546,6 +3552,8 @@
               zoom: 10,
               minZoom: 8,
               maxZoom: 15,
+              dragging: !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches),
+              scrollWheelZoom: false,
               zoomControl: true,
               attributionControl: false
             });
