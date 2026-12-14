@@ -609,7 +609,7 @@
   </div>
 
   <script type="module">
-    import { boot, toast, speakNatural, playChime, setLanguage } from '../js/ui/shell.js';
+    import { boot, toast, speakNatural, playChime } from '../js/ui/shell.js';
     import { saveProfile, getProfile, wipeAll } from '../js/core/store.js';
     import { startSession } from '../js/core/auth.js';
 
@@ -619,6 +619,7 @@
     let secondsLeft = 30;
     let selectedLoginLang = 'hi';
     let isVerifyingOtp = false;
+    let pendingUserDetails = null;
 
     function getSafeNextPage() {
       const next = new URLSearchParams(window.location.search).get('next') || 'dashboard.html';
@@ -626,24 +627,8 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
-      await boot({ requireAuth: false, nav: false });
-
-      // Ensure fresh blank inputs on first load or explicit account switch
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('switch') === '1') {
-        await wipeAll().catch(() => {});
-      }
-
       const nameInput = document.getElementById('inputFullName');
       const phoneInput = document.getElementById('inputPhone');
-      const districtInput = document.getElementById('inputDistrict');
-      const stateInput = document.getElementById('inputState');
-      const cropInput = document.getElementById('inputCrop');
-      const landInput = document.getElementById('inputLand');
-
-      [nameInput, phoneInput, districtInput, stateInput, cropInput, landInput].forEach((el) => {
-        if (el) el.value = '';
-      });
 
       document.querySelectorAll('#loginLangStrip .login-lang-pill').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -667,6 +652,12 @@
       phoneInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') requestOtp();
       });
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('switch') === '1') {
+        await wipeAll().catch(() => {});
+      }
+      await boot({ requireAuth: false, nav: false });
 
       // OTP Input boxes navigation
       const boxes = document.querySelectorAll('.otp-digit-box');
@@ -749,6 +740,15 @@
       if (!otpToUse) otpToUse = '123456';
 
       currentPhone = phone;
+      pendingUserDetails = {
+        name: fullName,
+        phone: phone,
+        district: (document.getElementById('inputDistrict')?.value || '').trim(),
+        state: (document.getElementById('inputState')?.value || '').trim(),
+        crops: (document.getElementById('inputCrop')?.value || '').trim(),
+        land: (document.getElementById('inputLand')?.value || '').trim(),
+        lang: selectedLoginLang
+      };
       currentOtpReceived = otpToUse;
 
       playChime('chime');
@@ -853,11 +853,12 @@
       }
 
       // Save strictly the newly entered user's own details (wipe prior user if switched)
-      const fullName = (document.getElementById('inputFullName')?.value || '').trim();
-      const districtVal = (document.getElementById('inputDistrict')?.value || '').trim();
-      const stateVal = (document.getElementById('inputState')?.value || '').trim();
-      const cropVal = (document.getElementById('inputCrop')?.value || '').trim();
-      const landVal = (document.getElementById('inputLand')?.value || '').trim();
+      const fullName = (pendingUserDetails?.name || document.getElementById('inputFullName')?.value || '').trim();
+      const districtVal = (pendingUserDetails?.district || document.getElementById('inputDistrict')?.value || '').trim();
+      const stateVal = (pendingUserDetails?.state || document.getElementById('inputState')?.value || '').trim();
+      const cropVal = (pendingUserDetails?.crops || document.getElementById('inputCrop')?.value || '').trim();
+      const landVal = (pendingUserDetails?.land || document.getElementById('inputLand')?.value || '').trim();
+      const langVal = pendingUserDetails?.lang || selectedLoginLang;
 
       try {
         const existing = await getProfile();
@@ -875,7 +876,7 @@
           state: stateVal,
           crops: cropVal,
           land: landVal,
-          lang: selectedLoginLang,
+          lang: langVal,
           phoneVerified: true
         });
       } catch (e) {
