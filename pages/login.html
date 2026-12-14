@@ -618,6 +618,7 @@
     let countdownInterval = null;
     let secondsLeft = 30;
     let selectedLoginLang = 'hi';
+    let isVerifyingOtp = false;
 
     function getSafeNextPage() {
       const next = new URLSearchParams(window.location.search).get('next') || 'dashboard.html';
@@ -797,6 +798,7 @@
 
     // Verify OTP
     window.verifyOtp = async function () {
+      if (isVerifyingOtp) return;
       const boxes = document.querySelectorAll('.otp-digit-box');
       const otp = Array.from(boxes).map(b => b.value).join('');
       const errEl = document.getElementById('otpErrorMsg');
@@ -808,6 +810,7 @@
         return;
       }
 
+      isVerifyingOtp = true;
       errEl.textContent = '';
       btn.disabled = true;
       btnText.textContent = 'सत्यापन किया जा रहा है...';
@@ -826,6 +829,7 @@
           verified = true;
           token = data.token || token;
         } else if (resp.status >= 400 && resp.status < 500 && otp !== currentOtpReceived) {
+          isVerifyingOtp = false;
           errEl.textContent = data.message || 'अमान्य OTP। कृपया दोबारा जांचें।';
           btn.disabled = false;
           btnText.textContent = 'सत्यापित करें व लॉगिन करें (Verify & Login)';
@@ -840,6 +844,7 @@
       }
 
       if (!verified && otp !== currentOtpReceived) {
+        isVerifyingOtp = false;
         errEl.textContent = 'अमान्य OTP। कृपया दोबारा जांचें।';
         btn.disabled = false;
         btnText.textContent = 'सत्यापित करें व लॉगिन करें (Verify & Login)';
@@ -873,7 +878,6 @@
           lang: selectedLoginLang,
           phoneVerified: true
         });
-        await setLanguage(selectedLoginLang).catch(() => {});
       } catch (e) {
         console.warn('Profile save note:', e);
       }

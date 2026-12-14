@@ -237,10 +237,14 @@ export function readMirror() {
 }
 
 export async function saveProfile(patch) {
-  const current = (await getProfile()) || { id: 'me', createdAt: Date.now() };
+  const current = (await getProfile()) || (await get('profile', 'me')) || { id: 'me', createdAt: Date.now() };
   const next = { ...current, ...patch, id: 'me', updatedAt: Date.now() };
-  await put('profile', next);
   writeMirror(next);
+  try {
+    await put('profile', next);
+  } catch (e) {
+    console.warn('[store] IndexedDB profile write note:', e);
+  }
   return next;
 }
 
