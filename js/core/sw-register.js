@@ -27,7 +27,7 @@ export function registerServiceWorker() {
     });
 
     navigator.serviceWorker.register(swUrl, { scope, updateViaCache: 'none' }).then((reg) => {
-      reg.update().catch(() => {});
+      reg?.update?.().catch(() => {});
     }).catch((err) => {
       console.warn('[sw] registration failed:', err.message);
     });

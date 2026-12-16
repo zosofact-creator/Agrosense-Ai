@@ -1339,9 +1339,9 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 audio_bytes = None
 
         if not audio_bytes and clean_lang in ('pa', 'or') and not has_devanagari(clean_text):
-            # Native Punjabi/Odia script is pronounced accurately via Google Online TTS when Azure lacks native voice
+            # Native Punjabi/Odia script is pronounced via Google Online TTS when Azure lacks native voice
             audio_bytes = _generate_google_online_tts(clean_text, clean_lang)
-            if audio_bytes:
+            if audio_bytes and gender == 'female':
                 try:
                     with open(cache_path, 'wb') as f:
                         f.write(audio_bytes)
@@ -1349,26 +1349,30 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                     pass
 
         if not audio_bytes:
-            # Tier 1: Primary Microsoft Neural Speech (4.5s cap so slow WebSockets quickly hit fast online fallback)
-            try:
-                with _EDGE_TTS_SEM:
-                    audio_bytes = asyncio.run(generate_neural_audio(clean_text, voice, rate=final_rate, pitch=final_pitch, timeout=4.5))
-                if audio_bytes:
-                    with open(cache_path, 'wb') as f:
-                        f.write(audio_bytes)
-            except Exception as e:
-                print(f"[NeuralTTS] Error generating audio for {voice}: {e}", file=sys.stderr)
+            # Tier 1: Primary Microsoft Neural Speech (8s cap + 1 retry so Dayal Ji / Shanti Didi keep true gender)
+            for tts_try in range(2):
+                try:
+                    with _EDGE_TTS_SEM:
+                        audio_bytes = asyncio.run(generate_neural_audio(clean_text, voice, rate=final_rate, pitch=final_pitch, timeout=8.0 if tts_try == 0 else 5.5))
+                    if audio_bytes:
+                        with open(cache_path, 'wb') as f:
+                            f.write(audio_bytes)
+                        break
+                except Exception as e:
+                    print(f"[NeuralTTS] Try {tts_try+1} error for {voice}: {e}", file=sys.stderr)
 
-            # Tier 2: Fast (<0.8s) Online Human Google TTS MP3 if Edge WebSocket throttles or times out
+            # Tier 2: Fast Online Google TTS MP3 if Edge WebSocket throttles or times out
+            # Never overwrite a male neural cache_path with female-only Google TTS audio
             if not audio_bytes:
                 audio_bytes = _generate_google_online_tts(clean_text, clean_lang or ('en' if not has_devanagari(clean_text) else 'hi'))
                 if audio_bytes:
                     content_type = 'audio/mpeg'
-                    try:
-                        with open(cache_path, 'wb') as f:
-                            f.write(audio_bytes)
-                    except Exception:
-                        pass
+                    if gender == 'female':
+                        try:
+                            with open(cache_path, 'wb') as f:
+                                f.write(audio_bytes)
+                        except Exception:
+                            pass
 
         # Offline Local Fallback: Windows OneCore Indian voices (Ravi Male / Heera Female) -> WAV
         if not audio_bytes:

@@ -19,7 +19,7 @@ async function fetchDirectGoogleBatch(texts, tl) {
   let charLen = 0;
 
   for (const s of texts) {
-    if (cur.length && (charLen + encodeURIComponent(s).length > 1400 || cur.length >= 18)) {
+    if (cur.length && (charLen + encodeURIComponent(s).length > 2200 || cur.length >= 25)) {
       chunks.push(cur);
       cur = [];
       charLen = 0;
@@ -100,37 +100,45 @@ export async function translateBatch(texts, targetLang) {
   }
 
   if (uniqueMissing.length > 0) {
-    // 1. Try backend /api/agro/translate in parallel chunks with 2.5s cap
-    try {
-      const apiUrl = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate';
-      const chunks = [];
-      for (let i = 0; i < uniqueMissing.length; i += 60) {
-        chunks.push(uniqueMissing.slice(i, i + 60));
-      }
-      await Promise.all(chunks.map(async (chunk) => {
-        try {
-          const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 1600);
-          const res = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ lang: cleanLang, texts: chunk }),
-            signal: ctrl.signal
-          });
-          clearTimeout(tid);
-          if (res.ok) {
-            const data = await res.json();
-            const trs = data?.translations || [];
-            chunk.forEach((src, idx) => {
-              const tr = (trs[idx] || '').trim();
-              if (tr && (!hasDevanagari(src) || tr !== src || cleanLang === 'mr' || cleanLang === 'bho' || cleanLang === 'mai')) {
-                map[src] = tr;
-              }
+    // 1. Try backend /api/agro/translate unless recently observed throttled (avoids 1.6s wait on cloud IPs)
+    const skipUntil = (() => { try { return Number(sessionStorage.getItem('agro_api_tr_skip_until') || 0); } catch (_) { return 0; } })();
+    let backendHelped = false;
+    if (Date.now() > skipUntil) {
+      try {
+        const apiUrl = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate';
+        const chunks = [];
+        for (let i = 0; i < uniqueMissing.length; i += 60) {
+          chunks.push(uniqueMissing.slice(i, i + 60));
+        }
+        await Promise.all(chunks.map(async (chunk) => {
+          try {
+            const ctrl = new AbortController();
+            const tid = setTimeout(() => ctrl.abort(), 650);
+            const res = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ lang: cleanLang, texts: chunk }),
+              signal: ctrl.signal
             });
-          }
-        } catch (_) {}
-      }));
-    } catch (_) {}
+            clearTimeout(tid);
+            if (res.ok) {
+              const data = await res.json();
+              const trs = data?.translations || [];
+              chunk.forEach((src, idx) => {
+                const tr = (trs[idx] || '').trim();
+                if (tr && (!hasDevanagari(src) || tr !== src || cleanLang === 'mr' || cleanLang === 'bho' || cleanLang === 'mai')) {
+                  map[src] = tr;
+                  backendHelped = true;
+                }
+              });
+            }
+          } catch (_) {}
+        }));
+        if (!backendHelped) {
+          try { sessionStorage.setItem('agro_api_tr_skip_until', String(Date.now() + 180000)); } catch (_) {}
+        }
+      } catch (_) {}
+    }
 
     // 2. If backend could not translate items (e.g. cloud IP block), use browser-direct translation
     const stillMissing = uniqueMissing.filter((src) => !map[src] || (cleanLang === 'en' && hasDevanagari(src) && map[src] === src));

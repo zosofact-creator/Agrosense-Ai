@@ -591,8 +591,10 @@ export function speakNatural(text, {
     const sessionToken = ++currentSessionToken;
 
     // Resolve Persona & Voice Profile before audio priming so static fast-path skips extra WAV load
-    let personaId = persona;
-    if (!personaId) {
+    let personaId = (persona && typeof persona === 'object') ? (persona.id || (persona.gender === 'female' ? 'shanti_didi' : 'dayal_ji')) : persona;
+    if (personaId === 'female' || personaId === 'woman') personaId = 'shanti_didi';
+    else if (personaId === 'male' || personaId === 'man') personaId = 'dayal_ji';
+    if (!personaId || !PERSONA_PROFILES[personaId]) {
         if (gender) {
             personaId = (gender === 'female' || gender === 'woman') ? 'shanti_didi' : 'dayal_ji';
         } else {
@@ -724,8 +726,8 @@ export function speakNatural(text, {
                 return audioBlobCache.get(cacheKey);
             }
 
-            // 1. Instant static studio MP3 fast-path
-            const staticAssetPath = findStaticAudioMatch(trimmed, personaId);
+            // 1. Instant static studio MP3 fast-path (strictly for Hindi base mode)
+            const staticAssetPath = (cleanLang === 'hi') ? findStaticAudioMatch(trimmed, personaId) : null;
             if (staticAssetPath) {
                 try {
                     const sRes = await fetch(staticAssetPath);
@@ -976,21 +978,21 @@ function speakWithSpeechSynthesisFallback(text, { lang, gender, persona, session
                     || voices.find(v => /en-in/i.test(v.lang) && /(heera|neerja|female)/i.test(v.name))
                     || null;
             } else {
-                selectedVoice = voices.find(v => v.lang.toLowerCase().startsWith(targetLang) && /(female|woman|zira|neerja|heera)/i.test(v.name))
-                    || voices.find(v => /(female|woman|zira|neerja|heera)/i.test(v.name))
+                selectedVoice = voices.find(v => v.lang.toLowerCase().startsWith(targetLang) && /(female|woman|zira|neerja|heera|shruti|pallavi|aarohi|tanishaa|dhwani|sapna|sobhana)/i.test(v.name))
                     || voices.find(v => v.lang.toLowerCase().startsWith(targetLang))
+                    || (targetLang === 'en' ? voices.find(v => /(female|woman|zira|neerja|heera)/i.test(v.name)) : null)
                     || null;
             }
         } else {
             if (hasDevanagari) {
-                selectedVoice = voices.find(v => v.lang.toLowerCase().startsWith('hi') && /(male|man|madhur|prabhat|hemant|ravi)/i.test(v.name))
+                selectedVoice = voices.find(v => v.lang.toLowerCase().startsWith('hi') && /(male|man|madhur|prabhat|hemant|ravi|manohar)/i.test(v.name))
                     || voices.find(v => v.lang.toLowerCase().startsWith('hi'))
                     || voices.find(v => /en-in/i.test(v.lang) && /(ravi|prabhat|male)/i.test(v.name))
                     || null;
             } else {
-                selectedVoice = voices.find(v => v.lang.toLowerCase().startsWith(targetLang) && /(male|man|prabhat|david|george|ravi)/i.test(v.name))
-                    || voices.find(v => /(male|man|prabhat|david|george|ravi)/i.test(v.name))
+                selectedVoice = voices.find(v => v.lang.toLowerCase().startsWith(targetLang) && /(male|man|prabhat|david|george|ravi|mohan|valluvar|bashkar|niranjan|gagan|midhun)/i.test(v.name))
                     || voices.find(v => v.lang.toLowerCase().startsWith(targetLang))
+                    || (targetLang === 'en' ? voices.find(v => /(male|man|prabhat|david|george|ravi)/i.test(v.name)) : null)
                     || null;
             }
         }

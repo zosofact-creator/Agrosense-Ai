@@ -490,6 +490,13 @@
 
       <!-- STEP 1: Fresh Farmer Details & Phone Input Card -->
       <div class="auth-card" id="stepPhoneCard">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <span style="font-size:11px; font-weight:800; color:#475569;" id="loginAdvisorLabel">🎙️ आवाज़ सलाहकार:</span>
+          <div style="display:inline-flex; gap:6px;">
+            <button type="button" class="login-persona-pill" data-persona="dayal_ji" id="loginPersonaMale" style="padding:4px 10px; border-radius:999px; font-size:11px; font-weight:800; border:1.5px solid #16A34A; background:#DCFCE7; color:#15803D; cursor:pointer;"><span>👨‍🌾</span> <span>दयाल जी</span></button>
+            <button type="button" class="login-persona-pill" data-persona="shanti_didi" id="loginPersonaFemale" style="padding:4px 10px; border-radius:999px; font-size:11px; font-weight:800; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#475569; cursor:pointer;"><span>👩‍🌾</span> <span>शांति दीदी</span></button>
+          </div>
+        </div>
         <div class="lang-pill-strip" id="loginLangStrip">
           <button type="button" class="login-lang-pill active" data-lang="hi">हिन्दी</button>
           <button type="button" class="login-lang-pill" data-lang="en">English</button>
@@ -609,7 +616,7 @@
   </div>
 
   <script type="module">
-    import { boot, toast, speakNatural, isSpeaking, stopSpeaking, playChime, LANGUAGES, LANGUAGE_WELCOME_VOICE, setLanguage, currentLang, getAdvisorGender, AgroVoice } from '../js/ui/shell.js';
+    import { boot, toast, speakNatural, isSpeaking, stopSpeaking, playChime, LANGUAGES, LANGUAGE_WELCOME_VOICE, setLanguage, currentLang, getAdvisorGender, getActivePersonaId, setActivePersona, AgroVoice } from '../js/ui/shell.js';
     import { saveProfile, getProfile, wipeAll } from '../js/core/store.js';
     import { startSession } from '../js/core/auth.js';
 
@@ -620,6 +627,7 @@
     let selectedLoginLang = 'hi';
     let isVerifyingOtp = false;
     let pendingUserDetails = null;
+    let _loginTrSeq = 0;
     const _loginOrigTextMap = new WeakMap();
     const _loginOrigPhMap = new WeakMap();
     let _activeLoginTrMap = {};
@@ -639,8 +647,15 @@
       otpTitle: 'OTP सत्यापन दर्ज करें',
       otpDesc: 'आपके मोबाइल नंबर पर 6-अंकों का वन-टाइम पासवर्ड भेजा गया है।',
       errOtpLen: 'कृपया पूरा 6-अंकों का OTP कोड दर्ज करें।',
+      errOtpInvalid: 'अमान्य OTP। कृपया दोबारा जांचें।',
       verifying: 'सत्यापन किया जा रहा है...',
       verifyBtn: 'सत्यापित करें व लॉगिन करें (Verify & Login)',
+      otpSent: 'OTP भेजा गया!',
+      smsValidity: 'यह 5 मिनट के लिए वैध है। किसी से साझा न करें।',
+      welcomePrefix: 'स्वागत है',
+      welcomeSuffix: 'डैशबोर्ड खुल रहा है...',
+      resendIn: 'पुनः भेजने का समय:',
+      resendReady: 'अब आप नया कोड मंगा सकते हैं:',
       listenBtn: 'आवाज़ में सुनें',
       stopBtn: 'रोकें (Stop)'
     };
@@ -661,6 +676,7 @@
     async function translateLoginPage(langId) {
       const targetLang = (langId || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
       selectedLoginLang = targetLang;
+      const mySeq = ++_loginTrSeq;
       const container = document.querySelector('.login-container');
       if (!container) return;
 
@@ -691,8 +707,7 @@
         if (!_loginOrigPhMap.has(inp)) _loginOrigPhMap.set(inp, inp.getAttribute('placeholder') || '');
       });
 
-      if (targetLang === 'hi') {
-        _activeLoginTrMap = {};
+      const restoreBaseDom = () => {
         textNodes.forEach((node) => {
           const orig = _loginOrigTextMap.get(node);
           if (orig !== undefined) node.nodeValue = orig;
@@ -701,15 +716,25 @@
           const origPh = _loginOrigPhMap.get(inp);
           if (origPh !== undefined) inp.setAttribute('placeholder', origPh);
         });
+      };
+
+      if (targetLang === 'hi') {
+        _activeLoginTrMap = {};
+        restoreBaseDom();
         return;
       }
 
-      const cacheKey = `agro_login_tr_v2_${targetLang}`;
+      const cacheKey = `agro_login_tr_v3_${targetLang}`;
       let map = {};
       try { map = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (_) {}
 
       if (targetLang === 'en') {
         const staticEn = {
+          '🎙️ आवाज़ सलाहकार:': '🎙️ Voice Advisor:',
+          'दयाल जी': 'Dayal Ji',
+          'शांति दीदी': 'Shanti Didi',
+          '👨‍🌾 दयाल जी': '👨‍🌾 Dayal Ji',
+          '👩‍🌾 शांति दीदी': '👩‍🌾 Shanti Didi',
           'किसान साथी • हर फसल में साथ': 'Kisan Companion • With Every Crop',
           'आवाज़ में सुनें': 'Listen in Voice',
           'रोकें (Stop)': 'Stop',
@@ -748,14 +773,22 @@
           'कृपया अपना राज्य लिखें (Please enter your State)': 'Please enter your State.',
           'कृपया अपनी मुख्य फसल लिखें (Please enter your primary crop)': 'Please enter your primary crop.',
           'कृपया अपनी ज़मीन का रकबा (एकड़ में) लिखें (Please enter land area in acres)': 'Please enter land area in acres.',
-          'कृपया पूरा 6-अंकों का OTP कोड दर्ज करें।': 'Please enter the full 6-digit OTP code.'
+          'कृपया पूरा 6-अंकों का OTP कोड दर्ज करें।': 'Please enter the full 6-digit OTP code.',
+          'अमान्य OTP। कृपया दोबारा जांचें।': 'Invalid OTP. Please check and try again.',
+          'OTP भेजा गया!': 'OTP sent!',
+          'यह 5 मिनट के लिए वैध है। किसी से साझा न करें।': 'Valid for 5 minutes. Do not share with anyone.',
+          'स्वागत है': 'Welcome',
+          'डैशबोर्ड खुल रहा है...': 'Opening dashboard...',
+          'पुनः भेजने का समय:': 'Resend in:',
+          'अब आप नया कोड मंगा सकते हैं:': 'You can request a new code now:'
         };
         map = { ...staticEn, ...map };
       }
 
       const applyMapToDom = (trMap) => {
-        if (selectedLoginLang !== targetLang) return;
+        if (mySeq !== _loginTrSeq || selectedLoginLang !== targetLang) return;
         _activeLoginTrMap = trMap;
+        restoreBaseDom();
         const capFirst = (str) => (targetLang === 'en' && str && /^[a-z]/.test(str)) ? (str[0].toUpperCase() + str.slice(1)) : str;
         textNodes.forEach((node) => {
           const rawOrig = _loginOrigTextMap.get(node) || '';
@@ -772,7 +805,7 @@
         });
       };
 
-      // Apply built-in/cached translations synchronously in 0ms before awaiting network
+      // Reset stale text from prior language and apply cached/static map immediately in 0ms
       applyMapToDom(map);
 
       const missing = [];
@@ -793,6 +826,7 @@
         try {
           const { translateBatch } = await import('../js/core/translator.js');
           const translated = await translateBatch(missing, targetLang);
+          if (mySeq !== _loginTrSeq || selectedLoginLang !== targetLang) return;
           Object.assign(map, translated);
           try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch (_) {}
         } catch (err) {
@@ -802,6 +836,40 @@
 
       applyMapToDom(map);
     }
+
+    function updateLoginPersonaUI(personaId) {
+      const isMale = personaId !== 'shanti_didi';
+      const btnM = document.getElementById('loginPersonaMale');
+      const btnF = document.getElementById('loginPersonaFemale');
+      if (btnM) {
+        btnM.style.borderColor = isMale ? '#16A34A' : '#CBD5E1';
+        btnM.style.background = isMale ? '#DCFCE7' : '#F8FAFC';
+        btnM.style.color = isMale ? '#15803D' : '#475569';
+      }
+      if (btnF) {
+        btnF.style.borderColor = !isMale ? '#16A34A' : '#CBD5E1';
+        btnF.style.background = !isMale ? '#DCFCE7' : '#F8FAFC';
+        btnF.style.color = !isMale ? '#15803D' : '#475569';
+      }
+    }
+
+    function selectLoginPersona(targetPersona) {
+      const profile = setActivePersona(targetPersona);
+      const pId = profile?.id || getActivePersonaId();
+      const gender = profile?.gender || (pId === 'shanti_didi' ? 'female' : 'male');
+      updateLoginPersonaUI(pId);
+      const cleanId = (selectedLoginLang || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      try {
+        playChime('click');
+        AgroVoice?.unlockAudioPlayback?.();
+        AgroVoice?.primeAudioElement?.({ primeGesture: true });
+      } catch (_) {}
+      const welcomeObj = LANGUAGE_WELCOME_VOICE[cleanId] || LANGUAGE_WELCOME_VOICE.hi;
+      const welcomeMsg = welcomeObj?.[gender] || welcomeObj?.female || _trLogin('voiceHelp');
+      speakNatural(welcomeMsg, { lang: cleanId, gender, persona: pId });
+    }
+    document.getElementById('loginPersonaMale')?.addEventListener('click', () => selectLoginPersona('dayal_ji'));
+    document.getElementById('loginPersonaFemale')?.addEventListener('click', () => selectLoginPersona('shanti_didi'));
 
     window.handleLoginLanguageSelect = handleLoginLanguageSelect;
     document.getElementById('loginLangStrip')?.addEventListener('click', (e) => {
@@ -823,35 +891,31 @@
       const cleanId = (langId || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
       selectedLoginLang = cleanId;
 
-      if (speakConfirm) {
-        try {
-          playChime('click');
-          AgroVoice?.unlockAudioPlayback?.();
-          AgroVoice?.primeAudioElement?.({ primeGesture: true });
-        } catch (_) {}
-      }
-
       document.querySelectorAll('#loginLangStrip .login-lang-pill').forEach((b) => {
         const isMatch = b.dataset.lang === cleanId;
         b.classList.toggle('active', isMatch);
         if (isMatch) b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       });
 
-      try {
-        localStorage.setItem('agro_preferred_lang', cleanId);
-        await setLanguage(cleanId);
-      } catch (_) {}
-
-      await translateLoginPage(cleanId);
-
       const meta = LANGUAGES.find((l) => l.id === cleanId);
+      // Speak IMMEDIATELY inside the synchronous tap gesture before any await so mobile autoplay never blocks!
       if (speakConfirm && meta) {
+        try {
+          playChime('click');
+          AgroVoice?.unlockAudioPlayback?.();
+          AgroVoice?.primeAudioElement?.({ primeGesture: true });
+        } catch (_) {}
         toast(`🌐 ${meta.name} (${meta.native})`, 'success');
-        const gender = getAdvisorGender();
+        const personaId = getActivePersonaId();
+        const gender = personaId === 'shanti_didi' ? 'female' : 'male';
         const welcomeObj = LANGUAGE_WELCOME_VOICE[cleanId] || LANGUAGE_WELCOME_VOICE.hi;
         const welcomeMsg = welcomeObj?.[gender] || welcomeObj?.female || _trLogin('voiceHelp');
-        speakNatural(welcomeMsg, { lang: cleanId, gender });
+        speakNatural(welcomeMsg, { lang: cleanId, gender, persona: personaId });
       }
+
+      try { localStorage.setItem('agro_preferred_lang', cleanId); } catch (_) {}
+      setLanguage(cleanId).catch(() => {});
+      await translateLoginPage(cleanId);
     }
 
     function getSafeNextPage() {
@@ -869,6 +933,7 @@
       }
       await boot({ requireAuth: false, nav: false });
 
+      updateLoginPersonaUI(getActivePersonaId());
       const initialLang = (localStorage.getItem('agro_preferred_lang') || currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
       selectedLoginLang = initialLang;
       renderLoginLangStrip(initialLang);
@@ -1021,8 +1086,8 @@
       };
       currentOtpReceived = otpToUse;
 
-      playChime('chime');
-      toast(`OTP +91 ${phone} पर भेजा गया!`);
+      playChime('success');
+      toast(`+91 ${phone} • ${_trLogin('otpSent')}`);
 
       document.getElementById('stepPhoneCard').style.display = 'none';
       document.getElementById('stepOtpCard').style.display = 'block';
@@ -1045,14 +1110,14 @@
       const banner = document.getElementById('incomingSmsBanner');
       const bodyEl = document.getElementById('smsBodyText');
       if (bodyEl) {
-        bodyEl.innerHTML = `AgroSense AI: आपका 6-अंकों का लॉगिन कोड <span class="sms-code-highlight" id="smsCodeHighlight">${otp}</span> है। यह 5 मिनट के लिए वैध है। किसी से साझा न करें।`;
+        bodyEl.innerHTML = `AgroSense AI OTP: <span class="sms-code-highlight" id="smsCodeHighlight">${otp}</span> — ${_trLogin('smsValidity')}`;
       } else {
         const hl = document.getElementById('smsCodeHighlight');
         if (hl) hl.textContent = otp;
       }
 
       banner.classList.add('show');
-      playChime('bell');
+      playChime('click');
 
       setTimeout(() => {
         banner.classList.remove('show');
@@ -1081,14 +1146,14 @@
       const btnText = document.getElementById('btnVerifyText');
 
       if (otp.length !== 6) {
-        errEl.textContent = 'कृपया पूरा 6-अंकों का OTP कोड दर्ज करें।';
+        errEl.textContent = _trLogin('errOtpLen');
         return;
       }
 
       isVerifyingOtp = true;
       errEl.textContent = '';
       btn.disabled = true;
-      btnText.textContent = 'सत्यापन किया जा रहा है...';
+      btnText.textContent = _trLogin('verifying');
 
       let verified = false;
       let token = `local_${Date.now()}`;
@@ -1105,9 +1170,9 @@
           token = data.token || token;
         } else if (resp.status >= 400 && resp.status < 500 && otp !== currentOtpReceived) {
           isVerifyingOtp = false;
-          errEl.textContent = data.message || 'अमान्य OTP। कृपया दोबारा जांचें।';
+          errEl.textContent = data.message || _trLogin('errOtpInvalid');
           btn.disabled = false;
-          btnText.textContent = 'सत्यापित करें व लॉगिन करें (Verify & Login)';
+          btnText.textContent = _trLogin('verifyBtn');
           boxes[0].focus();
           return;
         }
@@ -1120,9 +1185,9 @@
 
       if (!verified && otp !== currentOtpReceived) {
         isVerifyingOtp = false;
-        errEl.textContent = 'अमान्य OTP। कृपया दोबारा जांचें।';
+        errEl.textContent = _trLogin('errOtpInvalid');
         btn.disabled = false;
-        btnText.textContent = 'सत्यापित करें व लॉगिन करें (Verify & Login)';
+        btnText.textContent = _trLogin('verifyBtn');
         boxes[0].focus();
         return;
       }
@@ -1160,8 +1225,8 @@
         console.warn('Profile save note:', e);
       }
 
-      playChime('chime');
-      toast(`स्वागत है ${fullName} जी! डैशबोर्ड खुल रहा है...`);
+      playChime('success');
+      toast(`${_trLogin('welcomePrefix')} ${fullName}! ${_trLogin('welcomeSuffix')}`);
 
       setTimeout(() => {
         window.location.replace(getSafeNextPage());
@@ -1187,10 +1252,10 @@
       countdownInterval = setInterval(() => {
         secondsLeft--;
         if (secondsLeft > 0) {
-          timerEl.innerHTML = `पुनः भेजने का समय: <strong>${secondsLeft}s</strong>`;
+          timerEl.innerHTML = `${_trLogin('resendIn')} <strong>${secondsLeft}s</strong>`;
         } else {
           clearInterval(countdownInterval);
-          timerEl.textContent = 'अब आप नया कोड मंगा सकते हैं:';
+          timerEl.textContent = _trLogin('resendReady');
           resendBtn.disabled = false;
         }
       }, 1000);
@@ -1214,7 +1279,7 @@
       document.getElementById('inputPhone')?.focus();
     };
 
-    window.speakLoginHelp = async function () {
+    window.speakLoginHelp = function () {
       const iconEl = document.getElementById('loginVoiceBtnIcon');
       const txtEl = document.getElementById('loginVoiceBtnText');
       if (isSpeaking()) {
@@ -1224,21 +1289,22 @@
         return;
       }
 
+      const activeId = (selectedLoginLang || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      const personaId = getActivePersonaId();
+      const gender = personaId === 'shanti_didi' ? 'female' : 'male';
+      const msg = _trLogin('voiceHelp');
+
       try {
         AgroVoice?.unlockAudioPlayback?.();
         AgroVoice?.primeAudioElement?.({ primeGesture: true });
       } catch (_) {}
 
-      const activeId = (selectedLoginLang || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
-      if (activeId !== 'hi' && !_activeLoginTrMap[_BASE_LOGIN_STRINGS.voiceHelp]) {
-        await translateLoginPage(activeId);
-      }
-      const msg = _trLogin('voiceHelp');
       if (iconEl) iconEl.textContent = '⏹️';
       if (txtEl) txtEl.textContent = _trLogin('stopBtn');
       speakNatural(msg, {
         lang: activeId,
-        gender: getAdvisorGender(),
+        gender,
+        persona: personaId,
         onEnd: () => {
           if (iconEl) iconEl.textContent = '🔊';
           if (txtEl) txtEl.textContent = _trLogin('listenBtn');
