@@ -1698,9 +1698,9 @@
         const textToSend = (currentTranscript || document.getElementById('chatInput')?.value || '').trim();
         const meaningfulChars = textToSend.replace(/[^\p{L}\p{N}]/gu, '');
 
-        // Release microphone stream cleanly before backend reply + playback
-        if (recognition) {
-          try { recognition.abort(); } catch (e) {}
+        // Stop cleanly so Android Chrome flushes final audio buffer rather than aborting it
+        if (recognition && isListening) {
+          try { recognition.stop(); } catch (e) {}
         }
         hideVoiceBar();
         isListening = false;
@@ -1709,21 +1709,22 @@
           micBtn.style.transform = 'scale(1)';
         }
 
-        // Anti-Noise Guard: discard accidental mic pops, single-syllable filler noise, or unfinalized short hums
+        // Anti-Noise Guard: discard single-syllable filler noise or empty hums
         if (!textToSend || meaningfulChars.length < 2 || /^(आ|अ|इ|उ|ह|हम्|uh+|um+|ah+|mm+)$/i.test(textToSend)) {
-          toast('आवाज़ स्पष्ट नहीं सुनाई दी, कृपया पुनः बोलें', 'info');
+          toast('आवाज़ स्पष्ट नहीं सुनाई दी, कृपया माइक के पास फिर से बोलें', 'info');
           currentTranscript = '';
           hasConfirmedFinalVoice = false;
           isFinalizingVoice = false;
           return;
         }
 
+        playChime('click');
         const chatInput = document.getElementById('chatInput');
         if (chatInput) chatInput.value = '';
         currentTranscript = '';
         hasConfirmedFinalVoice = false;
         isFinalizingVoice = false;
-        setTimeout(() => handleSend(textToSend, true), 120);
+        handleSend(textToSend, true);
       }
 
       document.getElementById('btnCancelVoice')?.addEventListener('click', (e) => {
@@ -1772,7 +1773,7 @@
             const conf = typeof alt.confidence === 'number' ? alt.confidence : 0;
             if (conf > maxConf) maxConf = conf;
             if (e.results[i].isFinal) {
-              if (conf > 0 && conf < 0.45) continue;
+              if (conf > 0 && conf < 0.20) continue;
               hasConfirmedFinalVoice = true;
               accumulatedFinal += alt.transcript + ' ';
             } else {
@@ -1783,7 +1784,7 @@
           const combined = (accumulatedFinal + interimText).trim();
           const meaningful = combined.replace(/[^\p{L}\p{N}]/gu, '');
           if (!combined || meaningful.length < 2) return;
-          if (!hasConfirmedFinalVoice && maxConf > 0 && maxConf < 0.45) return;
+          if (!hasConfirmedFinalVoice && maxConf > 0 && maxConf < 0.20) return;
 
           currentTranscript = combined;
           if (voiceLiveTranscript) {
@@ -1798,34 +1799,40 @@
             voiceLiveStatusBadge.textContent = '🎙️ सुन रहे हैं... बोलते रहें';
           }
           if (voiceLiveHint) {
-            voiceLiveHint.textContent = '(पूरी बात होने पर "✓ पूरी हुई बात" दबाएं)';
+            voiceLiveHint.textContent = '(रुकते ही ~1s में स्वतः भेजेगा या "✓ भेजें" दबाएं)';
           }
 
-          // Continuous Speech Debounce: auto-finalize only when confirmed speech or long multi-word utterance completes
+          // Snappy Mobile Speech Endpointing (1.1s after final / 1.65s after last word)
           clearTimeout(silenceTimer);
-          const wordCount = combined.split(/\s+/).filter(Boolean).length;
-          if (hasConfirmedFinalVoice || (wordCount >= 3 && meaningful.length >= 10)) {
-            silenceTimer = setTimeout(() => {
-              if (!isListening || isSpeaking()) return;
-              if (voiceLiveStatusBadge) {
-                voiceLiveStatusBadge.textContent = '⏳ बात पूरी हुई... विश्लेषण शुरू';
-              }
-              finalizeAndSendVoice();
-            }, hasConfirmedFinalVoice ? 2800 : 3500);
-          }
+          silenceTimer = setTimeout(() => {
+            if (!isListening || isSpeaking()) return;
+            if (voiceLiveStatusBadge) {
+              voiceLiveStatusBadge.textContent = '⚡ तुरंत विश्लेषण...';
+            }
+            finalizeAndSendVoice();
+          }, hasConfirmedFinalVoice ? 1100 : 1650);
         };
 
         recognition.onend = () => {
           clearTimeout(silenceTimer);
           silenceTimer = null;
+          // Crucial for Android Chrome: onend frequently fires before long debounce timers.
+          // Flush any spoken phrase automatically instead of throwing it away!
+          const buffered = (currentTranscript || document.getElementById('chatInput')?.value || '').trim();
+          const bufferedChars = buffered.replace(/[^\p{L}\p{N}]/gu, '');
+          if (isListening && !isFinalizingVoice && bufferedChars.length >= 2 && !/^(आ|अ|इ|उ|ह|हम्|uh+|um+|ah+|mm+)$/i.test(buffered)) {
+            isListening = false;
+            finalizeAndSendVoice();
+            return;
+          }
           if (!isFinalizingVoice && isListening) {
             recognition._restartAttempts = (recognition._restartAttempts || 0) + 1;
-            if (recognition._restartAttempts <= 3) {
+            if (recognition._restartAttempts <= 4) {
               setTimeout(() => {
                 if (!isFinalizingVoice && isListening && !isSpeaking()) {
                   try { recognition.start(); } catch (_) {}
                 }
-              }, 180);
+              }, 160);
               return;
             }
           }
@@ -1844,8 +1851,20 @@
           if (recognition) recognition._restartAttempts = 99;
           clearTimeout(silenceTimer);
           silenceTimer = null;
+          if (err && err.error === 'no-speech') {
+            const buffered = (currentTranscript || '').trim();
+            if (buffered.replace(/[^\p{L}\p{N}]/gu, '').length >= 2) {
+              finalizeAndSendVoice();
+              return;
+            }
+            cancelVoice();
+            toast('आवाज़ स्पष्ट नहीं आई — माइक दबाकर थोड़ा करीब से बोलें', 'info');
+            return;
+          }
           cancelVoice();
-          if (err.error !== 'no-speech' && err.error !== 'aborted') {
+          if (err && (err.error === 'not-allowed' || err.error === 'service-not-allowed')) {
+            toast('कृपया फोन/ब्राउज़र सेटिंग में माइक्रोफ़ोन की अनुमति (Allow Mic) दें', 'warning');
+          } else if (err && err.error !== 'aborted') {
             toast('माइक्रोफ़ोन त्रुटि: कृपया दोबारा प्रयास करें', 'warning');
           }
         };
@@ -1860,9 +1879,15 @@
         if (isSpeaking()) stopSpeaking();
         if (!recognition) return toast('Voice input not supported in browser', 'warning');
         if (isListening) {
-          finalizeAndSendVoice();
+          const bufferedChars = (currentTranscript || '').trim().replace(/[^\p{L}\p{N}]/gu, '');
+          if (bufferedChars.length >= 2) {
+            finalizeAndSendVoice();
+          } else {
+            try { recognition.stop(); } catch (_) { cancelVoice(); }
+          }
         } else {
           try {
+            recognition.lang = getSpeechLang();
             recognition.start();
           } catch (e) {
             console.warn('Recognition start retry:', e);

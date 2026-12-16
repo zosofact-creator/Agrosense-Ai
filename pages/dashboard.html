@@ -3221,36 +3221,66 @@
         return;
       }
 
+      if (window._dashSearchListening && window._dashSearchRec) {
+        try { window._dashSearchRec.stop(); } catch (_) {}
+        window._dashSearchListening = false;
+        if (micBtn) micBtn.style.animation = 'none';
+        return;
+      }
+
       try {
         const recognition = new SpeechRecognition();
+        window._dashSearchRec = recognition;
         const activeLang = (currentLang() || 'hi').split('-')[0].trim().toLowerCase();
         recognition.lang = SPEECH_LOCALE[activeLang] || 'hi-IN';
-        recognition.interimResults = false;
+        recognition.interimResults = true;
         recognition.maxAlternatives = 1;
 
+        window._dashSearchListening = true;
         if (micBtn) micBtn.style.animation = 'pulse 1s infinite';
-        toast('🎙️ बोलिए... (उदा. गेहूं में पीला रतुआ, पटना मंडी भाव)', 'info');
+        toast('🎙️ बोलिए... (उदा. गेहूं में पीला रतुआ, टमाटर भाव)', 'info');
 
+        let latestTranscript = '';
         recognition.onresult = (event) => {
-          const transcript = (event.results[0][0].transcript || '').trim();
+          const res = event.results[event.results.length - 1];
+          const transcript = (res?.[0]?.transcript || '').trim();
           if (transcript.replace(/[^\p{L}\p{N}]/gu, '').length < 2) return;
+          latestTranscript = transcript;
           if (input) input.value = transcript;
-          toast(`सुना: "${transcript}"`, 'success');
-          handleKisanSearch(transcript);
+          if (res.isFinal) {
+            window._dashSearchListening = false;
+            toast(`सुना: "${transcript}"`, 'success');
+            handleKisanSearch(transcript);
+          }
         };
 
         recognition.onerror = (ev) => {
+          window._dashSearchListening = false;
           if (micBtn) micBtn.style.animation = 'none';
-          if (ev && (ev.error === 'no-speech' || ev.error === 'aborted')) return;
+          if (ev && ev.error === 'aborted') return;
+          if (ev && ev.error === 'no-speech') {
+            toast('आवाज़ स्पष्ट नहीं सुनाई दी — माइक के पास फिर से बोलें', 'info');
+            return;
+          }
+          if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+            toast('कृपया ब्राउज़र सेटिंग में माइक्रोफ़ोन की अनुमति (Allow Mic) दें', 'warning');
+            return;
+          }
           toast('माइक एरर। कीबोर्ड से टाइप करें या चैट का प्रयोग करें।', 'warning');
         };
 
         recognition.onend = () => {
+          window._dashSearchListening = false;
           if (micBtn) micBtn.style.animation = 'none';
+          if (latestTranscript && !document.activeElement?.isEqualNode(input)) {
+            handleKisanSearch(latestTranscript);
+          }
         };
 
         recognition.start();
       } catch (err) {
+        window._dashSearchListening = false;
+        if (micBtn) micBtn.style.animation = 'none';
         toast('माइक शुरू करने में समस्या।', 'warning');
       }
     };

@@ -173,7 +173,7 @@ def get_persisted_gemini_key():
     return ""
 
 _SAPI_LOCK = threading.Lock()
-_EDGE_TTS_SEM = threading.Semaphore(2)
+_EDGE_TTS_SEM = threading.Semaphore(4)
 _LAST_LIVE_TTS_AT = 0.0
 
 _DEVANAGARI_VOWELS = {
@@ -1273,10 +1273,10 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                     pass
 
         if not audio_bytes:
-            # Tier 1: Primary Microsoft Neural Speech (8.5s cap prevents 20s hangs)
+            # Tier 1: Primary Microsoft Neural Speech (4.5s cap so slow WebSockets quickly hit fast online fallback)
             try:
                 with _EDGE_TTS_SEM:
-                    audio_bytes = asyncio.run(generate_neural_audio(clean_text, voice, rate=final_rate, pitch=final_pitch, timeout=8.5))
+                    audio_bytes = asyncio.run(generate_neural_audio(clean_text, voice, rate=final_rate, pitch=final_pitch, timeout=4.5))
                 if audio_bytes:
                     with open(cache_path, 'wb') as f:
                         f.write(audio_bytes)

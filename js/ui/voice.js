@@ -665,13 +665,29 @@ export function speakNatural(text, {
             return false;
         }
 
-        // Coalesce sentences into cohesive 240-360 char segments so Edge Neural TTS renders
-        // continuous natural intonation in 1 call (instead of firing 4-5 concurrent requests that trigger 1006 timeouts)
+        // Fast-Start Streaming Pipelining:
+        // Segment 0 is kept short (<= 95 chars) so first neural audio plays in ~0.8-1.5s,
+        // while subsequent segments coalesce up to 240 chars and prefetch silently in background.
         const sentences = [];
         let segBuf = '';
-        for (const s of rawSentences) {
+        for (let i = 0; i < rawSentences.length; i++) {
+            const s = rawSentences[i];
             if (!s) continue;
-            if (segBuf && (segBuf.length + 1 + s.length) > 360) {
+            if (sentences.length === 0 && !segBuf) {
+                if (s.length <= 105) {
+                    sentences.push(s.trim());
+                } else {
+                    const splitMatch = s.slice(0, 100).match(/^(.{35,95}[,;।!?]|\S.{35,95})\s+(.*)$/);
+                    if (splitMatch && splitMatch[1] && splitMatch[2]) {
+                        sentences.push(splitMatch[1].trim());
+                        segBuf = s.slice(splitMatch[1].length).trim();
+                    } else {
+                        sentences.push(s.trim());
+                    }
+                }
+                continue;
+            }
+            if (segBuf && (segBuf.length + 1 + s.length) > 240) {
                 sentences.push(segBuf.trim());
                 segBuf = s;
             } else {

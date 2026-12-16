@@ -2738,7 +2738,7 @@
 
       if (callRecognition) {
         try {
-          callRecognition.abort();
+          callRecognition.stop();
         } catch (e) {}
         isCallRecognitionActive = false;
       }
@@ -3328,7 +3328,7 @@
       return code;
     }
 
-    const SILENCE_ENDPOINT_MS = 900; // Snappy 900ms endpointing for realistic phone call feel
+    const SILENCE_ENDPOINT_MS = 750; // Snappy 750ms endpointing for immediate phone call responsiveness
 
     window.finishFarmerSpeechEarly = function() {
       if (farmerSilenceEndpointTimer) {
@@ -3486,18 +3486,18 @@
       if (compactLen < 2) return false;
       // Reject filler/noise syllables ("आ", "ह", "हम्", "uh", "um", "ah") unless explicitly confirmed clear speech
       if (/^(आ|अ|इ|उ|ए|ओ|ह|हम्|hmm+|uh+|um+|ah+|er+|mm+)$/i.test(cleaned)) return false;
-      if (typeof confidence === 'number' && confidence > 0 && confidence < 0.45) return false;
-      // Non-final ambient noise must never auto-dispatch short fragments
+      if (typeof confidence === 'number' && confidence > 0 && confidence < 0.20) return false;
+      // Accept short 2-word mobile interim phrases cleanly
       if (!hasFinalChunk) {
         const words = cleaned.split(' ').filter(Boolean);
-        return words.length >= 3 && compactLen >= 12 && (!confidence || confidence >= 0.55);
+        return (words.length >= 2 && compactLen >= 5) || compactLen >= 8;
       }
       return true;
     }
 
     function matchesRecentExpertEcho(spoken) {
       const cleanSpoken = (spoken || '').toLowerCase().replace(/[।?!,\.\-:]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!cleanSpoken) return false;
+      if (!cleanSpoken || cleanSpoken.length < 4) return false;
       const refs = [];
       if (lastSpokenExpertText) refs.push(lastSpokenExpertText);
       if (callSessionContext && Array.isArray(callSessionContext.spokenTexts)) {
@@ -3507,10 +3507,10 @@
       for (const refText of refs) {
         const cleanRef = (refText || '').toLowerCase().replace(/[।?!,\.\-:]/g, ' ').replace(/\s+/g, ' ').trim();
         if (!cleanRef) continue;
-        if (cleanRef.includes(cleanSpoken)) return true;
-        if (spokenTokens.length > 0) {
+        if (cleanSpoken.length >= 18 && cleanRef.includes(cleanSpoken)) return true;
+        if (spokenTokens.length >= 3) {
           const hits = spokenTokens.filter(tok => cleanRef.includes(tok)).length;
-          if ((hits / spokenTokens.length) >= 0.45) return true;
+          if ((hits / spokenTokens.length) >= 0.75) return true;
         }
       }
       return false;
@@ -3566,8 +3566,8 @@
           const conf = typeof alt.confidence === 'number' ? alt.confidence : 0;
           if (conf > maxConf) maxConf = conf;
           if (res.isFinal) {
-            if (conf > 0 && conf < 0.45) {
-              // Drop very low-confidence noise bursts permanently from this turn
+            if (conf > 0 && conf < 0.20) {
+              // Drop sub-20% low-confidence noise bursts permanently from this turn
               recognizedTurnStartIndex = i + 1;
               continue;
             }
@@ -3586,8 +3586,8 @@
         const combined = (finalTranscript + interimTranscript).replace(/([^\s]+)\s+\1/gi, '$1').trim();
         if (!combined) return;
 
-        // Post-speech residual room/Bluetooth echo filter (4.5s tail protection)
-        const inEchoTailWindow = (Date.now() - lastExpertSpeechEndedAt) < 4500;
+        // Post-speech residual room echo filter (1.2s tail protection only, never blocking direct user answers)
+        const inEchoTailWindow = (Date.now() - lastExpertSpeechEndedAt) < 1200;
         if (inEchoTailWindow && matchesRecentExpertEcho(combined)) {
           console.log('[EchoFilter] Ignored residual speaker reflection:', combined);
           recognizedTurnStartIndex = event.results.length;
@@ -3600,9 +3600,8 @@
         const hasFinalChunk = finalTranscript.trim().length > 0 || hasConfirmedFinalSegment;
         const canSubmitUtterance = isValidHumanUtterance(combined, hasFinalChunk, maxConf);
         if (!canSubmitUtterance && !hasFinalChunk) {
-          // Ignore transient non-human room noise / short unfinalized blips without disturbing or submitting
           const cleanedNoise = combined.replace(/[^\p{L}\p{N}]/gu, '');
-          if (cleanedNoise.length < 2 || (maxConf > 0 && maxConf < 0.45)) {
+          if (cleanedNoise.length < 2 || (maxConf > 0 && maxConf < 0.20)) {
             return;
           }
         }
@@ -3629,9 +3628,9 @@
           farmerSilenceEndpointTimer = null;
         }
 
-        // Only auto-endpoint when human speech actually finalized or is an unambiguous multi-word phrase!
+        // Fast mobile endpointing: 750ms after finalized chunk, 1450ms for interim phrases
         if (canSubmitUtterance) {
-          const endpointDelay = hasFinalChunk ? SILENCE_ENDPOINT_MS : 2200;
+          const endpointDelay = hasFinalChunk ? SILENCE_ENDPOINT_MS : 1450;
           farmerSilenceEndpointTimer = setTimeout(() => {
             if (!isCallActive || isCallSpeaking || recognitionPausedByTTS || isCallMicMuted) return;
             console.log('[TurnTaking Endpointing] Farmer stopped speaking:', combined);
@@ -3647,9 +3646,8 @@
           clearTimeout(farmerSilenceEndpointTimer);
           farmerSilenceEndpointTimer = null;
         }
-        // Only flush on onend if genuine FINAL speech was confirmed (never submit leftover interim noise on abort/timeout!)
+        // Flush valid buffered speech when Android Chrome closes recognition on sentence end
         if (
-          hasConfirmedFinalSegment &&
           activeFarmerSpeechBuffer &&
           isFarmerSpeakingActive &&
           !recognitionPausedByTTS &&
@@ -3665,15 +3663,12 @@
           const indicator = document.getElementById('callListeningIndicator');
           if (indicator) indicator.style.display = 'none';
         }
-        if (isCallActive && !isCallMicMuted && !recognitionPausedByTTS && !isCallSpeaking) {
-          callRecognitionRestartAttempts++;
-          if (callRecognitionRestartAttempts <= 6) {
-            setTimeout(() => {
-              if (isCallActive && !isCallMicMuted && !recognitionPausedByTTS && !isCallSpeaking && !isCallRecognitionActive && callRecognition) {
-                try { callRecognition.start(); } catch (e) {}
-              }
-            }, 180);
-          }
+        if (isCallActive && !isCallMicMuted && !recognitionPausedByTTS && !isCallSpeaking && callRecognitionRestartAttempts < 90) {
+          setTimeout(() => {
+            if (isCallActive && !isCallMicMuted && !recognitionPausedByTTS && !isCallSpeaking && !isCallRecognitionActive && callRecognition) {
+              try { callRecognition.start(); } catch (e) {}
+            }
+          }, 200);
         }
       };
 
@@ -3681,9 +3676,10 @@
         if (e.error !== 'no-speech' && e.error !== 'aborted') {
           console.warn('Call speech error:', e.error);
         }
-        if (e.error === 'not-allowed' || e.error === 'audio-capture' || e.error === 'service-not-allowed') {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
           isCallRecognitionActive = false;
           callRecognitionRestartAttempts = 99;
+          toast('कृपया ब्राउज़र सेटिंग में माइक्रोफ़ोन की अनुमति (Allow Mic) दें', 'warning');
         }
       };
 
@@ -5046,15 +5042,25 @@
           btnMic.classList.remove('recording');
         };
 
-        speechRecognition.onerror = () => {
+        speechRecognition.onerror = (ev) => {
           isMicRecording = false;
           btnMic.classList.remove('recording');
+          if (ev && ev.error === 'no-speech') {
+            toast('आवाज़ स्पष्ट नहीं आई — माइक के पास फिर से बोलें', 'info');
+          } else if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+            toast('कृपया ब्राउज़र में माइक्रोफ़ोन की अनुमति (Allow Mic) दें', 'warning');
+          } else if (ev && ev.error !== 'aborted') {
+            toast('माइक एरर, कृपया दोबारा प्रयास करें', 'warning');
+          }
         };
 
         btnMic?.addEventListener('click', () => {
           if (isMicRecording) {
             try { speechRecognition.stop(); } catch (_) {}
           } else {
+            const selCode = (document.getElementById('expertLangSelect')?.value || 'auto');
+            const cCode = selCode !== 'auto' ? selCode : (localStorage.getItem('agro_preferred_lang') || currentLang() || 'hi');
+            speechRecognition.lang = SPEECH_LOCALE[cCode.split('-')[0].trim().toLowerCase()] || 'hi-IN';
             try { speechRecognition.start(); } catch (_) {}
           }
         });
