@@ -2765,8 +2765,8 @@
       'critAlertSeverityPill', 'critAlertDateBadge', 'critAlertTitle',
       'critAlertSubtitle', 'critAlertAreaText', 'critAlertCropText',
       'critAlertWeatherText', 'critAlertActionsList', 'alertAreaQuickSelect',
-      'weatherTemp', 'weatherDesc', 'weatherLocation', 'greetingText', 'greetingSubtext',
-      'gpsLocateLabel', 'dashVoiceIcon', 'dashVoiceText'
+      'weatherTemp', 'weatherLocation', 'greetingText', 'greetingSubtext',
+      'dashVoiceIcon', 'dashVoiceText'
     ]);
     const _LISTEN_LABELS = {
       hi: 'आवाज़ में सुनें', en: 'Listen in Voice', mr: 'आवाजात ऐका',
@@ -2801,7 +2801,7 @@
         voiceTxt.textContent = _LISTEN_LABELS[targetLang] || _LISTEN_LABELS.hi;
       }
 
-      const root = document.getElementById('homeContent') || document.querySelector('.farmer-content');
+      const root = document.querySelector('.farmer-app') || document.getElementById('homeContent') || document.querySelector('.farmer-content');
       if (!root) return;
 
       // Collect translatable leaf text nodes (skip dynamic API fields, inputs, selects, language pickers)
@@ -2811,7 +2811,7 @@
           if (!node.nodeValue || !_hasTranslatableText(node.nodeValue)) return NodeFilter.FILTER_REJECT;
           let p = node.parentElement;
           while (p && p !== root) {
-            if (p.id && (_DYNAMIC_ALERT_IDS.has(p.id) || p.id === 'langQuickBar' || p.id === 'dailyAdvisoryText')) {
+            if (p.id && (_DYNAMIC_ALERT_IDS.has(p.id) || p.id === 'langQuickBar')) {
               return NodeFilter.FILTER_REJECT;
             }
             const tag = p.tagName;
@@ -2840,15 +2840,31 @@
         return;
       }
 
-      const cacheKey = `agro_ui_tr_v1_${targetLang}`;
+      const cacheKey = `agro_ui_tr_v3_${targetLang}`;
       let localMap = {};
       try { localMap = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (_) {}
+
+      const applyNow = () => {
+        nodes.forEach((node) => {
+          const rawOrig = _uiOrigTextMap.get(node) || '';
+          const trimmed = rawOrig.trim();
+          const translated = localMap[trimmed];
+          if (translated && !(targetLang === 'en' && /[\u0900-\u097F]/.test(trimmed) && translated === trimmed)) {
+            const lead = rawOrig.match(/^\s*/)?.[0] || '';
+            const trail = rawOrig.match(/\s*$/)?.[0] || '';
+            node.nodeValue = `${lead}${translated}${trail}`;
+          }
+        });
+      };
+      applyNow();
 
       const uniqueMissing = [];
       const seenMissing = new Set();
       nodes.forEach((node) => {
         const origTrim = (_uiOrigTextMap.get(node) || '').trim();
-        if (origTrim && !localMap[origTrim] && !seenMissing.has(origTrim)) {
+        const curTr = localMap[origTrim];
+        const invalidCached = targetLang === 'en' && /[\u0900-\u097F]/.test(origTrim) && curTr === origTrim;
+        if (origTrim && (!curTr || invalidCached) && !seenMissing.has(origTrim)) {
           seenMissing.add(origTrim);
           uniqueMissing.push(origTrim);
         }
@@ -2856,23 +2872,9 @@
 
       if (uniqueMissing.length > 0) {
         try {
-          const apiBase = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate';
-          // Translate in batches of 80 strings so even rich dashboards convert in 1-2 quick calls
-          for (let i = 0; i < uniqueMissing.length; i += 80) {
-            const chunk = uniqueMissing.slice(i, i + 80);
-            const res = await fetch(apiBase, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ lang: targetLang, texts: chunk })
-            });
-            if (res.ok) {
-              const data = await res.json();
-              const trList = data?.translations || [];
-              chunk.forEach((src, idx) => {
-                if (trList[idx]) localMap[src] = trList[idx];
-              });
-            }
-          }
+          const { translateBatch } = await import('../js/core/translator.js');
+          const translatedMap = await translateBatch(uniqueMissing, targetLang);
+          Object.assign(localMap, translatedMap);
           try { localStorage.setItem(cacheKey, JSON.stringify(localMap)); } catch (_) {}
         } catch (e) {
           console.warn('[i18n] Batch UI translate fallback:', e);
@@ -2936,6 +2938,37 @@
             <span>${step}</span>
           </div>
         `).join('');
+      }
+
+      // Client-side backup translation if backend critical-alert returned untranslated Devanagari for non-Hindi language
+      if (!['hi', 'bho', 'mai'].includes(activeLang)) {
+        const dynamicFields = [
+          a.verified_source, a.section, a.severity_level, a.date_label,
+          a.title, a.subtitle, a.area_full, a.crop_label, a.weather?.summary,
+          ...(Array.isArray(a.actions) ? a.actions.map(s => String(s).replace(/<[^>]+>/g, '').trim()) : [])
+        ].filter(v => v && /[\u0900-\u097F]/.test(v));
+        if (dynamicFields.length > 0) {
+          import('../js/core/translator.js').then(async ({ translateBatch }) => {
+            const tr = await translateBatch(dynamicFields, activeLang);
+            if ((currentLang() || activeLang).split('-')[0].toLowerCase() !== activeLang) return;
+            const trv = (s) => (s && tr[String(s).trim()]) || s;
+            setTxt('critAlertVerifiedSource', trv(a.verified_source) || 'ICAR-KVK Live Area Alert');
+            setTxt('critAlertSectionPill', `🏷️ ${trv(a.section) || 'Crop Advisory'}`);
+            setTxt('critAlertSeverityPill', trv(a.severity_level) || 'LIVE ALERT');
+            setTxt('critAlertDateBadge', `📅 ${trv(a.date_label) || ''}`);
+            setTxt('critAlertTitle', trv(a.title) || '');
+            setTxt('critAlertSubtitle', trv(a.subtitle) || '');
+            setTxt('critAlertAreaText', trv(a.area_full) || '--');
+            setTxt('critAlertCropText', trv(a.crop_label) || '--');
+            setTxt('critAlertWeatherText', trv(a.weather?.summary) || '--');
+            if (actionsEl && Array.isArray(a.actions)) {
+              actionsEl.innerHTML = a.actions.map((step, idx) => {
+                const plain = String(step).replace(/<[^>]+>/g, '').trim();
+                return `<div style="display: flex; align-items: flex-start; gap: 6px;"><span style="color: #16A34A; font-weight: 900;">${idx + 1}.</span><span>${trv(plain)}</span></div>`;
+              }).join('');
+            }
+          }).catch(() => {});
+        }
       }
 
       const moreBtn = document.getElementById('btnCritAlertFullNotif');
@@ -3481,7 +3514,11 @@
 
         const timeEl = document.getElementById('realtimeStatusText');
         if (timeEl) {
-          timeEl.textContent = `100% रीयल-टाइम डेटा सक्रिय • उपग्रह व APMC सिंक (${data.time || new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })})`;
+          const tNow = data.time || new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+          const curL = (currentLang() || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].toLowerCase();
+          timeEl.textContent = curL === 'en'
+            ? `100% Live Data Active • Satellite & APMC Sync (${tNow})`
+            : `100% रीयल-टाइम डेटा सक्रिय • उपग्रह व APMC सिंक (${tNow})`;
         }
       } catch (err) {
         console.warn('Realtime market fetch note:', err);
@@ -3519,7 +3556,7 @@
       const label = document.getElementById('gpsLocateLabel');
       const activeLang = (currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
 
-      if (label) label.textContent = '🛰️ खोज रहे हैं...';
+      if (label) label.textContent = activeLang === 'en' ? '🛰️ Locating...' : '🛰️ खोज रहे हैं...';
       if (btn) btn.style.opacity = '0.75';
 
       let lat = null;
@@ -3615,6 +3652,7 @@
     // 4. Scientific Irrigation Demand (FAO-56 Penman-Monteith Model)
     function calculateRealIrrigation(weather, kc = 1.15) {
       if (!weather) return;
+      const isEnIrr = (currentLang() || '').split('-')[0].trim().toLowerCase() === 'en';
       const c = weather.current || {};
       const rain = c.precipitation || 0;
       const dailyEt0 = weather.daily?.et0_fao_evapotranspiration?.[0] || weather.daily?.et0?.[0] || 3.8;
@@ -3623,23 +3661,23 @@
       const litersPerAcre = Math.round(waterDeficit * 4046.86);
 
       const litBadge = document.getElementById('irrigationLitersBadge');
-      if (litBadge) litBadge.textContent = `~${litersPerAcre.toLocaleString('en-IN')} ली / एकड़`;
+      if (litBadge) litBadge.textContent = isEnIrr ? `~${litersPerAcre.toLocaleString('en-IN')} L / Acre` : `~${litersPerAcre.toLocaleString('en-IN')} ली / एकड़`;
 
       const demandText = document.getElementById('irrigationDemandText');
       if (demandText) {
-        demandText.textContent = `💧 आज का वाष्पोत्सर्जन: ${dailyEt0} मिमी • वर्षा: ${rain} मिमी • शुद्ध जल कमी: ${waterDeficit} मिमी`;
+        demandText.textContent = isEnIrr ? `💧 Today's Evapotranspiration: ${dailyEt0} mm • Rain: ${rain} mm • Net Water Deficit: ${waterDeficit} mm` : `💧 आज का वाष्पोत्सर्जन: ${dailyEt0} मिमी • वर्षा: ${rain} मिमी • शुद्ध जल कमी: ${waterDeficit} मिमी`;
       }
 
       const recText = document.getElementById('irrigationRecommendationText');
       if (recText) {
         if (waterDeficit > 6) {
-          recText.textContent = '⚠️ उच्च जल तनाव: भूमि में नमी कम हो रही है। आज शाम या कल सुबह सिंचाई अनिवार्य है!';
+          recText.textContent = isEnIrr ? '⚠️ High Water Stress: Soil moisture is dropping. Irrigate urgently this evening or tomorrow morning!' : '⚠️ उच्च जल तनाव: भूमि में नमी कम हो रही है। आज शाम या कल सुबह सिंचाई अनिवार्य है!';
           recText.style.color = '#B91C1C';
         } else if (waterDeficit > 3) {
-          recText.textContent = '✓ मध्यम जल मांग: कल्ले फूटने हेतु आगामी 2-3 दिनों में हल्की सिंचाई की योजना बनाएं।';
+          recText.textContent = isEnIrr ? '✓ Moderate Water Demand: Plan a light irrigation over the next 2–3 days for tillering.' : '✓ मध्यम जल मांग: कल्ले फूटने हेतु आगामी 2-3 दिनों में हल्की सिंचाई की योजना बनाएं।';
           recText.style.color = '#047857';
         } else {
-          recText.textContent = '✓ पर्याप्त नमी: मिट्टी में पर्याप्त जल उपलब्ध है। अभी अतिरिक्त सिंचाई की आवश्यकता नहीं है।';
+          recText.textContent = isEnIrr ? '✓ Adequate Moisture: Sufficient water is available in the soil. No extra irrigation needed right now.' : '✓ पर्याप्त नमी: मिट्टी में पर्याप्त जल उपलब्ध है। अभी अतिरिक्त सिंचाई की आवश्यकता नहीं है।';
           recText.style.color = '#15803D';
         }
       }
@@ -3671,14 +3709,21 @@
       const locParts = [p?.district || localStorage.getItem('agro_user_district') || '', p?.state || localStorage.getItem('agro_user_state') || ''].filter(Boolean);
       const userDistrict = locParts.join(', ') || 'भारत (India)';
 
+      const curUiLang = (currentLang() || p?.lang || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].toLowerCase();
       const hour = new Date().getHours();
-      let greeting = hour < 12 ? 'सुप्रभात' : hour < 17 ? 'नमस्ते' : 'शुभ संध्या';
+      let greeting = curUiLang === 'en'
+        ? (hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening')
+        : (hour < 12 ? 'सुप्रभात' : hour < 17 ? 'नमस्ते' : 'शुभ संध्या');
       let sub = hour < 12 ? 'Good Morning! Let\'s check your farm today' :
         hour < 17 ? 'Good Afternoon! Your farm updates are ready' :
           'Good Evening! Here\'s your daily farm summary';
 
       const gText = document.getElementById('greetingText');
-      if (gText) gText.textContent = userName ? `${greeting}, ${userName} जी! 🙏` : `${greeting}, किसान साथी! 🙏`;
+      if (gText) {
+        gText.textContent = curUiLang === 'en'
+          ? (userName ? `${greeting}, ${userName}! 🙏` : `${greeting}, Farmer Friend! 🙏`)
+          : (userName ? `${greeting}, ${userName} जी! 🙏` : `${greeting}, किसान साथी! 🙏`);
+      }
       const gSub = document.getElementById('greetingSubtext');
       if (gSub) gSub.textContent = sub;
       const wLoc = document.getElementById('weatherLocation');
@@ -3702,6 +3747,9 @@
       const savedLat = p?.lat || localStorage.getItem('agro_user_lat') || null;
       const savedLon = p?.lon || localStorage.getItem('agro_user_lon') || null;
 
+      const savedLang = (currentLang() || p?.lang || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      const initialTrPromise = (savedLang !== 'hi') ? translateDashboardUI(savedLang) : Promise.resolve();
+
       await fetchRealtimeMarketPrices();
       renderCropHealth();
       calculateFertilizerDosage();
@@ -3709,7 +3757,6 @@
       renderIoTMini();
       renderActivityFeed();
 
-      const savedLang = (currentLang() || p?.lang || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
       const alertData = await loadAreaCriticalAlert({
         district: rawDistrict,
         state: rawState,
@@ -3718,8 +3765,9 @@
         lon: savedLon,
         lang: savedLang
       });
+      await initialTrPromise;
       if (savedLang !== 'hi') {
-        translateDashboardUI(savedLang);
+        await translateDashboardUI(savedLang);
       }
       const activeLat = Number(savedLat || alertData?.primary_alert?.lat || 23.2599);
       const activeLon = Number(savedLon || alertData?.primary_alert?.lon || 77.4126);
@@ -3728,6 +3776,9 @@
 
       initLiveOutbreakMap(activeLat, activeLon);
       await fetchWeatherData(activeLat, activeLon, activeLabel);
+      if (savedLang !== 'hi') {
+        await translateDashboardUI(savedLang);
+      }
 
       // Real-Time 100% Live Periodic Synchronisation (No Simulated Math)
       setInterval(fetchRealtimeMarketPrices, 30000);
@@ -3749,7 +3800,8 @@
         if (tempEl) tempEl.textContent = `${Math.round(c.temp)}°`;
 
         const descEl = document.getElementById('weatherDesc');
-        if (descEl) descEl.textContent = c.hi || c.en;
+        const isEnWeather = (currentLang() || '').split('-')[0].trim().toLowerCase() === 'en';
+        if (descEl) descEl.textContent = isEnWeather ? (c.en || c.hi) : (c.hi || c.en);
 
         const locEl = document.getElementById('weatherLocation');
         if (locEl) locEl.textContent = locationLabel;
@@ -3811,22 +3863,28 @@
         const elNdvi = document.getElementById('telemetryNdvi');
         if (elNdvi) elNdvi.textContent = ndviVal.toFixed(2);
         const elNdviStatus = document.getElementById('telemetryNdviStatus');
-        if (elNdviStatus) elNdviStatus.textContent = ndviVal >= 0.7 ? '🌿 स्वस्थ सघन फसल' : '⚠️ हल्का बायोमास तनाव';
+        if (elNdviStatus) elNdviStatus.textContent = isEnWeather
+          ? (ndviVal >= 0.7 ? '🌿 Healthy Dense Crop' : '⚠️ Mild Biomass Stress')
+          : (ndviVal >= 0.7 ? '🌿 स्वस्थ सघन फसल' : '⚠️ हल्का बायोमास तनाव');
 
         const elSoilMoist = document.getElementById('telemetrySoilMoist');
         if (elSoilMoist) elSoilMoist.textContent = moistRoot + '%';
         const elSoilMoistStatus = document.getElementById('telemetrySoilMoistStatus');
-        if (elSoilMoistStatus) elSoilMoistStatus.textContent = moistRoot > 35 ? '💧 फील्ड कैपेसिटी' : '⚠️ सिंचाई आवश्यक';
+        if (elSoilMoistStatus) elSoilMoistStatus.textContent = isEnWeather
+          ? (moistRoot > 35 ? '💧 Field Capacity' : '⚠️ Irrigation Needed')
+          : (moistRoot > 35 ? '💧 फील्ड कैपेसिटी' : '⚠️ सिंचाई आवश्यक');
 
         const elSoilTemp = document.getElementById('telemetrySoilTemp');
         if (elSoilTemp) elSoilTemp.textContent = soilTemp + '°C';
         const elSoilTempStatus = document.getElementById('telemetrySoilTempStatus');
-        if (elSoilTempStatus) elSoilTempStatus.textContent = (soilTemp >= 20 && soilTemp <= 30) ? '🌡️ जड़ विकास अनुकूल' : 'तापमान निगरानी रखें';
+        if (elSoilTempStatus) elSoilTempStatus.textContent = isEnWeather
+          ? ((soilTemp >= 20 && soilTemp <= 30) ? '🌡️ Optimal Root Growth' : 'Monitor Temperature')
+          : ((soilTemp >= 20 && soilTemp <= 30) ? '🌡️ जड़ विकास अनुकूल' : 'तापमान निगरानी रखें');
 
         const elEt0 = document.getElementById('telemetryEt0');
         if (elEt0) elEt0.textContent = dailyEt0 + 'mm';
         const elEt0Status = document.getElementById('telemetryEt0Status');
-        if (elEt0Status) elEt0Status.textContent = '☀️ दैनिक जल मांग';
+        if (elEt0Status) elEt0Status.textContent = isEnWeather ? '☀️ Daily Water Demand' : '☀️ दैनिक जल मांग';
 
         calculateRealIrrigation(weather, CROP_STAGES[currentCropKey]?.kc || 1.15);
 
@@ -3845,6 +3903,7 @@
 
     // -------------------------------------------------- Daily AI Agro Advisory Logic
     function updateAgroAdvisory(weather) {
+      const isEnWeather = (currentLang() || '').split('-')[0].trim().toLowerCase() === 'en';
       const c = weather?.current || {};
       const rain = c.precipitation || 0;
       const wind = c.windSpeed || 12;
@@ -3857,22 +3916,28 @@
 
       const spraySafe = wind < 15 && rain === 0;
       if (badgeSpray) {
-        badgeSpray.textContent = spraySafe ? '✅ उत्तम समय (Safe)' : '🚫 स्थगित रखें (हवा/बारिश)';
+        badgeSpray.textContent = isEnWeather
+          ? (spraySafe ? '✅ Optimal Time (Safe)' : '🚫 Postpone (Wind/Rain)')
+          : (spraySafe ? '✅ उत्तम समय (Safe)' : '🚫 स्थगित रखें (हवा/बारिश)');
         badgeSpray.style.color = spraySafe ? 'var(--success)' : 'var(--danger)';
       }
 
       const irrNeeded = humidity < 50 && rain === 0;
       if (badgeIrr) {
-        badgeIrr.textContent = irrNeeded ? '💧 24 घंटे में करें' : '💧 2 दिन न करें (नमी भरपूर)';
+        badgeIrr.textContent = isEnWeather
+          ? (irrNeeded ? '💧 Irrigate in 24 hrs' : '💧 Skip for 2 days (Good Moisture)')
+          : (irrNeeded ? '💧 24 घंटे में करें' : '💧 2 दिन न करें (नमी भरपूर)');
         badgeIrr.style.color = irrNeeded ? 'var(--harvest-amber-dark)' : 'var(--sky-blue-dark)';
       }
 
       if (badgeMandi) {
-        badgeMandi.textContent = '📈 रोककर बेचें (+₹150)';
+        badgeMandi.textContent = isEnWeather ? '📈 Hold & Sell Later (+₹150)' : '📈 रोककर बेचें (+₹150)';
       }
 
       if (textAdv) {
-        textAdv.textContent = `हवा की गति ${Math.round(wind)} km/h और आर्द्रता ${humidity}% है। ${spraySafe ? 'कीटनाशक व सूक्ष्म पोषक तत्वों के छिड़काव के लिए आज का मौसम उत्तम है।' : 'हवा या बारिश की आशंका के कारण आज छिड़काव टालें।'} पहली सिंचाई के बाद 25-30 किलो यूरिया प्रति एकड़ दें।`;
+        textAdv.textContent = isEnWeather
+          ? `Wind speed is ${Math.round(wind)} km/h and humidity is ${humidity}%. ${spraySafe ? "Today's weather is ideal for pesticide and micronutrient spraying." : 'Avoid spraying today due to wind or rain risk.'} Apply 25-30 kg Urea per acre after the first irrigation.`
+          : `हवा की गति ${Math.round(wind)} km/h और आर्द्रता ${humidity}% है। ${spraySafe ? 'कीटनाशक व सूक्ष्म पोषक तत्वों के छिड़काव के लिए आज का मौसम उत्तम है।' : 'हवा या बारिश की आशंका के कारण आज छिड़काव टालें।'} पहली सिंचाई के बाद 25-30 किलो यूरिया प्रति एकड़ दें।`;
       }
     }
 
@@ -4055,7 +4120,7 @@
               dashArray: '5, 7',
               fillColor: '#F59E0B',
               fillOpacity: 0.04
-            }).addTo(liveMapInstance).bindTooltip('25 km मध्यम जोखिम दायरा', { direction: 'top' });
+            }).addTo(liveMapInstance).bindTooltip((currentLang() || '').startsWith('en') ? '25 km Moderate Risk Zone' : '25 km मध्यम जोखिम दायरा', { direction: 'top' });
 
             window.L.circle([farmLat, farmLon], {
               radius: 50000,
@@ -4064,15 +4129,16 @@
               dashArray: '6, 8',
               fillColor: '#EF4444',
               fillOpacity: 0.02
-            }).addTo(liveMapInstance).bindTooltip('50 km रडार निगरानी सीमा', { direction: 'top' });
+            }).addTo(liveMapInstance).bindTooltip((currentLang() || '').startsWith('en') ? '50 km Radar Monitoring Range' : '50 km रडार निगरानी सीमा', { direction: 'top' });
 
             // Farm beacon pin
+            const isEnBeacon = (currentLang() || '').split('-')[0].trim().toLowerCase() === 'en';
             const farmBeaconIcon = window.L.divIcon({
               className: 'farm-beacon-icon',
               html: `
                 <div class="farm-beacon-pulse"></div>
                 <div class="farm-beacon-pin">🏡</div>
-                <div class="farm-beacon-label">📍 आपका खेत</div>
+                <div class="farm-beacon-label">${isEnBeacon ? '📍 Your Farm' : '📍 आपका खेत'}</div>
               `,
               iconSize: [44, 44],
               iconAnchor: [22, 22]
@@ -4080,8 +4146,8 @@
             window.L.marker([farmLat, farmLon], { icon: farmBeaconIcon }).addTo(liveMapInstance)
               .bindPopup(`
                 <div style="font-family: inherit; font-size: 12px; line-height: 1.4; padding: 2px;">
-                  <strong style="color: #15803D; font-size: 13px;">🏡 आपका खेत (Your Farm)</strong><br>
-                  <span>सुरक्षा निगरानी केंद्र • 50km रेडियस</span>
+                  <strong style="color: #15803D; font-size: 13px;">🏡 ${isEnBeacon ? 'Your Farm' : 'आपका खेत (Your Farm)'}</strong><br>
+                  <span>${isEnBeacon ? 'Security Monitoring Center • 50km Radius' : 'सुरक्षा निगरानी केंद्र • 50km रेडियस'}</span>
                 </div>
               `);
 

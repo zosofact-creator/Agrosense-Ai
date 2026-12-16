@@ -1829,7 +1829,7 @@
       speakNatural(textToSpeak, {
         persona: activePersona.id,
         gender: activePersona.gender,
-        lang: 'hi',
+        lang: (localStorage.getItem('agro_preferred_lang') || document.documentElement.lang || 'hi'),
         onEnd: () => {
           if (btn) btn.classList.remove('speaking');
         }

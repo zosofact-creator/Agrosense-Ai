@@ -1901,6 +1901,7 @@ def _gt_single(text, tl):
         "https://translate.googleapis.com/translate_a/single"
         f"?client=gtx&sl={sl}&tl={urllib.parse.quote(tl)}&dt=t&q={urllib.parse.quote(src_str)}"
     )
+    # Try Google Translate primary + clients5 mirror, then MyMemory (<=450 chars)
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=6.0) as resp:
@@ -1912,18 +1913,33 @@ def _gt_single(text, tl):
     except Exception:
         pass
 
-    # Fallback: MyMemory API if Google endpoint rate-limits datacenter IPs
     try:
-        mm_sl = "hi" if has_deva else "en"
-        mm_url = f"https://api.mymemory.translated.net/get?q={urllib.parse.quote(src_str)}&langpair={mm_sl}|{urllib.parse.quote(tl)}"
-        req2 = urllib.request.Request(mm_url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req2, timeout=6.0) as resp2:
-            mm_data = json.loads(resp2.read().decode("utf-8", errors="ignore"))
-        mm_txt = ((mm_data or {}).get("responseData") or {}).get("translatedText")
-        if mm_txt and "MYMEMORY WARNING" not in str(mm_txt):
-            return str(mm_txt)
+        c5_url = (
+            "https://clients5.google.com/translate_a/single"
+            f"?client=dict-chrome-ex&sl={sl}&tl={urllib.parse.quote(tl)}&q={urllib.parse.quote(src_str)}"
+        )
+        req_c5 = urllib.request.Request(c5_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req_c5, timeout=6.0) as resp_c5:
+            data_c5 = json.loads(resp_c5.read().decode("utf-8", errors="ignore"))
+        if isinstance(data_c5, list) and data_c5 and isinstance(data_c5[0], list):
+            out_c5 = "".join(str(seg[0]) for seg in data_c5[0] if isinstance(seg, list) and seg and seg[0])
+            if out_c5 and (not has_deva or out_c5.strip() != src_str.strip()):
+                return out_c5
     except Exception:
         pass
+
+    if len(src_str) <= 450:
+        try:
+            mm_sl = "hi" if has_deva else "en"
+            mm_url = f"https://api.mymemory.translated.net/get?q={urllib.parse.quote(src_str)}&langpair={mm_sl}|{urllib.parse.quote(tl)}"
+            req2 = urllib.request.Request(mm_url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req2, timeout=6.0) as resp2:
+                mm_data = json.loads(resp2.read().decode("utf-8", errors="ignore"))
+            mm_txt = ((mm_data or {}).get("responseData") or {}).get("translatedText")
+            if mm_txt and "MYMEMORY WARNING" not in str(mm_txt) and (not has_deva or str(mm_txt).strip() != src_str.strip()):
+                return str(mm_txt)
+        except Exception:
+            pass
     raise RuntimeError("Translation backend temporarily unavailable")
 
 
@@ -1992,7 +2008,9 @@ def translate_texts(texts, target_lang="hi"):
             for idx_orig, src_txt, tr_pair in zip(chunk_idxs, chunk_vals, translated_parts):
                 tr_txt, ok_flag = tr_pair
                 final_txt = tr_txt or src_txt
-                if ok_flag:
+                is_deva_src = bool(re.search(r"[\u0900-\u097F]", src_txt))
+                actually_changed = (not is_deva_src) or (final_txt.strip() != src_txt.strip()) or tl in ("mr", "bho", "mai")
+                if ok_flag and actually_changed:
                     _TRANS_CACHE[(tl, src_txt)] = (now_ts, final_txt)
                 out[idx_orig] = final_txt
 

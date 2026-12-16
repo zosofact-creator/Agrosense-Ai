@@ -10,6 +10,7 @@ import { getProfile, setSetting, getSetting } from '../core/store.js';
 import { registerServiceWorker, watchConnection } from '../core/sw-register.js';
 import { renderBottomNav, renderDesktopNav, initHeader, bindNavLinks, currentRoute, navigateTo } from '../core/nav.js';
 import { requireUnlocked, touchSession } from '../core/auth.js';
+import { translateBatch } from '../core/translator.js';
 
 export { setLanguage, currentLang, SPEECH_LOCALE, LANGUAGES, LANGUAGE_WELCOME_VOICE, t };
 
@@ -101,22 +102,8 @@ async function applyUniversalPageTranslation(langId) {
 
   if (missing.length > 0) {
     try {
-      const apiUrl = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate';
-      for (let i = 0; i < missing.length; i += 70) {
-        const chunk = missing.slice(i, i + 70);
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lang: langId, texts: chunk })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const trs = data?.translations || [];
-          chunk.forEach((src, idx) => {
-            if (trs[idx]) map[src] = trs[idx];
-          });
-        }
-      }
+      const fresh = await translateBatch(missing, langId);
+      Object.assign(map, fresh);
       try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch (_) {}
     } catch (_) {}
   }

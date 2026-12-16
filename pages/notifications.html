@@ -221,18 +221,18 @@
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <label for="notifAreaSelect" style="font-size:12px; font-weight:800; color:#0F172A;">📍 आपका क्षेत्र:</label>
             <select id="notifAreaSelect" aria-label="अलर्ट के लिए क्षेत्र चुनें" style="flex:1; min-width:190px; background:#FFFFFF; color:#0F172A; border:1.5px solid #86EFAC; border-radius:10px; padding:7px 10px; font-size:12px; font-weight:800;">
-              <option value="पटना|बिहार">पटना, बिहार</option>
-              <option value="नासिक|महाराष्ट्र">नासिक, महाराष्ट्र</option>
               <option value="पुणे|महाराष्ट्र">पुणे, महाराष्ट्र</option>
-              <option value="लखनऊ|उत्तर प्रदेश">लखनऊ, उत्तर प्रदेश</option>
-              <option value="वाराणसी|उत्तर प्रदेश">वाराणसी, उत्तर प्रदेश</option>
+              <option value="नासिक|महाराष्ट्र">नासिक, महाराष्ट्र</option>
               <option value="इंदौर|मध्य प्रदेश">इंदौर, मध्य प्रदेश</option>
               <option value="भोपाल|मध्य प्रदेश">भोपाल, मध्य प्रदेश</option>
+              <option value="लखनऊ|उत्तर प्रदेश">लखनऊ, उत्तर प्रदेश</option>
+              <option value="वाराणसी|उत्तर प्रदेश">वाराणसी, उत्तर प्रदेश</option>
               <option value="जयपुर|राजस्थान">जयपुर, राजस्थान</option>
+              <option value="अहमदाबाद|गुजरात">अहमदाबाद, गुजरात</option>
               <option value="लुधियाना|पंजाब">लुधियाना, पंजाब</option>
               <option value="करनाल|हरियाणा">करनाल, हरियाणा</option>
               <option value="रांची|झारखंड">रांची, झारखंड</option>
-              <option value="अहमदाबाद|गुजरात">अहमदाबाद, गुजरात</option>
+              <option value="पटना|बिहार">पटना, बिहार</option>
               <option value="__custom__">✏️ अन्य जिला / शहर चुनें...</option>
             </select>
           </div>
@@ -808,7 +808,7 @@
       }
 
       speakNatural(textToSpeak, {
-        lang: 'hi-IN',
+        lang: (localStorage.getItem('agro_preferred_lang') || document.documentElement.lang || 'hi'),
         persona: activePersona.id,
         gender: activePersona.gender,
         onEnd: () => {
@@ -836,7 +836,7 @@
       const textToSpeak = intro + (currentSelectedAlert.speechAdvisory || `${currentSelectedAlert.title}। ${currentSelectedAlert.body}`);
 
       speakNatural(textToSpeak, {
-        lang: 'hi-IN',
+        lang: (localStorage.getItem('agro_preferred_lang') || document.documentElement.lang || 'hi'),
         persona: activePersona.id,
         gender: activePersona.gender,
         onEnd: () => {

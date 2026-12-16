@@ -607,8 +607,8 @@ export function speakNatural(text, {
     const finalRate = (rate && rate !== '+0%') ? rate : (profile.rate || '+0%');
     const finalPitch = (pitch && pitch !== '+0Hz') ? pitch : (profile.pitch || '+0Hz');
 
-    // FAST-PATH: Direct pre-rendered studio MP3 asset matching (0ms latency, authentic studio voice)
-    const directStaticAudioPath = findStaticAudioMatch(text, personaId);
+    // Only use pre-recorded Hindi studio MP3 fast-path when speaking Hindi
+    const directStaticAudioPath = (cleanLang === 'hi') ? findStaticAudioMatch(text, personaId) : null;
 
     // Synchronously prime & unlock the exact playback <audio> element during the user gesture click/tap
     const audio = primeAudioElement({ primeGesture: !directStaticAudioPath });
@@ -656,7 +656,26 @@ export function speakNatural(text, {
     return runSentencePipeline();
 
     function runSentencePipeline() {
-        const rawSentences = splitIntoSentences(text);
+        const needsLangTranslation = !['hi', 'bho', 'mai'].includes(cleanLang) && /[\u0900-\u097F]/.test(text);
+        if (needsLangTranslation) {
+            import('../core/translator.js').then(async ({ translateBatch }) => {
+                if (sessionToken !== currentSessionToken) return;
+                let localized = text;
+                try {
+                    const trMap = await translateBatch([text], cleanLang);
+                    const tr = (trMap && trMap[text.trim()]) ? trMap[text.trim()].trim() : '';
+                    if (tr) localized = tr;
+                } catch (_) {}
+                if (sessionToken !== currentSessionToken) return;
+                _executePipelineWithText(localized);
+            }).catch(() => _executePipelineWithText(text));
+            return true;
+        }
+        return _executePipelineWithText(text);
+    }
+
+    function _executePipelineWithText(spokenSource) {
+        const rawSentences = splitIntoSentences(spokenSource);
         if (rawSentences.length === 0) {
             isSpeakingState = false;
             return false;
@@ -834,7 +853,7 @@ export function speakNatural(text, {
             if (!blob) {
                 // Fall back to client speech synthesis for the remaining sentences so advisor is never silent
                 console.warn('[AgroVoice] Backend TTS unavailable for chunk', currentIndex, '; activating browser speech fallback');
-                const remainingText = sentences.slice(currentIndex).join(/[\u0900-\u097F]/.test(text) ? '। ' : ' ');
+                const remainingText = sentences.slice(currentIndex).join(/[\u0900-\u097F]/.test(spokenSource) ? '। ' : ' ');
                 return speakWithSpeechSynthesisFallback(remainingText, {
                     lang: resolvedLang,
                     gender: targetGender,

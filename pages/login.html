@@ -791,20 +791,10 @@
 
       if (missing.length > 0) {
         try {
-          const apiBase = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate';
-          const res = await fetch(apiBase, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ lang: targetLang, texts: missing })
-          });
-          if (res.ok) {
-            const data = await res.json();
-            const trs = data?.translations || [];
-            missing.forEach((src, i) => {
-              if (trs[i] && trs[i].trim() !== src) map[src] = trs[i];
-            });
-            try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch (_) {}
-          }
+          const { translateBatch } = await import('../js/core/translator.js');
+          const translated = await translateBatch(missing, targetLang);
+          Object.assign(map, translated);
+          try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch (_) {}
         } catch (err) {
           console.warn('[LoginI18n] Translate fallback:', err);
         }

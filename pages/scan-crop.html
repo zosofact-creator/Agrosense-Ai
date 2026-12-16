@@ -6220,7 +6220,7 @@
         liveAvatar?.setEmotion('encouraging');
 
         speakNatural(speechText, {
-          lang: 'hi-IN',
+          lang: document.documentElement?.dataset?.lang || localStorage.getItem('agro_preferred_lang') || 'hi',
           persona: activePersona.id,
           gender: activePersona.gender,
           rate: '+0%',
@@ -6614,7 +6614,7 @@
         speakNatural(intro + 'दवा मिलते ही कल सुबह 7:00 बजे छिड़काव करने का रिमाइंडर सेट कर दिया गया है। समय पर स्प्रे करें।', {
           persona: p.id,
           gender: p.gender,
-          lang: 'hi-IN'
+          lang: document.documentElement?.dataset?.lang || localStorage.getItem('agro_preferred_lang') || 'hi'
         });
       } catch {}
 
