@@ -593,11 +593,7 @@ export function speakNatural(text, {
     stopSpeaking();
     const sessionToken = ++currentSessionToken;
 
-    // Synchronously prime & unlock the exact playback <audio> element during the user gesture click/tap
-    const audio = primeAudioElement({ primeGesture: !directStaticAudioPath });
-    getAudioAnalyser();
-
-    // Resolve Persona & Voice Profile
+    // Resolve Persona & Voice Profile before audio priming so static fast-path skips extra WAV load
     let personaId = persona;
     if (!personaId) {
         if (gender) {
@@ -614,10 +610,14 @@ export function speakNatural(text, {
     const finalRate = (rate && rate !== '+0%') ? rate : (profile.rate || '+0%');
     const finalPitch = (pitch && pitch !== '+0Hz') ? pitch : (profile.pitch || '+0Hz');
 
-    isSpeakingState = true;
-
     // FAST-PATH: Direct pre-rendered studio MP3 asset matching (0ms latency, authentic studio voice)
     const directStaticAudioPath = findStaticAudioMatch(text, personaId);
+
+    // Synchronously prime & unlock the exact playback <audio> element during the user gesture click/tap
+    const audio = primeAudioElement({ primeGesture: !directStaticAudioPath });
+    getAudioAnalyser();
+
+    isSpeakingState = true;
     if (directStaticAudioPath) {
         audio.src = directStaticAudioPath;
         let hasDirectStarted = false;

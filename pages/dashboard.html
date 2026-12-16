@@ -2796,7 +2796,7 @@
         voiceTxt.textContent = _LISTEN_LABELS[targetLang] || _LISTEN_LABELS.hi;
       }
 
-      const root = document.querySelector('main.farmer-content');
+      const root = document.getElementById('homeContent') || document.querySelector('.farmer-content');
       if (!root) return;
 
       // Collect translatable leaf text nodes (skip dynamic API fields, inputs, selects, language pickers)
