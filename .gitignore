@@ -9,6 +9,14 @@ __pycache__/
 .server_*.log
 .debug_*.log
 
+# Secrets, API keys & local env configs (NEVER commit)
+.env
+.env.*
+gemini_config.json
+*.key
+*.pem
+*.secret
+
 # Local test/audit outputs & Windows helpers
 /scratch_*.jpg
 /test_*.jpg

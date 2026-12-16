@@ -1380,7 +1380,6 @@
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 18000);
-          const geminiKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('agrosense_gemini_key') || '';
           let chatApiUrl = '/api/ai/chat';
           if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') {
             chatApiUrl = 'http://127.0.0.1:8080/api/ai/chat';
@@ -1388,8 +1387,7 @@
           const resp = await fetch(chatApiUrl, {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              ...(geminiKey ? { 'x-gemini-api-key': geminiKey } : {})
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({
               query: cleanInput,

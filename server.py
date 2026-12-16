@@ -1,17 +1,27 @@
 import asyncio
 import base64
 import hashlib
+import hmac
 import json
 import os
-import random
 import re
 import secrets
 import sys
 import threading
 import time
+import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 import edge_tts
+
+MAX_BODY_BYTES = 10 * 1024 * 1024  # 10 MB cap to prevent memory DoS
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS = {}
+_PUBLIC_ROOT_FILES = {
+    "", "/", "/index.html", "/offline.html", "/styles.css",
+    "/manifest.json", "/sw.js", "/favicon.ico",
+}
+_PUBLIC_DIR_PREFIXES = ("/pages/", "/css/", "/js/", "/assets/", "/lib/")
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 try:
@@ -156,21 +166,41 @@ def clean_text_for_tts(text, lang='hi'):
     return text
 
 def get_persisted_gemini_key():
+    # Read strictly from backend environment variables — never persist or serve keys from disk
     k = os.environ.get("GEMINI_API_KEY", "")
     if k and len(k.strip()) > 10:
         return k.strip()
-    cfg_path = os.path.join(ROOT_DIR, 'gemini_config.json')
-    if os.path.exists(cfg_path):
-        try:
-            with open(cfg_path, 'r', encoding='utf-8') as f:
-                d = json.load(f)
-                key = d.get('gemini_api_key', '')
-                if key and len(key.strip()) > 10:
-                    os.environ["GEMINI_API_KEY"] = key.strip()
-                    return key.strip()
-        except Exception:
-            pass
     return ""
+
+
+def _check_rate_limit(ip, bucket, limit, window_sec=60):
+    now = time.time()
+    key = f"{bucket}:{ip or 'unknown'}"
+    with _RATE_LOCK:
+        hits = [t for t in _RATE_BUCKETS.get(key, []) if (now - t) < window_sec]
+        if len(hits) >= limit:
+            _RATE_BUCKETS[key] = hits
+            return False
+        hits.append(now)
+        _RATE_BUCKETS[key] = hits
+        if len(_RATE_BUCKETS) > 5000:
+            expired = [k for k, v in _RATE_BUCKETS.items() if not v or (now - v[-1]) >= window_sec]
+            for ek in expired[:2000]:
+                _RATE_BUCKETS.pop(ek, None)
+        return True
+
+
+def _is_allowed_static_path(raw_path):
+    clean = unquote(raw_path.split("?", 1)[0]).replace("\\", "/")
+    parts = [p for p in clean.split("/") if p]
+    if any(p == ".." or p.startswith(".") for p in parts):
+        return False
+    lower = "/" + "/".join(parts).lower() if parts else "/"
+    if lower in _PUBLIC_ROOT_FILES:
+        return True
+    if any(lower.startswith(pref) for pref in _PUBLIC_DIR_PREFIXES):
+        return not lower.endswith((".py", ".pyc", ".env", ".key", ".pem", ".log", ".bat", ".vbs"))
+    return False
 
 _SAPI_LOCK = threading.Lock()
 _EDGE_TTS_SEM = threading.Semaphore(4)
@@ -402,25 +432,105 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
         # Prevent 2-second Windows DNS reverse lookup timeout
         return self.client_address[0]
 
+    def _get_client_ip(self):
+        xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        return xff or self.client_address[0]
+
+    def _get_allowed_cors_origin(self):
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return None
+        try:
+            parsed_orig = urlparse(origin)
+            orig_host = (parsed_orig.netloc or "").lower()
+            req_host = (self.headers.get("Host") or "").lower()
+            if orig_host and req_host and orig_host == req_host:
+                return origin
+            orig_hostname = (parsed_orig.hostname or "").lower()
+            if orig_hostname in ("127.0.0.1", "localhost"):
+                return origin
+            extra = [x.strip().lower() for x in os.environ.get("ALLOWED_ORIGINS", "").split(",") if x.strip()]
+            if origin.lower() in extra:
+                return origin
+        except Exception:
+            pass
+        return None
+
+    def _is_origin_allowed_for_api(self):
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return True
+        return self._get_allowed_cors_origin() is not None
+
+    def send_header(self, keyword, value):
+        # Suppress legacy wildcard CORS headers so third-party origins cannot hijack API quota
+        if keyword.lower() == "access-control-allow-origin" and str(value).strip() == "*":
+            return
+        super().send_header(keyword, value)
+
     def end_headers(self):
         headers_str = b"".join(getattr(self, '_headers_buffer', []))
-        if b"Access-Control-Allow-Origin" not in headers_str:
-            self.send_header('Access-Control-Allow-Origin', '*')
+        allowed_origin = self._get_allowed_cors_origin()
+        if allowed_origin and b"Access-Control-Allow-Origin" not in headers_str:
+            super().send_header('Access-Control-Allow-Origin', allowed_origin)
+            super().send_header('Vary', 'Origin')
+        if b"X-Content-Type-Options" not in headers_str:
+            super().send_header('X-Content-Type-Options', 'nosniff')
+        if b"X-Frame-Options" not in headers_str:
+            super().send_header('X-Frame-Options', 'SAMEORIGIN')
+        if b"Referrer-Policy" not in headers_str:
+            super().send_header('Referrer-Policy', 'strict-origin-when-cross-origin')
         path_only = self.path.split('?')[0].lower()
         if path_only in ('', '/', '/sw.js') or path_only.endswith(('.html', '.js', '.css')):
             if b"Cache-Control" not in headers_str:
-                self.send_header('Cache-Control', 'no-cache, must-revalidate')
+                super().send_header('Cache-Control', 'no-cache, must-revalidate')
         super().end_headers()
 
+    def _send_json(self, status, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_OPTIONS(self):
-        self.send_response(200)
-        self.send_header('Access-Control-Allow-Origin', '*')
+        if not self._is_origin_allowed_for_api():
+            self._send_json(403, {"status": "error", "message": "Origin not allowed"})
+            return
+        self.send_response(204)
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Range, Content-Type, x-gemini-api-key')
+        self.send_header('Access-Control-Allow-Headers', 'Range, Content-Type, Authorization')
         self.end_headers()
 
     def do_POST(self):
+        if not self._is_origin_allowed_for_api():
+            self._send_json(403, {"status": "error", "message": "Cross-origin access denied"})
+            return
+        try:
+            cl = int(self.headers.get('Content-Length', 0) or 0)
+        except ValueError:
+            self._send_json(400, {"status": "error", "message": "Invalid Content-Length"})
+            return
+        if cl < 0 or cl > MAX_BODY_BYTES:
+            self._send_json(413, {"status": "error", "message": "Payload too large"})
+            return
+
+        ip = self._get_client_ip()
         parsed = urlparse(self.path)
+        if parsed.path in ('/api/auth/send-otp', '/api/auth/verify-otp'):
+            if not _check_rate_limit(ip, 'auth', 20, 60):
+                self._send_json(429, {"status": "error", "message": "Too many auth requests. Please try later."})
+                return
+        elif parsed.path in ('/api/scan/analyze', '/api/ai/chat', '/api/expert/consult', '/api/diseases/lookup', '/api/diseases/realtime'):
+            if not _check_rate_limit(ip, 'ai', 45, 60):
+                self._send_json(429, {"status": "error", "message": "Too many AI requests. Please wait a minute."})
+                return
+        elif parsed.path in ('/api/tts', '/api/agro/translate'):
+            if not _check_rate_limit(ip, 'media', 120, 60):
+                self._send_json(429, {"status": "error", "message": "Rate limit exceeded."})
+                return
+
         if parsed.path == '/api/scan/analyze':
             self.handle_scan_analyze()
         elif parsed.path in ('/api/ai/chat', '/api/expert/consult'):
@@ -438,7 +548,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
         elif parsed.path == '/api/tts':
             self.handle_tts_post()
         else:
-            self.send_error(404, "Endpoint not found")
+            self._send_json(404, {"status": "error", "message": "Endpoint not found"})
 
     def handle_ai_chat(self):
         try:
@@ -457,7 +567,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             lang = data.get('lang', 'auto')
             persona = data.get('persona', 'dayal_ji')
             history = data.get('history', [])
-            api_key = self.headers.get('x-gemini-api-key') or data.get('apiKey') or get_persisted_gemini_key()
+            api_key = get_persisted_gemini_key()
 
             # Build rich conversational context for multi-turn reasoning and deduplication
             context = data.get('context') or {}
@@ -491,15 +601,10 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-cache')
             self.end_headers()
             self.wfile.write(resp_bytes)
-        except Exception as e:
+        except Exception:
             import traceback
             traceback.print_exc()
-            err_msg = json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8')
-            self.send_response(500)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(err_msg)
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_expert_consult(self):
         self.handle_ai_chat()
@@ -521,7 +626,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             img_bytes = None
             kingdom = 'auto'
             hint = ''
-            gemini_key = self.headers.get('x-gemini-api-key', '') or get_persisted_gemini_key()
+            gemini_key = get_persisted_gemini_key()
 
             if 'application/json' in content_type:
                 data = json.loads(body.decode('utf-8'))
@@ -543,18 +648,18 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-cache')
             self.end_headers()
             self.wfile.write(resp_bytes)
-        except Exception as e:
+        except Exception:
             import traceback
             traceback.print_exc()
-            err_msg = json.dumps({"valid": False, "error_code": "SERVER_ERROR", "message": str(e)}, ensure_ascii=False).encode('utf-8')
-            self.send_response(500)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(err_msg)
+            self._send_json(500, {"valid": False, "error_code": "SERVER_ERROR", "message": "Analysis service error"})
 
     def do_GET(self):
         parsed = urlparse(self.path)
+        ip = self._get_client_ip()
+        if parsed.path in ('/api/tts', '/api/agro/predictive-risk', '/api/agro/critical-alert', '/api/agro/locate'):
+            if not _check_rate_limit(ip, 'get_api', 150, 60):
+                self._send_json(429, {"status": "error", "message": "Rate limit exceeded"})
+                return
         if parsed.path == '/api/tts':
             self.handle_tts(parsed.query)
         elif parsed.path == '/api/market/realtime':
@@ -572,26 +677,27 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
         elif parsed.path in ('/api/diseases/lookup', '/api/diseases/realtime'):
             self.handle_disease_lookup_get(parsed.query)
         elif parsed.path == '/api/health':
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(b'{"status": "ok", "neural_tts": true, "vision_ai": true, "gis_radar": true, "universal_pathology": true}')
+            self._send_json(200, {"status": "ok", "neural_tts": True, "vision_ai": True, "gis_radar": True, "universal_pathology": True})
         elif parsed.path.endswith('.mp3'):
             clean_rel = parsed.path.lstrip('/')
+            if not _is_allowed_static_path(parsed.path):
+                self.send_error(403, "Forbidden")
+                return
             file_path = os.path.join(ROOT_DIR, clean_rel.replace('/', os.sep))
             if os.path.exists(file_path) and os.path.isfile(file_path):
                 self.serve_audio_file(file_path)
                 return
             super().do_GET()
         else:
-            # Transparent page routing: serve /<file>.html from /pages/<file>.html if exists
             if parsed.path.endswith('.html') and not parsed.path.startswith('/pages/'):
                 filename = os.path.basename(parsed.path)
                 target_pages = os.path.join(ROOT_DIR, 'pages', filename)
                 root_file = os.path.join(ROOT_DIR, filename)
                 if not os.path.exists(root_file) and os.path.exists(target_pages):
                     self.path = '/pages/' + filename + (('?' + parsed.query) if parsed.query else '')
+            if not _is_allowed_static_path(self.path):
+                self.send_error(403, "Access denied")
+                return
             super().do_GET()
 
     def serve_audio_file(self, file_path):
@@ -652,53 +758,34 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.send_error(500, str(e))
 
     def handle_gemini_key_status(self):
-        key = get_persisted_gemini_key()
-        has_key = bool(key and len(key) > 10)
-        masked = (key[:6] + "..." + key[-4:]) if has_key else ""
-        resp_data = {
-            "status": "success",
-            "configured": has_key,
-            "maskedKey": masked
-        }
-        resp_bytes = json.dumps(resp_data).encode('utf-8')
-        self.send_response(200)
-        self.send_header('Content-Type', 'application/json')
-        self.send_header('Access-Control-Allow-Origin', '*')
-        self.end_headers()
-        self.wfile.write(resp_bytes)
+        # Never expose key prefixes/suffixes publicly; report boolean readiness only
+        has_key = bool(get_persisted_gemini_key())
+        self._send_json(200, {"status": "success", "configured": has_key})
 
     def handle_gemini_set_key(self):
+        # Public API key mutation disabled; require local loopback AND valid AGRO_ADMIN_TOKEN
+        admin_token = os.environ.get("AGRO_ADMIN_TOKEN", "").strip()
+        auth_hdr = (self.headers.get("Authorization") or "").replace("Bearer ", "").strip()
+        is_local = self.client_address[0] in ("127.0.0.1", "::1") and not self.headers.get("X-Forwarded-For")
+        if not admin_token or not is_local or not hmac.compare_digest(auth_hdr, admin_token):
+            self._send_json(403, {"status": "error", "message": "Forbidden: configure secrets in server environment variables"})
+            return
         try:
             content_length = int(self.headers.get('Content-Length', 0))
             body = self.rfile.read(content_length) if content_length > 0 else b'{}'
             data = json.loads(body.decode('utf-8'))
             key = str(data.get('apiKey', '')).strip()
-            cfg_path = os.path.join(ROOT_DIR, 'gemini_config.json')
             if key and len(key) > 10:
-                with open(cfg_path, 'w', encoding='utf-8') as f:
-                    json.dump({"gemini_api_key": key}, f, indent=2)
                 os.environ["GEMINI_API_KEY"] = key
                 configured = True
-            elif key == 'clear' or key == '':
-                if os.path.exists(cfg_path):
-                    os.remove(cfg_path)
+            elif key in ('clear', ''):
                 os.environ.pop("GEMINI_API_KEY", None)
                 configured = False
             else:
                 configured = False
-
-            resp_data = {
-                "status": "success",
-                "configured": configured
-            }
-            resp_bytes = json.dumps(resp_data).encode('utf-8')
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(resp_bytes)
-        except Exception as e:
-            self.send_error(500, str(e))
+            self._send_json(200, {"status": "success", "configured": configured})
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_disease_lookup(self):
         try:
@@ -719,7 +806,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 query = disease_param
 
             lang = data.get('lang', 'hi')
-            api_key = self.headers.get('x-gemini-api-key') or data.get('apiKey') or get_persisted_gemini_key()
+            api_key = get_persisted_gemini_key()
             
             import universal_pathology_engine
             disease = universal_pathology_engine.lookup_or_generate_disease(query, lang=lang, api_key=api_key)
@@ -742,13 +829,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
             self.wfile.write(resp_bytes)
-        except Exception as e:
-            err_msg = json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8')
-            self.send_response(500)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(err_msg)
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_disease_lookup_get(self, query_str):
         try:
@@ -767,7 +849,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 query = disease_param
 
             lang = params.get('lang', ['hi'])[0]
-            api_key = self.headers.get('x-gemini-api-key') or os.environ.get('GEMINI_API_KEY')
+            api_key = get_persisted_gemini_key()
             
             import universal_pathology_engine
             disease = universal_pathology_engine.lookup_or_generate_disease(query, lang=lang, api_key=api_key)
@@ -851,7 +933,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 otp = existing['otp']
             else:
                 # Cryptographically secure 6-digit OTP
-                otp = f"{random.randint(100000, 999999)}"
+                otp = f"{secrets.randbelow(900000) + 100000}"
                 OTP_CACHE[clean_phone] = {
                     "otp": otp,
                     "created_at": now,
@@ -860,12 +942,14 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                     "resend_count": 0
                 }
 
-            print(f"\n[REAL OTP SENT] >>> Mobile: +91 {clean_phone} | Code: {otp} | Expires in: 5m <<<\n")
-
-            # Real SMS Gateway dispatch check (Fast2SMS or Twilio if keys configured)
+            # Real SMS Gateway dispatch check (Fast2SMS or Twilio from backend env vars ONLY)
             sms_sent = False
-            sms_provider = "Autonomous Neural Gateway"
-            fast2sms_key = os.environ.get('FAST2SMS_API_KEY')
+            sms_provider = "In-App Demo Mode"
+            fast2sms_key = os.environ.get('FAST2SMS_API_KEY', '').strip()
+            twilio_sid = os.environ.get('TWILIO_ACCOUNT_SID', '').strip()
+            twilio_token = os.environ.get('TWILIO_AUTH_TOKEN', '').strip()
+            twilio_from = os.environ.get('TWILIO_PHONE_NUMBER', '').strip()
+
             if fast2sms_key:
                 try:
                     import urllib.request
@@ -880,10 +964,31 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                         "Content-Type": "application/json"
                     })
                     with urllib.request.urlopen(sms_req, timeout=5) as r:
-                        sms_sent = True
-                        sms_provider = "Fast2SMS India"
+                        if 200 <= getattr(r, 'status', 200) < 300:
+                            sms_sent = True
+                            sms_provider = "Fast2SMS India"
                 except Exception as sms_err:
                     print(f"[SMS DISPATCH ERROR]: {sms_err}")
+            elif twilio_sid and twilio_token and twilio_from:
+                try:
+                    import urllib.request
+                    tw_url = f"https://api.twilio.com/2010-04-01/Accounts/{urllib.parse.quote(twilio_sid)}/Messages.json"
+                    tw_body = urllib.parse.urlencode({
+                        "To": f"+91{clean_phone}",
+                        "From": twilio_from,
+                        "Body": f"AgroSense AI: Your login OTP is {otp}. Valid for 5 minutes. Do not share."
+                    }).encode('utf-8')
+                    creds = base64.b64encode(f"{twilio_sid}:{twilio_token}".encode('utf-8')).decode('ascii')
+                    tw_req = urllib.request.Request(tw_url, data=tw_body, headers={
+                        "Authorization": f"Basic {creds}",
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    })
+                    with urllib.request.urlopen(tw_req, timeout=6) as r:
+                        if 200 <= getattr(r, 'status', 200) < 300:
+                            sms_sent = True
+                            sms_provider = "Twilio SMS"
+                except Exception as tw_err:
+                    print(f"[TWILIO SMS ERROR]: {tw_err}")
 
             resp_payload = {
                 "status": "success",
@@ -891,22 +996,15 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 "phone": clean_phone,
                 "expires_in": 300,
                 "sms_dispatched": sms_sent,
-                "provider": sms_provider,
-                "dev_otp": otp # Passed to facilitate immediate testing & live incoming SMS banner
+                "provider": sms_provider
             }
+            if not sms_sent and os.environ.get("AGRO_HIDE_DEV_OTP") != "1":
+                resp_payload["dev_otp"] = otp
 
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(json.dumps(resp_payload, ensure_ascii=False).encode('utf-8'))
+            self._send_json(200, resp_payload)
 
-        except Exception as e:
-            self.send_response(500)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8'))
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_verify_otp(self):
         try:
@@ -969,7 +1067,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 }, ensure_ascii=False).encode('utf-8'))
                 return
 
-            if submitted_otp != entry.get('otp'):
+            if not hmac.compare_digest(submitted_otp, str(entry.get('otp', ''))):
                 remaining = max(0, 5 - entry['attempts'])
                 self.send_response(400)
                 self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -999,12 +1097,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps(resp_payload, ensure_ascii=False).encode('utf-8'))
 
-        except Exception as e:
-            self.send_response(500)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8'))
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
     # === END OTP AUTH HANDLERS ===
 
     def handle_predictive_risk(self, query_str):
@@ -1012,7 +1106,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             import datetime
             import math
             params = parse_qs(query_str)
-            district = params.get('district', ['Patna'])[0]
+            district = params.get('district', [''])[0]
             crop = params.get('crop', ['wheat'])[0]
 
             now = datetime.datetime.now()
@@ -1116,12 +1210,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
             self.end_headers()
             self.wfile.write(resp_bytes)
-        except Exception as e:
-            self.send_response(500)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8'))
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_translate_post(self):
         try:
@@ -1134,19 +1224,9 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             if not isinstance(texts, list):
                 texts = [str(texts)]
             translated = online_knowledge.translate_texts(texts[:120], target_lang=lang)
-            resp_bytes = json.dumps({"status": "success", "lang": lang, "translations": translated}, ensure_ascii=False).encode('utf-8')
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
-            self.end_headers()
-            self.wfile.write(resp_bytes)
-        except Exception as e:
-            self.send_response(500)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8'))
+            self._send_json(200, {"status": "success", "lang": lang, "translations": translated})
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_locate(self, query_str):
         try:
@@ -1159,19 +1239,9 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             client_ip = xff or (self.client_address[0] if getattr(self, 'client_address', None) else '')
 
             payload = online_knowledge.locate_client(lat=lat, lon=lon, client_ip=client_ip, lang=lang)
-            resp_bytes = json.dumps(payload, ensure_ascii=False).encode('utf-8')
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
-            self.end_headers()
-            self.wfile.write(resp_bytes)
-        except Exception as e:
-            self.send_response(500)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8'))
+            self._send_json(200, payload)
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_tts_post(self):
         try:
@@ -1185,8 +1255,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             rate_param = str(data.get('rate', ''))
             pitch_param = str(data.get('pitch', ''))
             self._process_tts(raw_text, gender_param, persona_param, req_lang, rate_param, pitch_param)
-        except Exception as e:
-            self.send_error(500, str(e))
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_tts(self, query_str):
         params = parse_qs(query_str)

@@ -3022,20 +3022,16 @@
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 18000);
-          const geminiKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('agrosense_gemini_key') || '';
           const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/ai/chat' : '/api/ai/chat';
           const resp = await fetch(apiEndpoint, {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              ...(geminiKey ? { 'x-gemini-api-key': geminiKey } : {})
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({
               query: query,
               persona: currentPersonaId,
-              lang: preferredLang,
-              api_key: geminiKey,
-              apiKey: geminiKey
+              lang: preferredLang
             }),
             signal: controller.signal
           });
@@ -3073,9 +3069,8 @@
       const langBadge = document.getElementById('solutionLangBadge');
 
       if (titleEl) titleEl.textContent = solution.title;
-      const geminiKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('agrosense_gemini_key') || '';
       if (certBadge) {
-        if (solution.source === 'google_gemini' || geminiKey) {
+        if (solution.source === 'google_gemini') {
           certBadge.innerHTML = '<span>✨</span> Google Gemini AI प्रमाणित';
           certBadge.style.background = 'linear-gradient(135deg, #EEF2FF, #E0E7FF)';
           certBadge.style.color = '#4338CA';
@@ -3401,19 +3396,16 @@
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 18000);
-          const geminiKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('agrosense_gemini_key') || '';
           const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/ai/chat' : '/api/ai/chat';
           const resp = await fetch(apiEndpoint, {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              ...(geminiKey ? { 'x-gemini-api-key': geminiKey } : {})
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({
               query: spokenText,
               persona: targetVoicePersona,
               lang: queryLang,
-              api_key: geminiKey,
               apiKey: geminiKey,
               history: callSessionContext.history.slice(-8),
               turns_count: callSessionContext.turnsCount,

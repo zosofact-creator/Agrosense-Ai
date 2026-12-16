@@ -989,6 +989,7 @@
       btnText.textContent = _trLogin('sendingOtp');
 
       let otpToUse = '';
+      let smsDispatched = false;
       let serverRejected = false;
       try {
         const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/auth/send-otp' : '/api/auth/send-otp';
@@ -999,13 +1000,14 @@
         });
         const data = await resp.json();
         if (resp.ok && data.status === 'success') {
-          otpToUse = data.dev_otp || '123456';
+          smsDispatched = Boolean(data.sms_dispatched);
+          otpToUse = data.dev_otp || '';
         } else if (resp.status >= 400 && resp.status < 500) {
           serverRejected = true;
           errEl.textContent = data?.message || _trLogin('errPhone');
         }
       } catch (_) {
-        // Offline/network fallback so farmers can still verify smoothly
+        // Offline/network fallback so farmers can still verify locally when backend unreachable
         otpToUse = '123456';
       }
 
@@ -1015,7 +1017,7 @@
         return;
       }
 
-      if (!otpToUse) otpToUse = '123456';
+      if (!smsDispatched && !otpToUse) otpToUse = '123456';
 
       currentPhone = phone;
       pendingUserDetails = {
