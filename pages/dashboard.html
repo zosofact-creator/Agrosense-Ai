@@ -2890,8 +2890,15 @@
       try {
         localStorage.setItem('agro_user_district', newCity);
         if (newState) localStorage.setItem('agro_user_state', newState);
+        else localStorage.removeItem('agro_user_state');
         localStorage.removeItem('agro_user_lat');
         localStorage.removeItem('agro_user_lon');
+        localStorage.setItem('agro_selected_area', JSON.stringify({
+          district: newCity,
+          state: newState,
+          crop: localStorage.getItem('agro_user_crops') || '',
+          updatedAt: Date.now()
+        }));
       } catch (_) {}
 
       const wLoc = document.getElementById('weatherLocation');

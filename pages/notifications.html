@@ -917,10 +917,13 @@
       const profile = getProfile() || {};
       let savedArea = null;
       try { savedArea = JSON.parse(localStorage.getItem('agro_selected_area') || 'null'); } catch {}
+      const lsDist = (localStorage.getItem('agro_user_district') || '').trim();
+      const lsState = (localStorage.getItem('agro_user_state') || '').trim();
+      const lsCrop = (localStorage.getItem('agro_user_crops') || '').trim();
 
-      const qDistrict = urlParams.get('district') || savedArea?.district || profile.district || '';
-      const qState = urlParams.get('state') || savedArea?.state || profile.state || '';
-      const qCrop = urlParams.get('crop') || savedArea?.crop || profile.primaryCrop || (Array.isArray(profile.crops) ? profile.crops[0] : '') || '';
+      const qDistrict = urlParams.get('district') || savedArea?.district || lsDist || profile.district || '';
+      const qState = urlParams.get('state') || savedArea?.state || lsState || profile.state || '';
+      const qCrop = urlParams.get('crop') || savedArea?.crop || lsCrop || profile.primaryCrop || (Array.isArray(profile.crops) ? profile.crops[0] : '') || '';
       const qLat = urlParams.get('lat') || savedArea?.lat || null;
       const qLon = urlParams.get('lon') || savedArea?.lon || null;
 
@@ -946,6 +949,11 @@
             nextState = (parts[1] || '').trim();
           }
           try {
+            localStorage.setItem('agro_user_district', nextDist);
+            if (nextState) localStorage.setItem('agro_user_state', nextState);
+            else localStorage.removeItem('agro_user_state');
+            localStorage.removeItem('agro_user_lat');
+            localStorage.removeItem('agro_user_lon');
             localStorage.setItem('agro_selected_area', JSON.stringify({
               district: nextDist,
               state: nextState,
