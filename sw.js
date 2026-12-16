@@ -13,7 +13,7 @@
  *   - falls back to offline.html for any navigation it cannot satisfy
  */
 
-const VERSION = 'v3.9.13';
+const VERSION = 'v3.9.14';
 const SHELL_CACHE = `agrosense-shell-${VERSION}`;
 const ASSET_CACHE = `agrosense-assets-${VERSION}`;
 const FONT_CACHE = 'agrosense-fonts-v1';   // fonts are immutable; keep across versions
@@ -203,6 +203,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin === self.location.origin) {
+    if (url.pathname.startsWith('/api/')) {
+      return;
+    }
     if (request.headers.has('range') || url.pathname.endsWith('.mp3')) {
       event.respondWith(handleRangeRequest(request, ASSET_CACHE));
       return;

@@ -559,6 +559,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.handle_realtime_market()
         elif parsed.path == '/api/agro/predictive-risk':
             self.handle_predictive_risk(parsed.query)
+        elif parsed.path == '/api/agro/critical-alert':
+            self.handle_critical_alert(parsed.query)
         elif parsed.path == '/api/expert':
             self.handle_expert_query(parsed.query)
         elif parsed.path == '/api/ai/key-status':
@@ -1082,6 +1084,33 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.wfile.write(resp_bytes)
         except Exception as e:
             self.send_error(500, str(e))
+
+    def handle_critical_alert(self, query_str):
+        try:
+            import online_knowledge
+            params = parse_qs(query_str)
+            district = (params.get('district', [''])[0] or '').strip()
+            state = (params.get('state', [''])[0] or '').strip()
+            crop = (params.get('crop', [''])[0] or '').strip()
+            lat = params.get('lat', [None])[0]
+            lon = params.get('lon', [None])[0]
+
+            payload = online_knowledge.build_area_critical_alerts(
+                district=district, state=state, crop=crop, lat=lat, lon=lon
+            )
+            resp_bytes = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8'))
 
     def handle_tts_post(self):
         try:
