@@ -4422,7 +4422,7 @@
 
       let analysisResult = null;
       try {
-        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/scan/analyze' : '/api/scan/analyze';
+        const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/scan/analyze' : '/api/scan/analyze';
         const resp = await fetch(apiEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -5521,7 +5521,7 @@
 
       // Try backend analysis or use fallback
       try {
-        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/scan/analyze' : '/api/scan/analyze';
+        const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/scan/analyze' : '/api/scan/analyze';
         const resp = await fetch(apiEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -6178,6 +6178,13 @@
 
       // Audio Readout for Diagnosis (Natural Human Voice: Dayal Ji / Shanti Didi)
       const btnSpeakDiag = document.getElementById('btnSpeakDiagnosis');
+      const setSpeakDiagState = (speaking, labelText) => {
+        if (!btnSpeakDiag) return;
+        const iconSpan = btnSpeakDiag.firstElementChild;
+        const labelSpan = document.getElementById('btnSpeakDiagLabel');
+        if (iconSpan) iconSpan.textContent = speaking ? '⏹' : '🔊';
+        if (labelSpan) labelSpan.textContent = labelText;
+      };
       btnSpeakDiag?.addEventListener('click', () => {
         const activePersona = getActivePersona();
         const isMale = activePersona.gender === 'male';
@@ -6186,13 +6193,13 @@
         if (isSpeaking() && btnSpeakDiag.classList.contains('speaking')) {
           stopSpeaking();
           btnSpeakDiag.classList.remove('speaking');
-          btnSpeakDiag.innerHTML = `<span>🔊</span> <span id="btnSpeakDiagLabel">${speakerName} से सम्पूर्ण उपचार सुनें (Human Voice)</span>`;
+          setSpeakDiagState(false, `${speakerName} से सम्पूर्ण उपचार सुनें (Human Voice)`);
           liveAvatar?.stopSpeaking();
           return;
         }
 
         btnSpeakDiag.classList.add('speaking');
-        btnSpeakDiag.innerHTML = '<span>⏹</span> बोलना बंद करें (Stop)';
+        setSpeakDiagState(true, 'बोलना बंद करें (Stop)');
 
         const diag = lastAnalysisData?.primary_diagnosis;
         const curProfile = UNIVERSAL_DISEASES[selectedDiseaseKey] || UNIVERSAL_DISEASES.wheat_yellow_rust;
@@ -6222,7 +6229,7 @@
           },
           onEnd: () => {
             btnSpeakDiag.classList.remove('speaking');
-            btnSpeakDiag.innerHTML = `<span>🔊</span> <span id="btnSpeakDiagLabel">${speakerName} से सम्पूर्ण उपचार सुनें (Human Voice)</span>`;
+            setSpeakDiagState(false, `${speakerName} से सम्पूर्ण उपचार सुनें (Human Voice)`);
             liveAvatar?.stopSpeaking();
           }
         });

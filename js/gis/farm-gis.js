@@ -238,12 +238,12 @@ export function generateZonalPrescriptions(areaAcres, cropName = 'Wheat (गे�
 // Sample Default Farm Plots across Indian Agricultural Belts
 export const DEFAULT_SAMPLE_PLOTS = [
   {
-    id: 'plot_patna_sonam',
-    name: 'उत्तर टोला खेत (North Plot - Paddy/Wheat)',
-    village: 'बिहटा, पटना',
-    district: 'Patna',
-    state: 'Bihar',
-    crop: 'धान (बासमती) / गेहूं',
+    id: 'plot_primary_field',
+    name: 'मेरा मुख्य खेत (Primary Plot)',
+    village: 'पंजीकृत ग्राम',
+    district: 'India',
+    state: 'India',
+    crop: 'धान / गेहूं',
     soil: 'जलोढ़ दोमट (Alluvial Loam)',
     coords: [
       { lat: 25.5684, lng: 84.8722 },

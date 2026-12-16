@@ -764,7 +764,7 @@
             <div class="mandi-spotlight-card" onclick="filterBySpotlight('आलू')" style="cursor:pointer;">
               <div class="msc-top">
                 <span class="msc-icon">🥔</span>
-                <span class="msc-loc">📍 पटना मंडी</span>
+                <span class="msc-loc">📍 आगरा मंडी</span>
               </div>
               <div class="msc-name">आलू (पुखराज)</div>
               <div class="msc-price-row">
@@ -1142,7 +1142,7 @@
         radius: '35 किमी परिधि (शीतगृह व आलू उत्पादक बेल्ट)',
         impact: '<strong>कंद सड़ांध व पारगमन नुकसान:</strong> कोहरे व 85% से अधिक नमी के कारण कंदों में आंतरिक सड़न फैलती है। APMC मंडी में संक्रमित लाट पर ₹400-600/क्विंटल की भारी कटौती होती है अथवा आढ़ती पूरी खेप रिजेक्ट कर देते हैं। कोल्ड स्टोरेज में अन्य बोरियों में भी संक्रामक सड़न फैलने का खतरा।',
         remedy: '<strong>CIBRC अधिकृत छिड़काव:</strong><br>• Metalaxyl 8% + Mancozeb 64% WP (रेडोमिल गोल्ड) @ 2.5g प्रति लीटर पानी (500g/200L पानी प्रति एकड़) अथवा Cymoxanil + Mancozeb (कर्ज़ेट) @ 3g/L।<br>• संक्रमित कंदों को स्वस्थ आलू से अलग छांटकर ही मंडी भेजें।',
-        voiceText: 'आलू उत्पादक किसान भाइयों, पटना व दानापुर मंडी क्षेत्र में पछेती झुलसा का भारी प्रकोप है। कंदों में सड़न का खतरा 91 प्रतिशत है। संक्रमित आलू को मंडी या कोल्ड स्टोरेज में न ले जाएं, नहीं तो पूरी खेप रिजेक्ट हो जाएगी। तुरंत रेडोमिल गोल्ड 2.5 ग्राम प्रति लीटर पानी में मिलाकर स्प्रे करें।',
+        voiceText: 'आलू उत्पादक किसान भाइयों, आलू बेल्ट व मंडी क्षेत्रों में पछेती झुलसा का भारी प्रकोप है। कंदों में सड़न का खतरा 91 प्रतिशत है। संक्रमित आलू को मंडी या कोल्ड स्टोरेज में न ले जाएं, नहीं तो पूरी खेप रिजेक्ट हो जाएगी। तुरंत रेडोमिल गोल्ड 2.5 ग्राम प्रति लीटर पानी में मिलाकर स्प्रे करें।',
         scanHint: 'potato_late_blight',
         scanKingdom: 'crop'
       },
@@ -1226,13 +1226,13 @@
     let currentRadarFilter = 'all';
 
     const marketItems = [
-      { id: 'v2', name: 'Onion / प्याज', category: 'Vegetables', basePrice: 5650, retailKg: 75, unit: '/q', location: 'Patna Mandi', msp: null, aliases: ['onion', 'pyaaz', 'pyaj', 'प्याज'] },
-      { id: 'v1', name: 'Tomato / टमाटर', category: 'Vegetables', basePrice: 4200, retailKg: 55, unit: '/q', location: 'Patna City Market', msp: null, aliases: ['tomato', 'tamatar', 'टमाटर'] },
-      { id: 'v3', name: 'Potato / आलू', category: 'Vegetables', basePrice: 2400, retailKg: 35, unit: '/q', location: 'Danapur Mandi', msp: null, aliases: ['patato', 'poteto', 'aloo', 'आलू', 'potato'] },
+      { id: 'v2', name: 'Onion / प्याज', category: 'Vegetables', basePrice: 5650, retailKg: 75, unit: '/q', location: 'Lasalgaon Mandi', msp: null, aliases: ['onion', 'pyaaz', 'pyaj', 'प्याज'] },
+      { id: 'v1', name: 'Tomato / टमाटर', category: 'Vegetables', basePrice: 4200, retailKg: 55, unit: '/q', location: 'Varanasi APMC', msp: null, aliases: ['tomato', 'tamatar', 'टमाटर'] },
+      { id: 'v3', name: 'Potato / आलू', category: 'Vegetables', basePrice: 2400, retailKg: 35, unit: '/q', location: 'Agra Mandi', msp: null, aliases: ['patato', 'poteto', 'aloo', 'आलू', 'potato'] },
       { id: 'v4', name: 'Garlic / लहसुन', category: 'Vegetables', basePrice: 24000, retailKg: 320, unit: '/q', location: 'Wholesale Mandi', msp: null, aliases: ['garlic', 'lahsun', 'लहसुन'] },
       { id: 'v5', name: 'Ginger / अदरक', category: 'Vegetables', basePrice: 12500, retailKg: 160, unit: '/q', location: 'City Market', msp: null, aliases: ['ginger', 'adrak', 'अदरक'] },
-      { id: 'w1', name: 'Wheat / गेहूं', category: 'Grains', basePrice: 2780, retailKg: 38, unit: '/q', location: 'Danapur Mandi', msp: 2275, aliases: ['wheat', 'gehu', 'gehum', 'गेहूं'] },
-      { id: 'r1', name: 'Rice / धान (चावल)', category: 'Grains', basePrice: 4150, retailKg: 58, unit: '/q', location: 'Patna Mandi', msp: 2300, aliases: ['rice', 'chawal', 'धान', 'चावल'] },
+      { id: 'w1', name: 'Wheat / गेहूं', category: 'Grains', basePrice: 2780, retailKg: 38, unit: '/q', location: 'Indore Mandi', msp: 2275, aliases: ['wheat', 'gehu', 'gehum', 'गेहूं'] },
+      { id: 'r1', name: 'Rice / धान (चावल)', category: 'Grains', basePrice: 4150, retailKg: 58, unit: '/q', location: 'Karnal Mandi', msp: 2300, aliases: ['rice', 'chawal', 'धान', 'चावल'] },
       { id: 'g1', name: 'Maize / मक्का', category: 'Grains', basePrice: 2350, retailKg: 32, unit: '/q', location: 'Karnal Mandi', msp: 2090, aliases: ['maize', 'makka', 'मक्का'] },
       { id: 'g2', name: 'Gram (Chana) / चना', category: 'Grains', basePrice: 7250, retailKg: 95, unit: '/q', location: 'Indore Mandi', msp: 5440, aliases: ['chana', 'gram', 'चना'] },
       { id: 'g3', name: 'Mustard / सरसों', category: 'Grains', basePrice: 6150, retailKg: 82, unit: '/q', location: 'Bharatpur Mandi', msp: 5650, aliases: ['mustard', 'sarson', 'सरसों'] },
@@ -1448,7 +1448,7 @@
     let realtimeKgItems = [
       {"id": "onion", "name": "प्याज (नासिक लाल / Onion)", "mandi": "पिंपलगांव APMC (नासिक)", "category": "Vegetables", "price_quintal": 5650, "price_kg_wholesale": 56.50, "price_kg_retail": 75.00, "trend": "+1.20", "up": true, "icon": "🧅", "arrivals": "480 MT"},
       {"id": "tomato", "name": "टमाटर (देसी हाइब्रिड / Tomato)", "mandi": "वाराणसी APMC (उ.प्र.)", "category": "Vegetables", "price_quintal": 4200, "price_kg_wholesale": 42.00, "price_kg_retail": 55.00, "trend": "+0.80", "up": true, "icon": "🍅", "arrivals": "310 MT"},
-      {"id": "potato", "name": "आलू (पुखराज / Potato)", "mandi": "दानापुर मंडी (पटना)", "category": "Vegetables", "price_quintal": 2400, "price_kg_wholesale": 24.00, "price_kg_retail": 35.00, "trend": "+0.30", "up": true, "icon": "🥔", "arrivals": "450 MT"},
+      {"id": "potato", "name": "आलू (पुखराज / Potato)", "mandi": "आगरा मंडी (उ.प्र.)", "category": "Vegetables", "price_quintal": 2400, "price_kg_wholesale": 24.00, "price_kg_retail": 35.00, "trend": "+0.30", "up": true, "icon": "🥔", "arrivals": "450 MT"},
       {"id": "garlic", "name": "लहसुन (देसी / Garlic)", "mandi": "मंदसौर APMC (म.प्र.)", "category": "Spices", "price_quintal": 24000, "price_kg_wholesale": 240.00, "price_kg_retail": 320.00, "trend": "+3.50", "up": true, "icon": "🧄", "arrivals": "65 MT"},
       {"id": "ginger", "name": "अदरक (ताज़ा / Ginger)", "mandi": "आज़ादपुर APMC (दिल्ली)", "category": "Spices", "price_quintal": 12500, "price_kg_wholesale": 125.00, "price_kg_retail": 160.00, "trend": "+2.00", "up": true, "icon": "🫚", "arrivals": "90 MT"},
       {"id": "paddy", "name": "धान (बासमती 1509 / Paddy)", "mandi": "करनाल APMC (हरियाणा)", "category": "Grains", "price_quintal": 4150, "price_kg_wholesale": 41.50, "price_kg_retail": 58.00, "trend": "+0.45", "up": true, "icon": "🌾", "arrivals": "420 MT"},
@@ -1575,7 +1575,7 @@
       if (btn) btn.classList.add('is-spinning');
 
       try {
-        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/market/realtime' : '/api/market/realtime';
+        const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/market/realtime' : '/api/market/realtime';
         const res = await fetch(apiEndpoint, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();

@@ -833,7 +833,10 @@
           const advisorName = isMale ? 'दयाल जी' : 'शांति दीदी';
           if (btn.id === 'btnTalkLiveDemo') {
             btn.style.background = '#22C55E';
-            btn.innerHTML = `<span id="talkLiveIcon">▶️</span> <span id="talkLiveLabel">${advisorName} से लाइव बात करें</span>`;
+            const ico = document.getElementById('talkLiveIcon');
+            const lbl = document.getElementById('talkLiveLabel');
+            if (ico) ico.textContent = '▶️';
+            if (lbl) lbl.textContent = `${advisorName} से लाइव बात करें`;
           } else if (btn.classList.contains('chat-action-btn')) {
             btn.innerHTML = `<span>🔊</span> <span>${advisorName} की आवाज़</span>`;
           } else {
@@ -853,7 +856,10 @@
         const advName = isM ? 'दयाल जी' : 'शांति दीदी';
         if (currentlySpeakingBtn.id === 'btnTalkLiveDemo') {
           currentlySpeakingBtn.style.background = '#22C55E';
-          currentlySpeakingBtn.innerHTML = `<span id="talkLiveIcon">▶️</span> <span id="talkLiveLabel">${advName} से लाइव बात करें</span>`;
+          const ico = document.getElementById('talkLiveIcon');
+          const lbl = document.getElementById('talkLiveLabel');
+          if (ico) ico.textContent = '▶️';
+          if (lbl) lbl.textContent = `${advName} से लाइव बात करें`;
         } else if (currentlySpeakingBtn.classList.contains('chat-action-btn')) {
           currentlySpeakingBtn.innerHTML = `<span>🔊</span> <span>${advName} की आवाज़</span>`;
         } else {
@@ -869,7 +875,10 @@
       if (btn) {
         if (btn.id === 'btnTalkLiveDemo') {
           btn.style.background = '#DC2626';
-          btn.innerHTML = `<span>⏹</span> <span>बोलना रोकें / Stop</span>`;
+          const ico = document.getElementById('talkLiveIcon');
+          const lbl = document.getElementById('talkLiveLabel');
+          if (ico) ico.textContent = '⏹';
+          if (lbl) lbl.textContent = 'बोलना रोकें / Stop';
         } else if (btn.classList.contains('chat-action-btn')) {
           btn.innerHTML = `<span>⏹</span> <span>रोकें</span>`;
         } else {
@@ -941,7 +950,10 @@
             const advName = isM ? 'दयाल जी' : 'शांति दीदी';
             if (btn.id === 'btnTalkLiveDemo') {
               btn.style.background = '#22C55E';
-              btn.innerHTML = `<span id="talkLiveIcon">▶️</span> <span id="talkLiveLabel">${advName} से लाइव बात करें</span>`;
+              const ico = document.getElementById('talkLiveIcon');
+              const lbl = document.getElementById('talkLiveLabel');
+              if (ico) ico.textContent = '▶️';
+              if (lbl) lbl.textContent = `${advName} से लाइव बात करें`;
             } else if (btn.classList.contains('chat-action-btn')) {
               btn.innerHTML = `<span>🔊</span> <span>${advName} की आवाज़</span>`;
             } else {
@@ -1370,7 +1382,7 @@
           const timeoutId = setTimeout(() => controller.abort(), 18000);
           const geminiKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('agrosense_gemini_key') || '';
           let chatApiUrl = '/api/ai/chat';
-          if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null' || (window.location.port && window.location.port !== '8080')) {
+          if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') {
             chatApiUrl = 'http://127.0.0.1:8080/api/ai/chat';
           }
           const resp = await fetch(chatApiUrl, {
@@ -1988,7 +2000,10 @@
         const btnTalkLive = document.getElementById('btnTalkLiveDemo');
         if (btnTalkLive && !isSpeaking()) {
           btnTalkLive.style.background = '#22C55E';
-          btnTalkLive.innerHTML = `<span id="talkLiveIcon">▶️</span> <span id="talkLiveLabel">${nameTitle} से लाइव बात करें</span>`;
+          const ico = document.getElementById('talkLiveIcon');
+          const lbl = document.getElementById('talkLiveLabel');
+          if (ico) ico.textContent = '▶️';
+          if (lbl) lbl.textContent = `${nameTitle} से लाइव बात करें`;
         }
 
         const btnCallHeader = document.getElementById('btnHeaderCallExpert');

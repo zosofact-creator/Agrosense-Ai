@@ -560,7 +560,7 @@
               <span>🔑</span> <span>6-अंकों का OTP कोड दर्ज करें</span>
             </div>
             <div style="font-size:11.5px; color:#64748B; font-weight:600;">
-              भेजा गया: <strong id="displayTargetPhone" style="color:#0F172A;">+91 98765 43210</strong>
+              भेजा गया: <strong id="displayTargetPhone" style="color:#0F172A;">—</strong>
             </div>
           </div>
           <button type="button" class="btn-change-number" onclick="backToPhoneStep()">बदलें ✏️</button>
@@ -632,6 +632,9 @@
       errState: 'कृपया अपना राज्य लिखें (Please enter your State)',
       errCrop: 'कृपया अपनी मुख्य फसल लिखें (Please enter your primary crop)',
       errLand: 'कृपया अपनी ज़मीन का रकबा (एकड़ में) लिखें (Please enter land area in acres)',
+      heroTitle: 'किसान सुरक्षित लॉगिन',
+      heroDesc: 'फसल रोग जांच, उपग्रह रडार, लाइव मंडी भाव व कृषि वैज्ञानिकों की सहायता के लिए अपने मोबाइल नंबर से लॉगिन करें।',
+      sendOtpBtn: 'OTP प्राप्त करें व लॉगिन करें (Get OTP)',
       sendingOtp: 'OTP भेजा जा रहा है...',
       otpTitle: 'OTP सत्यापन दर्ज करें',
       otpDesc: 'आपके मोबाइल नंबर पर 6-अंकों का वन-टाइम पासवर्ड भेजा गया है।',
@@ -757,6 +760,12 @@
       });
     }
 
+    window.handleLoginLanguageSelect = handleLoginLanguageSelect;
+    document.getElementById('loginLangStrip')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.login-lang-pill');
+      if (btn) handleLoginLanguageSelect(btn.dataset.lang || 'hi');
+    });
+
     function renderLoginLangStrip(activeId) {
       const strip = document.getElementById('loginLangStrip');
       if (!strip) return;
@@ -765,10 +774,6 @@
           <span>${l.name}</span>
         </button>
       `).join('');
-
-      strip.querySelectorAll('.login-lang-pill').forEach((btn) => {
-        btn.addEventListener('click', () => handleLoginLanguageSelect(btn.dataset.lang || 'hi'));
-      });
     }
 
     async function handleLoginLanguageSelect(langId, { speakConfirm = true } = {}) {
@@ -931,8 +936,9 @@
       btnText.textContent = _trLogin('sendingOtp');
 
       let otpToUse = '';
+      let serverRejected = false;
       try {
-        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080' && window.location.hostname === '127.0.0.1')) ? 'http://127.0.0.1:8080/api/auth/send-otp' : '/api/auth/send-otp';
+        const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/auth/send-otp' : '/api/auth/send-otp';
         const resp = await fetch(apiEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -941,10 +947,19 @@
         const data = await resp.json();
         if (resp.ok && data.status === 'success') {
           otpToUse = data.dev_otp || '123456';
+        } else if (resp.status >= 400 && resp.status < 500) {
+          serverRejected = true;
+          errEl.textContent = data?.message || _trLogin('errPhone');
         }
       } catch (_) {
         // Offline/network fallback so farmers can still verify smoothly
         otpToUse = '123456';
+      }
+
+      if (serverRejected) {
+        btn.disabled = false;
+        btnText.textContent = _trLogin('sendOtpBtn');
+        return;
       }
 
       if (!otpToUse) otpToUse = '123456';
@@ -983,8 +998,13 @@
     function showIncomingSmsBanner(phone, otp) {
       if (!otp) return;
       const banner = document.getElementById('incomingSmsBanner');
-      document.getElementById('smsCodeHighlight').textContent = otp;
-      document.getElementById('smsBodyText').innerHTML = `AgroSense AI: आपका 6-अंकों का लॉगिन कोड <span class="sms-code-highlight">${otp}</span> है। यह 5 मिनट के लिए वैध है। किसी से साझा न करें।`;
+      const bodyEl = document.getElementById('smsBodyText');
+      if (bodyEl) {
+        bodyEl.innerHTML = `AgroSense AI: आपका 6-अंकों का लॉगिन कोड <span class="sms-code-highlight" id="smsCodeHighlight">${otp}</span> है। यह 5 मिनट के लिए वैध है। किसी से साझा न करें।`;
+      } else {
+        const hl = document.getElementById('smsCodeHighlight');
+        if (hl) hl.textContent = otp;
+      }
 
       banner.classList.add('show');
       playChime('bell');
@@ -1028,7 +1048,7 @@
       let verified = false;
       let token = `local_${Date.now()}`;
       try {
-        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080' && window.location.hostname === '127.0.0.1')) ? 'http://127.0.0.1:8080/api/auth/verify-otp' : '/api/auth/verify-otp';
+        const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/auth/verify-otp' : '/api/auth/verify-otp';
         const resp = await fetch(apiEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1143,9 +1163,9 @@
       document.getElementById('stepOtpCard').style.display = 'none';
       document.getElementById('stepPhoneCard').style.display = 'block';
       document.getElementById('btnSendOtp').disabled = false;
-      document.getElementById('btnSendOtpText').textContent = 'OTP प्राप्त करें (Get OTP)';
-      document.getElementById('heroTitle').textContent = 'किसान सुरक्षित लॉगिन';
-      document.getElementById('heroDesc').textContent = 'फसल रोग जांच, उपग्रह रडार, लाइव मंडी भाव व कृषि वैज्ञानिकों की सहायता के लिए अपने मोबाइल नंबर से लॉगिन करें।';
+      document.getElementById('btnSendOtpText').textContent = _trLogin('sendOtpBtn');
+      document.getElementById('heroTitle').textContent = _trLogin('heroTitle');
+      document.getElementById('heroDesc').textContent = _trLogin('heroDesc');
       document.getElementById('inputPhone')?.focus();
     };
 

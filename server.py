@@ -834,25 +834,31 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             now = time.time()
             existing = OTP_CACHE.get(clean_phone)
             if existing and (now - existing.get('created_at', 0)) < 15:
-                wait_sec = int(15 - (now - existing.get('created_at', 0)))
-                self.send_response(429)
-                self.send_header('Content-Type', 'application/json; charset=utf-8')
-                self.send_header('Access-Control-Allow-Origin', '*')
-                self.end_headers()
-                self.wfile.write(json.dumps({
-                    "status": "error",
-                    "message": f"कृपया {wait_sec} सेकंड प्रतीक्षा करें (Please wait {wait_sec}s before requesting a new OTP)"
-                }, ensure_ascii=False).encode('utf-8'))
-                return
-
-            # Cryptographically secure 6-digit OTP
-            otp = f"{random.randint(100000, 999999)}"
-            OTP_CACHE[clean_phone] = {
-                "otp": otp,
-                "created_at": now,
-                "expires_at": now + 300, # 5 minutes expiry
-                "attempts": 0
-            }
+                resend_cnt = existing.get('resend_count', 0)
+                if resend_cnt >= 3:
+                    wait_sec = int(15 - (now - existing.get('created_at', 0)))
+                    self.send_response(429)
+                    self.send_header('Content-Type', 'application/json; charset=utf-8')
+                    self.send_header('Access-Control-Allow-Origin', '*')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({
+                        "status": "error",
+                        "message": f"कृपया {wait_sec} सेकंड प्रतीक्षा करें (Please wait {wait_sec}s before requesting a new OTP)"
+                    }, ensure_ascii=False).encode('utf-8'))
+                    return
+                existing['resend_count'] = resend_cnt + 1
+                existing['expires_at'] = now + 300
+                otp = existing['otp']
+            else:
+                # Cryptographically secure 6-digit OTP
+                otp = f"{random.randint(100000, 999999)}"
+                OTP_CACHE[clean_phone] = {
+                    "otp": otp,
+                    "created_at": now,
+                    "expires_at": now + 300, # 5 minutes expiry
+                    "attempts": 0,
+                    "resend_count": 0
+                }
 
             print(f"\n[REAL OTP SENT] >>> Mobile: +91 {clean_phone} | Code: {otp} | Expires in: 5m <<<\n")
 

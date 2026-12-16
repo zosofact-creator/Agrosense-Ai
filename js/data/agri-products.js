@@ -19,7 +19,7 @@ export const AGRI_PRODUCTS = [
     mrp: 490,
     price: 420,
     discount: '14% छूट',
-    stockStatus: '📍 AgroSense किसान हब (दानापुर) — 52 यूनिट स्टॉक में उपलब्ध',
+    stockStatus: '📍 AgroSense क्षेत्रीय किसान हब — 52 यूनिट स्टॉक में उपलब्ध',
     delivery: '🚚 24 से 48 घंटे में सीधे खेत तक निःशुल्क डिलीवरी',
     image: '../assets/products/syngenta_tilt.svg',
     cibrcReg: 'CIR-24810/97',
@@ -40,7 +40,7 @@ export const AGRI_PRODUCTS = [
     mrp: 670,
     price: 580,
     discount: '13% छूट',
-    stockStatus: '📍 AgroSense किसान हब (दानापुर) — 38 यूनिट स्टॉक में उपलब्ध',
+    stockStatus: '📍 AgroSense क्षेत्रीय किसान हब — 38 यूनिट स्टॉक में उपलब्ध',
     delivery: '🚚 24 घंटे में खेत तक एक्सप्रेस डिलीवरी',
     image: '../assets/products/bayer_nativo.svg',
     cibrcReg: 'CIR-62180/2009',
@@ -103,7 +103,7 @@ export const AGRI_PRODUCTS = [
     mrp: 180,
     price: 140,
     discount: '22% छूट',
-    stockStatus: '📍 AgroSense जैविक केंद्र (Patna Hub) — 110 यूनिट स्टॉक में उपलब्ध',
+    stockStatus: '📍 AgroSense जैविक केंद्र (Regional Hub) — 110 यूनिट स्टॉक में उपलब्ध',
     delivery: '🚚 24 घंटे में किसान के घर/खेत तक',
     image: '../assets/products/multiplex_trichoderma.svg',
     cibrcReg: 'NPOP/NAB/0013',
@@ -435,16 +435,16 @@ export function placeFarmOrder(orderDetails) {
     timestamp: new Date().toISOString(),
     status: 'IN_TRANSIT',
     expectedDelivery: '24-48 घंटे (सीधे खेत पर)',
-    hub: 'AgroSense किसान हब (दानापुर, पटना)',
+    hub: orderDetails.hub || `AgroSense क्षेत्रीय हब (${orderDetails.district || 'भारत'})`,
     driverName: 'सुनील शर्मा (AgroSense फील्ड एजेंट)',
-    driverPhone: '+91 94310 88219',
-    vehicleNo: 'BR-01-GA-4521 (Agro-Express वैन)',
+    driverPhone: '+91 98112 40880',
+    vehicleNo: 'AGRO-VAN-4521 (Agro-Express वैन)',
     deliveryOtp,
     farmer: {
       name: orderDetails.farmerName || 'प्रगतिशील किसान',
-      phone: orderDetails.phone || '9876543210',
+      phone: orderDetails.phone || '',
       village: orderDetails.village || 'ग्राम व पोस्ट',
-      pincode: orderDetails.pincode || '800001'
+      pincode: orderDetails.pincode || ''
     },
     paymentMethod: orderDetails.paymentMethod || 'COD',
     items: orderDetails.items || getCart(),
@@ -453,21 +453,21 @@ export function placeFarmOrder(orderDetails) {
       {
         step: 1,
         title: 'ऑर्डर स्वीकृत (Order Confirmed)',
-        desc: 'AgroSense किसान हब (दानापुर) द्वारा ऑर्डर प्राप्त व सत्यापित किया गया।',
+        desc: 'AgroSense क्षेत्रीय किसान हब द्वारा ऑर्डर प्राप्त व सत्यापित किया गया।',
         time: 'आज, तत्काल',
         status: 'completed'
       },
       {
         step: 2,
         title: 'सीलबंद गुणवत्ता जांच व पैकिंग (Quality Sealed)',
-        desc: 'दानापुर वेयरहाउस में NABL लैब सील व CIBRC बारकोड का सत्यापन पूर्ण।',
+        desc: 'क्षेत्रीय वेयरहाउस में NABL लैब सील व CIBRC बारकोड का सत्यापन पूर्ण।',
         time: 'आज, 2 घंटे बाद',
         status: 'completed'
       },
       {
         step: 3,
         title: 'खेत के लिए रवाना (Out for Field Delivery)',
-        desc: 'डिलीवरी वाहन BR-01-GA-4521 • चालक सुनील शर्मा खेत की दिशा में निकल चुके हैं।',
+        desc: 'डिलीवरी वाहन AGRO-VAN-4521 • चालक सुनील शर्मा खेत की दिशा में निकल चुके हैं।',
         time: 'कल सुबह 08:30 AM',
         status: 'active'
       },

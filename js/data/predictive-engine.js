@@ -42,7 +42,7 @@ export function calculateGDD(tempMax, tempMin, baseTemp = 10) {
 }
 
 // Predict 72-Hour Outbreak Timeline
-export function generate72HourPredictiveForecast(district = 'Patna', crop = 'wheat') {
+export function generate72HourPredictiveForecast(district = '', crop = 'wheat') {
   const now = new Date();
   const hourlyData = [];
 

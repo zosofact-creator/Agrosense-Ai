@@ -1631,7 +1631,7 @@
       if (btnHero) { btnHero.disabled = true; }
 
       try {
-        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/diseases/lookup' : '/api/diseases/lookup';
+        const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/diseases/lookup' : '/api/diseases/lookup';
         const res = await fetch(apiEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

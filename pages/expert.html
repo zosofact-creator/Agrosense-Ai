@@ -3023,7 +3023,7 @@
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 18000);
           const geminiKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('agrosense_gemini_key') || '';
-          const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/ai/chat' : '/api/ai/chat';
+          const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/ai/chat' : '/api/ai/chat';
           const resp = await fetch(apiEndpoint, {
             method: 'POST',
             headers: {
@@ -3402,7 +3402,7 @@
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 18000);
           const geminiKey = localStorage.getItem('gemini_api_key') || localStorage.getItem('agrosense_gemini_key') || '';
-          const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/ai/chat' : '/api/ai/chat';
+          const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/ai/chat' : '/api/ai/chat';
           const resp = await fetch(apiEndpoint, {
             method: 'POST',
             headers: {

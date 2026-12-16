@@ -1642,7 +1642,7 @@
           <div class="search-quick-tags">
             <span class="tag-chip" onclick="quickSearchKisan('गेहूं पीला रतुआ')">🌾 गेहूं पीला रतुआ</span>
             <span class="tag-chip" onclick="quickSearchKisan('टमाटर झुलसा')">🍅 टमाटर झुलसा</span>
-            <span class="tag-chip" onclick="quickSearchKisan('पटना मंडी भाव')">📈 पटना मंडी भाव</span>
+            <span class="tag-chip" onclick="quickSearchKisan('लाइव मंडी भाव')">📈 लाइव मंडी भाव</span>
             <span class="tag-chip" onclick="quickSearchKisan('यूरिया डोज')">🧪 यूरिया डोज</span>
             <span class="tag-chip" onclick="quickSearchKisan('कृषि डॉक्टर')">🩺 कृषि डॉक्टर</span>
           </div>
@@ -1724,7 +1724,7 @@
             <div class="mandi-pill-card" onclick="navigateTo('market')">
               <div class="mandi-pill-name">🥔 आलू (कुफरी ज्योति)</div>
               <div class="mandi-pill-price">₹1,450 <span style="font-size:10px; color:#64748B;">/क्विंटल</span></div>
-              <div class="mandi-pill-trend trend-up">▲ +1.5% (मीठापुर पटना)</div>
+              <div class="mandi-pill-trend trend-up">▲ +1.5% (आगरा APMC)</div>
             </div>
             <div class="mandi-pill-card" onclick="navigateTo('market')">
               <div class="mandi-pill-name">🍅 टमाटर (हाइब्रिड)</div>
@@ -2408,8 +2408,8 @@
             <div class="dossier-geo-card flex items-center justify-between">
               <div>
                 <div style="font-size: 11px; color: #64748B;">📍 स्थान / प्रकोप क्षेत्र</div>
-                <div id="outbreakModalPlace" style="font-weight: 700; font-size: 13px; color: #1E293B;">बिहटा (Bihta), पटना ज़िला</div>
-                <div id="outbreakModalBlock" style="font-size: 11px; color: #475569;">बिहटा प्रखंड</div>
+                <div id="outbreakModalPlace" style="font-weight: 700; font-size: 13px; color: #1E293B;">क्षेत्रीय प्रकोप विवरण</div>
+                <div id="outbreakModalBlock" style="font-size: 11px; color: #475569;">निकटतम प्रखंड</div>
               </div>
               <div style="text-align: right;">
                 <div style="font-size: 11px; color: #64748B;">📏 आपके खेत से दूरी</div>
@@ -2671,7 +2671,7 @@
     // 13-Language Dashboard Audio Summaries for Dayal Ji (Male) & Shanti Didi (Female)
     const DASHBOARD_SUMMARIES = {
       hi: {
-        female: "नमस्ते किसान भाई! मैं शांति दीदी बोल रही हूँ। पटना में आज का तापमान 34 डिग्री है। मौसम में 30 प्रतिशत बारिश की संभावना है। धान के ब्लास्ट रोग की चेतावनी जारी की गई है। सावधान रहें।",
+        female: "नमस्ते किसान भाई! मैं शांति दीदी बोल रही हूँ। आपके क्षेत्र के ताजा मौसम और फसल की स्थिति की जांच सक्रिय है। सिंचाई व फसल सुरक्षा सलाह के लिए तैयार रहें।",
         male: "राम राम किसान भाई! मैं दयाल जी बोल रहा हूँ। आज तापमान 34 डिग्री है और मौसम में नमी बनी हुई है। खेतों की नियमित निगरानी करें।"
       },
       bho: {
@@ -3144,7 +3144,7 @@
     const kisanSearchDatabase = [
       { title: 'गेहूं पीला रतुआ (Yellow Rust)', subtitle: 'फफूंद रोग लक्षण व उपचार गाइड', target: 'disease-db', icon: '🌾' },
       { title: 'टमाटर अगेती/पछेती झुलसा (Blight)', subtitle: 'Mancozeb व Ridomil Gold छिड़काव', target: 'disease-db', icon: '🍅' },
-      { title: 'पटना एवं प्रमुख मंडी लाइव भाव', subtitle: 'दैनिक थोक व खुदरा मूल्य विश्लेषण', target: 'market', icon: '📈' },
+      { title: 'प्रमुख APMC लाइव मंडी भाव', subtitle: 'दैनिक थोक व खुदरा मूल्य विश्लेषण', target: 'market', icon: '📈' },
       { title: 'यूरिया व डीएपी संतुलित डोज कैलकुलेटर', subtitle: 'फसल एवं एकड़ अनुसार सही मात्रा निकालें', target: '#fertilizerCalculator', icon: '🧪' },
       { title: 'कृषि वैज्ञानिक व पशु डॉक्टर कॉल', subtitle: 'मुफ्त वीडियो/ऑडियो परामर्श (ICAR/KVK)', target: 'expert', icon: '🩺' },
       { title: 'फसल पत्ती फोटो स्कैन व AI जांच', subtitle: 'तुरंत 98.4% सटीक रोग पहचान व समाधान', target: 'scan-crop', icon: '📷' },
@@ -3447,7 +3447,7 @@
     // 2. Real-Time APMC Mandi Market Fetcher
     async function fetchRealtimeMarketPrices() {
       try {
-        const apiEndpoint = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '8080')) ? 'http://127.0.0.1:8080/api/market/realtime' : '/api/market/realtime';
+        const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/market/realtime' : '/api/market/realtime';
         const res = await fetch(apiEndpoint, { cache: 'no-store' });
         if (!res.ok) throw new Error('Market endpoint failed');
         const data = await res.json();

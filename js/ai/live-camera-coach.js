@@ -226,9 +226,10 @@ export class LiveCameraCoach {
           this.speakPrompt('lesion_found');
           if (this.avatar) this.avatar.setEmotion('alert');
 
-          // Trigger full diagnosis callback with regional outbreak context
+          // Trigger full diagnosis callback with active user's crop/region context
           if (this.onDetectionCallback) {
-            const nearbyOutbreak = REAL_DISEASE_OUTBREAKS[0]; // Bihta Rice Blast default context
+            const uCrop = (localStorage.getItem('agro_user_crops') || '').toLowerCase();
+            const nearbyOutbreak = REAL_DISEASE_OUTBREAKS.find(o => uCrop && o.crop && uCrop.includes(o.crop.toLowerCase())) || REAL_DISEASE_OUTBREAKS[0];
             this.onDetectionCallback({
               box: boxNorm,
               lesionRatio,

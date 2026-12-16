@@ -76,10 +76,20 @@
       border: 1px solid #e2e8f0;
       box-shadow: var(--shadow-sm);
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       transition: transform 0.15s ease;
+    }
+
+    @media (max-width: 560px) {
+      .telemetry-row {
+        grid-template-columns: repeat(2, 1fr) !important;
+      }
+      .pilot-card button {
+        width: 100%;
+      }
     }
 
     .pilot-card:hover {
@@ -242,7 +252,7 @@
                   <div style="font-size:10px; color:#059669; font-weight:600;">✅ DGCA रिमोट पायलट लाइसेंस प्रमाणित</div>
                 </div>
               </div>
-              <button class="btn btn-sm btn-outline" onclick="alert('कॉल कनेक्ट की जा रही है: +91 98765 43210')">📞 कॉल करें</button>
+              <button class="btn btn-sm btn-outline" onclick="window.openBookingContact('अमित कुमार (ड्रोन पायलट)', '+91 98112 40101', 'AGRAS T40 ड्रोन छिड़काव')">📞 कॉल करें</button>
             </div>
 
             <div class="pilot-card">
@@ -254,7 +264,7 @@
                   <div style="font-size:10px; color:#059669; font-weight:600;">✅ 16L हेक्साकॉप्टर फ्लीट उपलब्ध</div>
                 </div>
               </div>
-              <button class="btn btn-sm btn-outline" onclick="alert('कॉल कनेक्ट की जा रही है: +91 98765 43211')">📞 कॉल करें</button>
+              <button class="btn btn-sm btn-outline" onclick="window.openBookingContact('विकास शर्मा (ड्रोन पायलट)', '+91 98112 40102', 'Garuda Kisan Drone')">📞 कॉल करें</button>
             </div>
           </div>
         </div>
@@ -284,7 +294,7 @@
               </div>
               <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #e2e8f0; padding-top:8px;">
                 <div style="font-size:15px; font-weight:800; color:#15803d;">₹600 / घंटा</div>
-                <button class="btn btn-sm btn-primary" onclick="alert('सतेंद्र सिंह से संपर्क: 9876543220')">📞 बुक करें</button>
+                <button class="btn btn-sm btn-primary" onclick="window.openBookingContact('सतेंद्र सिंह', '+91 98112 40201', 'Mahindra 575 DI (45 HP)')">📞 बुक करें</button>
               </div>
             </div>
 
@@ -296,14 +306,14 @@
                   <span class="badge badge-green">🟢 उपलब्ध (Ready)</span>
                 </div>
                 <strong style="font-size:14px; color:#1e293b; margin-top:6px; display:block;">Preet 987 कंबाइन हार्वेस्टर</strong>
-                <div style="font-size:11px; color:#64748b; margin-top:2px;">मालिक: गुरुप्रीत सिंह • बिहटा (4.5 km दूर)</div>
+                <div id="machLoc2" style="font-size:11px; color:#64748b; margin-top:2px;">मालिक: गुरुप्रीत सिंह • नजदीकी हब (4.5 km दूर)</div>
                 <div style="font-size:11px; color:#334155; margin-top:6px; background:#f8fafc; padding:6px; border-radius:6px;">
                   धान व गेहूं की स्वच्छ कटाई, गहाई व सफाई।
                 </div>
               </div>
               <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #e2e8f0; padding-top:8px;">
                 <div style="font-size:15px; font-weight:800; color:#15803d;">₹1,400 / एकड़</div>
-                <button class="btn btn-sm btn-primary" onclick="alert('गुरुप्रीत सिंह से संपर्क: 9876543221')">📞 बुक करें</button>
+                <button class="btn btn-sm btn-primary" onclick="window.openBookingContact('गुरुप्रीत सिंह', '+91 98112 40202', 'Preet 987 कंबाइन हार्वेस्टर')">📞 बुक करें</button>
               </div>
             </div>
 
@@ -322,7 +332,7 @@
               </div>
               <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #e2e8f0; padding-top:8px;">
                 <div style="font-size:15px; font-weight:800; color:#15803d;">₹800 / घंटा</div>
-                <button class="btn btn-sm btn-primary" onclick="alert('राजेश कुमार से संपर्क: 9876543222')">📞 बुक करें</button>
+                <button class="btn btn-sm btn-primary" onclick="window.openBookingContact('राजेश प्रसाद', '+91 98112 40203', 'लेज़र लैंड लेवलर')">📞 बुक करें</button>
               </div>
             </div>
           </div>
@@ -336,6 +346,25 @@
   <script type="module">
     import { boot, toast } from '../js/ui/shell.js';
     import { speakNatural } from '../js/ui/voice.js';
+    import { sheet, alertSheet } from '../js/ui/sheet.js';
+
+    window.openBookingContact = async function (name, phone, item) {
+      const action = await sheet({
+        title: `📞 ${item}`,
+        body: `<p class="sheet-text">ऑपरेटर: <strong>${name}</strong><br>मोबाइल: <strong>${phone}</strong><br>क्या आप बुकिंग अनुरोध भेजना या सीधे कॉल करना चाहते हैं?</p>`,
+        actions: [
+          { label: 'रद्द करें', kind: 'ghost', value: 'cancel' },
+          { label: '📋 बुकिंग कन्फर्म करें', kind: 'primary', value: 'book' },
+          { label: '📞 कॉल डायल करें', kind: 'primary', value: 'call' },
+        ]
+      });
+      if (action === 'book') {
+        toast(`✅ ${item} के लिए ${name} को बुकिंग अनुरोध भेज दिया गया!`);
+      } else if (action === 'call') {
+        toast(`📞 ${phone} पर कॉल जोड़ी जा रही है...`);
+        window.location.href = `tel:${phone.replace(/[^+\d]/g, '')}`;
+      }
+    };
 
     let droneAnimating = false;
     let droneAnimId = null;
@@ -484,8 +513,39 @@
         toast('ड्रोन बुकिंग अनुरोध भेजा गया! पायलट 10 मिनट में संपर्क करेगा। 🚁');
       });
 
-      document.getElementById('btnListMachinery').addEventListener('click', () => {
-        alert('अपने कृषि यंत्र (ट्रैक्टर, कंबाइन आदि) को किराये पर जोड़ने हेतु कृपया अपना नाम, मोबाइल व यंत्र का विवरण दर्ज करें।');
+      document.getElementById('btnListMachinery').addEventListener('click', async () => {
+        const res = await sheet({
+          title: '🚜 अपना कृषि यंत्र किराये पर जोड़ें',
+          body: `
+            <div class="form-group">
+              <label class="form-label" for="machNameInput">यंत्र का नाम (जैसे: ट्रैक्टर, रोटावेटर)</label>
+              <input class="form-input" id="machNameInput" type="text" placeholder="उदा: Swaraj 744 FE" autofocus>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="machRateInput">किराया दर (₹ / घंटा या एकड़)</label>
+              <input class="form-input" id="machRateInput" type="text" placeholder="उदा: ₹650 / घंटा">
+            </div>
+          `,
+          actions: [
+            { label: 'बंद करें', kind: 'ghost', value: null },
+            { label: 'लिस्ट करें ✓', kind: 'primary', value: 'submit' }
+          ],
+          onMount: (modal, close) => {
+            modal.querySelectorAll('button').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                if (btn.textContent.includes('लिस्ट')) {
+                  window.__pendingMachName = modal.querySelector('#machNameInput')?.value?.trim();
+                  window.__pendingMachRate = modal.querySelector('#machRateInput')?.value?.trim();
+                }
+              }, true);
+            });
+          }
+        });
+        if (res === 'submit') {
+          const mName = window.__pendingMachName || 'मेरा कृषि यंत्र';
+          const mRate = window.__pendingMachRate || '₹600 / घंटा';
+          toast(`✅ "${mName}" (${mRate}) किराये सूची में सफलतापूर्वक दर्ज!`);
+        }
       });
 
       // Dynamic Hub Locations from logged-in/selected district
@@ -493,8 +553,10 @@
       if (distName) {
         const l1 = document.getElementById('droneHubLoc1');
         const l2 = document.getElementById('droneHubLoc2');
+        const m2 = document.getElementById('machLoc2');
         if (l1) l1.textContent = `📍 ${distName} कृषि हब • 3.8 km दूर • ⭐ 4.9 (482 उड़ानें)`;
         if (l2) l2.textContent = `📍 ${distName} मंडी रोड • 6.2 km दूर • ⭐ 4.8 (310 उड़ानें)`;
+        if (m2) m2.textContent = `मालिक: गुरुप्रीत सिंह • ${distName} (4.5 km दूर)`;
       }
 
       // Voice Audio Guide

@@ -59,7 +59,6 @@ export const STATIC_AUDIO_MAP = {
         'राम राम किसान भाई! मैं दयाल जी बोल रहा हूँ। आज तापमान 34 डिग्री है और मौसम में नमी बनी हुई है। खेतों की नियमित निगरानी करें।': 'dayal_ji_dash_summary.mp3',
         'दयाल जी का परामर्श: हवा की गति 12 km/h और आर्द्रता सामान्य है। गेहूं में पहली सिंचाई के बाद यूरिया 25 किलो प्रति एकड़ छिड़कें। तेज धूप के समय कीटनाशक छिड़काव से बचें।': 'dayal_ji_daily_advisory.mp3',
         'हवा की गति 12 km/h और आर्द्रता सामान्य है। गेहूं में पहली सिंचाई के बाद यूरिया 25 किलो प्रति एकड़ छिड़कें। तेज धूप के समय कीटनाशक छिड़काव से बचें।': 'dayal_ji_daily_advisory.mp3',
-        'किसान भाई, ICAR आपातकालीन चेतावनी: बिहार राज्य के पटना जिले व 52 गांवों में सफेद मक्खी के कारण टमाटर का पर्ण कुंचन वायरस अत्यंत तेजी से फैल रहा है। 240 एकड़ फसल प्रभावित है। पत्तियां मुड़ने और पौधे बौने होने से पहले तुरंत डायफेनथियूरॉन 1 ग्राम प्रति लीटर या एसीटामिप्रीड आधा ग्राम प्रति लीटर पानी में मिलाकर स्प्रे करें। साथ में 15 से 20 पीले चिपचिपे कार्ड लगाएं और रोगग्रस्त पौधों को उखाड़कर जमीन में दबा दें।': 'dayal_ji_emergency_virus.mp3',
         'गेहूं की फसल में पीलापन दिखे तो पहली सिंचाई के बाद 25 किलो यूरिया व जिंक का संतुलित छिड़काव करें।': 'dayal_ji_wheat_advice.mp3',
         'आलू की फसल में पछेती झुलसा से बचाव हेतु पत्तियों पर काले धब्बे दिखते ही मैंकोज़ेब का स्प्रे अवश्य करें।': 'dayal_ji_potato_advice.mp3',
         'जैविक खेती हेतु देसी गाय का गोबर व गोमूत्र मिलाकर बना जीवामृत पौधों को रोगमुक्त और बलशाली बनाता है।': 'dayal_ji_organic_advice.mp3',
@@ -74,10 +73,8 @@ export const STATIC_AUDIO_MAP = {
         'नमस्ते किसान भाई! मैं आपकी लाइव AI सलाहकार शांति दीदी हूँ। अपनी किसी भी फसल, रोग, खाद या मंडी भाव के बारे में बेझिझक बोलिए।': 'shanti_didi_chat_welcome.mp3',
         'नमस्ते! पत्ती या पशु के लक्षण को फ्रेम में रखकर नीचे फोटो बटन दबाएं।': 'shanti_didi_scan_prompt.mp3',
         'नमस्ते किसान भाई, एग्रो सेंस में आपका स्वागत है।': 'shanti_didi_welcome_voice.mp3',
-        'नमस्ते किसान भाई! मैं शांति दीदी बोल रही हूँ। पटना में आज का तापमान 34 डिग्री है। मौसम में 30 प्रतिशत बारिश की संभावना है। धान के ब्लास्ट रोग की चेतावनी जारी की गई है। सावधान रहें।': 'shanti_didi_dash_summary.mp3',
         'शांति दीदी का परामर्श: हवा की गति 12 km/h और आर्द्रता सामान्य है। गेहूं में पहली सिंचाई के बाद यूरिया 25 किलो प्रति एकड़ छिड़कें। तेज धूप के समय कीटनाशक छिड़काव से बचें।': 'shanti_didi_daily_advisory.mp3',
         'हवा की गति 12 km/h और आर्द्रता सामान्य है। गेहूं में पहली सिंचाई के बाद यूरिया 25 किलो प्रति एकड़ छिड़कें। तेज धूप के समय कीटनाशक छिड़काव से बचें।': 'shanti_didi_daily_advisory.mp3',
-        'किसान भाई, ICAR आपातकालीन चेतावनी: बिहार राज्य के पटना जिले व 52 गांवों में सफेद मक्खी के कारण टमाटर का पर्ण कुंचन वायरस अत्यंत तेजी से फैल रहा है। 240 एकड़ फसल प्रभावित है। पत्तियां मुड़ने और पौधे बौने होने से पहले तुरंत डायफेनथियूरॉन 1 ग्राम प्रति लीटर या एसीटामिप्रीड आधा ग्राम प्रति लीटर पानी में मिलाकर स्प्रे करें। साथ में 15 से 20 पीले चिपचिपे कार्ड लगाएं और रोगग्रस्त पौधों को उखाड़कर जमीन में दबा दें।': 'shanti_didi_emergency_virus.mp3',
         'गेहूं की फसल में पीलापन दिखे तो पहली सिंचाई के बाद 25 किलो यूरिया व जिंक का संतुलित छिड़काव करें।': 'shanti_didi_wheat_advice.mp3',
         'आलू की फसल में पछेती झुलसा से बचाव हेतु पत्तियों पर काले धब्बे दिखते ही मैंकोज़ेब का स्प्रे अवश्य करें।': 'shanti_didi_potato_advice.mp3',
         'जैविक खेती हेतु देसी गाय का गोबर व गोमूत्र मिलाकर बना जीवामृत पौधों को रोगमुक्त और बलशाली बनाता है।': 'shanti_didi_organic_advice.mp3',
@@ -356,7 +353,7 @@ export function setAdvisorGender(gender = 'male') {
 /** Base URL for neural TTS server API */
 function getTTSApiUrl(text, gender, persona, lang, rate = null, pitch = null) {
     let base = '/api/tts';
-    if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null' || (window.location.port && window.location.port !== '8080')) {
+    if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') {
         base = 'http://127.0.0.1:8080/api/tts';
     }
     const cleanLang = (lang || document.documentElement?.dataset?.lang || document.documentElement?.lang || 'hi').split('-')[0].toLowerCase();
@@ -697,7 +694,7 @@ export function speakNatural(text, {
         if (segBuf.trim()) sentences.push(segBuf.trim());
 
         let ttsEndpoint = '/api/tts';
-        if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null' || (window.location.port && window.location.port !== '8080')) {
+        if (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') {
             ttsEndpoint = 'http://127.0.0.1:8080/api/tts';
         }
 

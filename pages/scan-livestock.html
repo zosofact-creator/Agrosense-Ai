@@ -195,7 +195,7 @@
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
                 <span style="font-size:10px; color:#dc2626; font-weight:700;">सटीकता स्कोर: 96% AI Diagnosed</span>
-                <button class="btn btn-sm btn-outline" onclick="alert('हेल्पलाइन 1962 (पशु चिकित्सा कॉल) से कनेक्ट हो रहे हैं...')">📞 पशु चिकित्सक कॉल (1962)</button>
+                <button class="btn btn-sm btn-outline" id="btnVetHelpline1962" onclick="window.connectVetHelpline()">📞 पशु चिकित्सक कॉल (1962)</button>
               </div>
             </div>
 
@@ -354,6 +354,20 @@
   <script type="module">
     import { boot, toast } from '../js/ui/shell.js';
     import { speakNatural } from '../js/ui/voice.js';
+    import { confirmSheet } from '../js/ui/sheet.js';
+
+    window.connectVetHelpline = async function () {
+      const ok = await confirmSheet({
+        title: '📞 पशु चिकित्सा हेल्पलाइन 1962',
+        body: 'क्या आप सरकारी टोल-फ्री पशु चिकित्सा आपातकालीन हेल्पलाइन 1962 पर कॉल करना चाहते हैं?',
+        confirmLabel: '📞 1962 पर कॉल करें',
+        cancelLabel: 'बंद करें'
+      });
+      if (ok) {
+        toast('📞 हेल्पलाइन 1962 से कनेक्ट किया जा रहा है...');
+        window.location.href = 'tel:1962';
+      }
+    };
 
     document.addEventListener('DOMContentLoaded', async () => {
       await boot({ titleKey: 'nav.livestock', requireAuth: false, nav: true });

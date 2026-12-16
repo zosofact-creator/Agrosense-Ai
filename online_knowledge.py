@@ -101,7 +101,7 @@ MANDI_COMMODITIES = [
         "extra_mandis": [
             {"name": "करनाल (हरियाणा)", "price": "₹4,150 (बासमती)", "trend": "+2.4% तेज"},
             {"name": "अमृतसर (पंजाब)", "price": "₹3,980 (बासमती)", "trend": "मजबूत"},
-            {"name": "दानापुर / पटना (बिहार)", "price": "₹2,360 (सामान्य)", "trend": "+0.8% स्थिर"},
+            {"name": "रायपुर (छत्तीसगढ़)", "price": "₹2,360 (सामान्य)", "trend": "+0.8% स्थिर"},
         ],
         "advice": "बासमती धान में टूटन से बचने हेतु 14% नमी पर ही कटाई-गहाई कराएं और पक्की फर्श पर सुखाएं।"
     },
@@ -111,9 +111,9 @@ MANDI_COMMODITIES = [
         "name": "धान सामान्य (Common Paddy)",
         "crop_hi": "सामान्य धान (Common Paddy)",
         "crop_en": "Common Paddy",
-        "mandi": "दानापुर मंडी",
-        "district": "Patna",
-        "state": "Bihar",
+        "mandi": "रायपुर मंडी",
+        "district": "Raipur",
+        "state": "Chhattisgarh",
         "category": "Grains",
         "price_quintal": 2360,
         "min_price": 2280,
@@ -1894,9 +1894,11 @@ _TRANS_DELIM = "\n@@@AGRO_TR@@@\n"
 def _gt_single(text, tl):
     if not text or not str(text).strip():
         return text
+    src_str = str(text)
+    sl = "hi" if (tl != "hi" and re.search(r"[\u0900-\u097F]", src_str)) else "auto"
     url = (
         "https://translate.googleapis.com/translate_a/single"
-        f"?client=gtx&sl=auto&tl={urllib.parse.quote(tl)}&dt=t&q={urllib.parse.quote(str(text))}"
+        f"?client=gtx&sl={sl}&tl={urllib.parse.quote(tl)}&dt=t&q={urllib.parse.quote(src_str)}"
     )
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=6.0) as resp:
