@@ -704,9 +704,54 @@
         return;
       }
 
-      const cacheKey = `agro_login_tr_v1_${targetLang}`;
+      const cacheKey = `agro_login_tr_v2_${targetLang}`;
       let map = {};
       try { map = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (_) {}
+
+      if (targetLang === 'en') {
+        const staticEn = {
+          'किसान साथी • हर फसल में साथ': 'Kisan Companion • With Every Crop',
+          'आवाज़ में सुनें': 'Listen in Voice',
+          'रोकें (Stop)': 'Stop',
+          'डिजिटल कृषि सशक्तिकरण मिशन': 'Digital Agriculture Empowerment Mission',
+          'किसान सुरक्षित लॉगिन': 'Farmer Secure Login',
+          'फसल रोग जांच, उपग्रह रडार, लाइव मंडी भाव व कृषि वैज्ञानिकों की सहायता के लिए अपने मोबाइल नंबर से लॉगिन करें।': 'Log in with your mobile number for crop disease scan, satellite radar, live mandi prices, and agri-scientist advice.',
+          'आपका पूरा नाम (Full Name) *': 'Your Full Name *',
+          'अपना नाम लिखें (जैसे: सोहन लाल)': 'Enter your full name (e.g. Sohan Lal)',
+          '10-अंकों का मोबाइल नंबर *': '10-Digit Mobile Number *',
+          '10-अंकों का मोबाइल नंबर': 'Enter 10-digit mobile number',
+          'ज़िला / गाँव (District) *': 'District / Village *',
+          'उदा: नासिक / इंदौर': 'e.g. Nashik / Indore',
+          'राज्य (State) *': 'State *',
+          'उदा: महाराष्ट्र': 'e.g. Maharashtra',
+          'मुख्य फसल (Crop) *': 'Primary Crop *',
+          'उदा: गेहूं, टमाटर': 'e.g. Wheat, Tomato',
+          'ज़मीन (Acres) *': 'Land Area (Acres) *',
+          'उदा: 2.5': 'e.g. 2.5',
+          'OTP प्राप्त करें व लॉगिन करें (Get OTP)': 'Get OTP & Login',
+          'OTP भेजा जा रहा है...': 'Sending OTP...',
+          'OTP सत्यापन दर्ज करें': 'Enter OTP Verification',
+          'आपके मोबाइल नंबर पर 6-अंकों का वन-टाइम पासवर्ड भेजा गया है।': 'A 6-digit one-time password has been sent to your mobile number.',
+          '6-अंकों का OTP कोड दर्ज करें': 'Enter 6-Digit OTP Code',
+          'बदलें ✏️': 'Change ✏️',
+          'सत्यापित करें व लॉगिन करें (Verify & Login)': 'Verify & Login',
+          'सत्यापन किया जा रहा है...': 'Verifying...',
+          'OTP पुनः भेजें (Resend)': 'Resend OTP',
+          'AES-256 सुरक्षित': 'AES-256 Secured',
+          'ICAR डाटा सुरक्षा': 'ICAR Data Protection',
+          'तुरंत एक्टिवेशन': 'Instant Activation',
+          'संदेश (SMS) • अभी (Just now)': 'SMS • Just now',
+          'स्वतः भरें व लॉगिन करें (Auto-Fill & Enter)': 'Auto-Fill & Enter',
+          'कृपया सबसे पहले अपना पूरा नाम लिखें (Please enter your full name)': 'Please enter your full name first.',
+          'कृपया एक वैध 10-अंकों का भारतीय मोबाइल नंबर दर्ज करें (6, 7, 8, या 9 से शुरू)': 'Please enter a valid 10-digit Indian mobile number (starting with 6-9).',
+          'कृपया अपना ज़िला / गाँव लिखें (Please enter your District/Village)': 'Please enter your District / Village.',
+          'कृपया अपना राज्य लिखें (Please enter your State)': 'Please enter your State.',
+          'कृपया अपनी मुख्य फसल लिखें (Please enter your primary crop)': 'Please enter your primary crop.',
+          'कृपया अपनी ज़मीन का रकबा (एकड़ में) लिखें (Please enter land area in acres)': 'Please enter land area in acres.',
+          'कृपया पूरा 6-अंकों का OTP कोड दर्ज करें।': 'Please enter the full 6-digit OTP code.'
+        };
+        map = { ...staticEn, ...map };
+      }
 
       const missing = [];
       const seen = new Set();
