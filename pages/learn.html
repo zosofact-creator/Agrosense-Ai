@@ -85,15 +85,68 @@
 
   <script type="module">
     import { boot, toast } from '../js/ui/shell.js';
+    import { sheet } from '../js/ui/sheet.js';
+    import { speakNatural, stopSpeaking } from '../js/ui/voice.js';
 
-    window.playLesson = function (title) {
-      toast(`▶ पाठ शुरू: ${title} (Lesson Loaded)`, 'success');
+    const LESSON_MODULES = {
+      'Drip Irrigation & Water Conservation': {
+        badge: '💧 सिंचाई मार्गदर्शन (5 मिनट)',
+        steps: [
+          'खेत की मेड़ व पौधों की कतारों के अनुसार 16mm लेटरल पाइप और 4 LPH ड्रिपर लगाएं।',
+          'सिंचाई के साथ घुलनशील खाद (Fertigation: NPK 19:19:19) देने से 35% तक पैदावार बढ़ती है।',
+          'हफ्ते में एक बार फ्लश वाल्व खोलकर पाइप की सफाई करें ताकि ड्रिपर बंद न हों।',
+          'सरकारी PMKSY योजना के अंतर्गत छोटे किसानों को 55% से 80% तक सब्सिडी उपलब्ध है।'
+        ],
+        voice: 'ड्रिप सिंचाई अपनाने से 60 प्रतिशत पानी की बचत होती है और खाद सीधे जड़ों तक पहुँचती है। सप्ताह में एक बार लेटरल फ्लश वाल्व जरूर साफ करें।'
+      },
+      'Zero Budget Natural Farming (ZBNF)': {
+        badge: '🌱 प्राकृतिक खेती गाइड',
+        steps: [
+          'जीवामृत निर्माण (200L पानी): 10 किलो देसी गाय का गोबर + 10 लीटर गोमूत्र + 2 किलो गुड़ + 2 किलो बेसन + 1 मुट्ठी मेड़ की मिट्टी मिलाकर 48 घंटे छाया में रखें।',
+          'बीजामृत: बुवाई से पहले बीजों को गोबर-गोमूत्र व चूने के घोल से उपचारित करें जिससे जड़ गलन रुके।',
+          'नीमास्त्र / ब्रह्मास्त्र: रस चूसक कीट व इल्ली नियंत्रण हेतु नीम पत्ती का काढ़ा 3 से 5 मिलीलीटर प्रति लीटर स्प्रे करें।'
+        ],
+        voice: 'जीवामृत बनाने के लिए 200 लीटर पानी में देसी गाय का गोबर, गोमूत्र, गुड़ और बेसन मिलाकर 48 घंटे छाया में सड़ने दें और सिंचाई के साथ खेत में चलाएं।'
+      },
+      'Soil Health Card & NPK Testing': {
+        badge: '🧪 मृदा जांच विधि (4 मिनट)',
+        steps: [
+          'खेत में Z या X आकार में 8 से 10 स्थानों से ऊपर की घास हटाकर 6 इंच (15 सेमी) गहरा V-आकार का गड्ढा खोदें।',
+          'सभी स्थानों की मिट्टी को साफ कपड़े पर मिलाकर 500 ग्राम संयुक्त नमूना (Composite Sample) बनाएं।',
+          'थैली पर किसान नाम, खसरा संख्या व अगली फसल लिखकर नजदीकी KVK / मृदा प्रयोगशाला में जांच कराएं।'
+        ],
+        voice: 'मिट्टी जांच के लिए खेत में अलग-अलग 8 स्थानों से 6 इंच गहरा वी आकार का नमूना लें, मिलाकर आधा किलो मिट्टी केवीके प्रयोगशाला भेजें।'
+      }
+    };
+
+    window.playLesson = async function (title) {
+      const mod = LESSON_MODULES[title] || {
+        badge: '🎓 कृषि पाठ',
+        steps: ['नियमित फसल निरीक्षण करें और संतुलित खाद-पानी का उपयोग करें।'],
+        voice: title
+      };
+      const stepsHtml = mod.steps.map((s, idx) => `<li style="margin-bottom:8px;"><strong>चरण ${idx + 1}:</strong> ${s}</li>`).join('');
+      const res = await sheet({
+        title: `🎓 ${title}`,
+        body: `
+          <div style="font-size:12px; font-weight:700; color:#15803d; margin-bottom:10px;">${mod.badge}</div>
+          <ol style="padding-left:18px; margin:0; font-size:13px; line-height:1.5; color:#1e293b;">${stepsHtml}</ol>
+        `,
+        actions: [
+          { label: 'बंद करें', kind: 'ghost', value: 'close' },
+          { label: '🔊 आवाज़ में सुनें', kind: 'primary', value: 'speak' }
+        ]
+      });
+      if (res === 'speak') {
+        toast(`🔊 पाठ सुनाया जा रहा है: ${title}`, 'success');
+        speakNatural(mod.voice);
+      } else {
+        stopSpeaking();
+      }
     };
 
     document.addEventListener('DOMContentLoaded', async () => {
       await boot({ titleKey: 'learn.title', requireAuth: false, nav: true });
-
-
     });
   </script>
 </body>

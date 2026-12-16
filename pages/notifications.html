@@ -936,7 +936,13 @@
           let nextDist = '';
           let nextState = '';
           if (val === '__custom__') {
-            const input = window.prompt('अपना जिला / शहर और राज्य लिखें (जैसे: नासिक, महाराष्ट्र या वाराणसी, उत्तर प्रदेश):');
+            const { promptSheet } = await import('../js/ui/sheet.js');
+            const input = await promptSheet({
+              title: '📍 अलर्ट क्षेत्र चुनें',
+              label: 'ज़िला / शहर, राज्य',
+              placeholder: 'उदा: नासिक, महाराष्ट्र',
+              confirmLabel: 'लागू करें'
+            });
             if (!input || !input.trim()) {
               syncNotifSelectOption(currentNotifArea.district, currentNotifArea.state);
               return;

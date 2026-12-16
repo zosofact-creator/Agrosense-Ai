@@ -1604,11 +1604,13 @@
     async function lookupUniversalDisease(query) {
       let q = (query || '').trim();
       if (!q) {
-        q = prompt(
-          activeLang === 'en'
-            ? 'Enter any plant or animal disease from anywhere in the universe to diagnose in real-time:'
-            : 'पूरे ब्रह्मांड के किसी भी पौधे या पशु के रोग अथवा लक्षण का नाम लिखें:'
-        );
+        const { promptSheet } = await import('../js/ui/sheet.js');
+        q = await promptSheet({
+          title: '🔍 रोग या लक्षण खोजें',
+          label: activeLang === 'en' ? 'Enter plant or animal disease/symptom:' : 'पौधे या पशु के रोग अथवा लक्षण का नाम लिखें:',
+          placeholder: activeLang === 'en' ? 'e.g. Late Blight, Rust' : 'उदा: पीला रतुआ, झुलसा',
+          confirmLabel: activeLang === 'en' ? 'Diagnose' : 'खोजें'
+        });
         if (!q || !q.trim()) return;
         q = q.trim();
       }

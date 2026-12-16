@@ -2212,12 +2212,12 @@
 
           <!-- Universal Clinical Disease Sieve Direct Trigger -->
           <div style="padding: 0 12px; margin-bottom: 6px;">
-            <button type="button" class="btn" onclick="openUniversalDiseaseFinderModal()" style="width:100%; display:flex; align-items:center; justify-content:space-between; background:linear-gradient(135deg, rgba(245,158,11,0.22), rgba(217,119,6,0.18)); border:1.5px solid #F59E0B; border-radius:14px; padding:7px 12px; color:#FDE68A; font-weight:800; font-size:11.5px; box-shadow:0 4px 12px rgba(0,0,0,0.25); cursor:pointer;">
-              <span style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:15px;">🔍</span>
-                <span style="color:#FFF;">102 सार्वभौमिक रोग निदान कुंजी व लक्षण छलनी (Universal Sieve)</span>
+            <button type="button" class="btn" onclick="openUniversalDiseaseFinderModal()" style="width:100%; max-width:100%; box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; background:linear-gradient(135deg, rgba(245,158,11,0.22), rgba(217,119,6,0.18)); border:1.5px solid #F59E0B; border-radius:14px; padding:7px 10px; color:#FDE68A; font-weight:800; font-size:11.5px; box-shadow:0 4px 12px rgba(0,0,0,0.25); cursor:pointer;">
+              <span style="display:flex; align-items:center; gap:6px; flex:1 1 180px; min-width:0; text-align:left;">
+                <span style="font-size:15px; flex-shrink:0;">🔍</span>
+                <span style="color:#FFF; line-height:1.25;">102 सार्वभौमिक रोग निदान कुंजी व लक्षण छलनी (Universal Sieve)</span>
               </span>
-              <span style="background:#F59E0B; color:#78350F; font-size:9.5px; padding:2px 7px; border-radius:10px; font-weight:900;">102 Profiles</span>
+              <span style="background:#F59E0B; color:#78350F; font-size:9.5px; padding:2px 7px; border-radius:10px; font-weight:900; flex-shrink:0;">102 Profiles</span>
             </button>
           </div>
 
@@ -6708,8 +6708,16 @@
       modal.style.display = 'flex';
     };
 
-    window.clearAllFarmOrders = function () {
-      if (confirm('क्या आप सभी पुराने ऑर्डर इतिहास और सक्रिय डिलीवरी सूचना हटाना चाहते हैं?')) {
+    window.clearAllFarmOrders = async function () {
+      const { confirmSheet } = await import('../js/ui/sheet.js');
+      const ok = await confirmSheet({
+        title: '🗑️ ऑर्डर इतिहास हटाएं?',
+        body: 'क्या आप सभी पुराने ऑर्डर इतिहास और सक्रिय डिलीवरी सूचना हटाना चाहते हैं?',
+        confirmLabel: 'हाँ, हटाएं',
+        cancelLabel: 'रद्द करें',
+        danger: true
+      });
+      if (ok) {
         clearAllOrders();
         updateActiveOrderBannerUI();
         openMyOrdersModal();

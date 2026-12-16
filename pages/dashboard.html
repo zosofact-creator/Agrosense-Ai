@@ -423,31 +423,10 @@
     /* Balanced 4-Column (Desktop) / 2-Column (Mobile) Subgrid */
     .quick-actions-subgrid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
-    }
-
-    @media (max-width: 640px) {
-      .quick-actions-subgrid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
-      }
-      .qa-tile {
-        padding: 10px 10px;
-        gap: 8px;
-      }
-      .qa-tile-icon {
-        width: 36px;
-        height: 36px;
-        font-size: 1.2rem;
-        border-radius: 10px;
-      }
-      .qa-tile-title {
-        font-size: 12px;
-      }
-      .qa-tile-desc {
-        font-size: 10px;
-      }
+      width: 100%;
+      box-sizing: border-box;
     }
 
     .qa-tile {
@@ -462,6 +441,32 @@
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
       position: relative;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    @media (max-width: 640px) {
+      .quick-actions-subgrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .qa-tile {
+        padding: 10px 8px;
+        gap: 7px;
+      }
+      .qa-tile-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 1.15rem;
+        border-radius: 10px;
+      }
+      .qa-tile-title {
+        font-size: 12px;
+      }
+      .qa-tile-desc {
+        font-size: 10px;
+      }
     }
 
     .qa-tile:hover {
@@ -3018,7 +3023,13 @@
       let newCity = '';
       let newState = '';
       if (val === '__CUSTOM__') {
-        const entered = prompt('अपना शहर या ज़िला लिखें (जैसे: इंदौर, कोटा, वाराणसी):');
+        const { promptSheet } = await import('../js/ui/sheet.js');
+        const entered = await promptSheet({
+          title: '📍 अपना शहर / ज़िला चुनें',
+          label: 'शहर या ज़िला, राज्य',
+          placeholder: 'उदा: इंदौर, मध्य प्रदेश',
+          confirmLabel: 'अपडेट करें'
+        });
         if (!entered || !entered.trim()) return;
         const parts = entered.split(',').map(s => s.trim()).filter(Boolean);
         newCity = parts[0] || '';

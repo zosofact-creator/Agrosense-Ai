@@ -85,8 +85,9 @@
 
   <script type="module">
     import { boot, toast, setLanguage, currentLang, LANGUAGES, LANGUAGE_WELCOME_VOICE, speakNatural, getAdvisorGender } from '../js/ui/shell.js';
-    import { getProfile } from '../js/core/store.js';
-    import { resetEverything } from '../js/core/auth.js';
+    import { getProfile, saveProfile } from '../js/core/store.js';
+    import { signOut, resetEverything } from '../js/core/auth.js';
+    import { sheet, confirmSheet } from '../js/ui/sheet.js';
 
     async function initProfilePage() {
       const booted = await boot({ titleKey: 'profile.title', requireAuth: true, nav: true });
@@ -133,20 +134,95 @@
         });
       }
 
-      document.getElementById('btnEditProfile')?.addEventListener('click', function() {
-        window.location.href = 'onboarding.html';
+      function refreshDisplayedProfile(prof) {
+        const curName = prof.name || localStorage.getItem('agro_user_name') || '';
+        const curPhone = prof.phone || localStorage.getItem('agro_user_phone') || '';
+        const curState = prof.state || localStorage.getItem('agro_user_state') || '';
+        const curDist = prof.district || localStorage.getItem('agro_user_district') || '';
+        const curVill = prof.village || localStorage.getItem('agro_user_village') || '';
+        const curLand = prof.land || localStorage.getItem('agro_user_land') || '';
+        const curCrops = prof.crops || localStorage.getItem('agro_user_crops') || '';
+        const parts = [];
+        if (curVill && curVill !== curDist) parts.push(curVill);
+        if (curDist) parts.push(curDist);
+        if (curState) parts.push(curState);
+        document.getElementById('profileName').textContent = curName ? (curName + ' जी') : 'किसान साथी';
+        document.getElementById('profileLocation').textContent = parts.join(', ') || '--';
+        document.getElementById('profilePhone').textContent = curPhone || '--';
+        document.getElementById('profileCrops').textContent = curCrops || '--';
+        document.getElementById('profileLand').textContent = curLand ? (curLand + ' एकड़ (Acres)') : '--';
+        const av = document.getElementById('profileAvatar');
+        if (av && curName) av.textContent = curName.charAt(0).toUpperCase();
+      }
+
+      document.getElementById('btnEditProfile')?.addEventListener('click', async function() {
+        const curP = (await getProfile().catch(() => null)) || {};
+        let formDraft = null;
+        const action = await sheet({
+          title: '✏️ किसान प्रोफ़ाइल संपादित करें (Edit Profile)',
+          body: `
+            <div class="form-group"><label class="form-label">पूरा नाम (Full Name)</label><input class="form-input" id="edName" value="${(curP.name || name || '').replace(/"/g, '&quot;')}"></div>
+            <div class="form-group"><label class="form-label">ज़िला / शहर (District)</label><input class="form-input" id="edDist" value="${(curP.district || district || '').replace(/"/g, '&quot;')}"></div>
+            <div class="form-group"><label class="form-label">राज्य (State)</label><input class="form-input" id="edState" value="${(curP.state || state || '').replace(/"/g, '&quot;')}"></div>
+            <div class="form-group"><label class="form-label">मुख्य फसलें (Crops)</label><input class="form-input" id="edCrops" value="${(curP.crops || crops || '').replace(/"/g, '&quot;')}"></div>
+            <div class="form-group"><label class="form-label">ज़मीन (Acres)</label><input class="form-input" id="edLand" type="number" step="0.1" value="${curP.land || land || ''}"></div>
+          `,
+          actions: [
+            { label: 'रद्द करें', kind: 'ghost', value: 'cancel' },
+            { label: 'सेव करें ✓', kind: 'primary', value: 'save' }
+          ],
+          onMount: (modal) => {
+            modal.querySelectorAll('button').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                if (btn.textContent.includes('सेव')) {
+                  formDraft = {
+                    name: modal.querySelector('#edName')?.value?.trim() || '',
+                    district: modal.querySelector('#edDist')?.value?.trim() || '',
+                    state: modal.querySelector('#edState')?.value?.trim() || '',
+                    crops: modal.querySelector('#edCrops')?.value?.trim() || '',
+                    land: modal.querySelector('#edLand')?.value?.trim() || ''
+                  };
+                }
+              }, true);
+            });
+          }
+        });
+        if (action === 'save' && formDraft && formDraft.name) {
+          await saveProfile({ ...curP, ...formDraft, village: formDraft.district || curP.village || '' }).catch(() => {});
+          localStorage.setItem('agro_user_name', formDraft.name);
+          localStorage.setItem('agro_user_district', formDraft.district);
+          localStorage.setItem('agro_user_state', formDraft.state);
+          localStorage.setItem('agro_user_crops', formDraft.crops);
+          localStorage.setItem('agro_user_land', formDraft.land);
+          refreshDisplayedProfile({ ...curP, ...formDraft });
+          toast('✅ प्रोफ़ाइल सफलतापूर्वक अपडेट हो गई!', 'success');
+        }
       });
 
       document.getElementById('btnSignOut')?.addEventListener('click', async function() {
-        await resetEverything().catch(() => {});
-        toast('सत्र समाप्त हो गया — नया लॉगिन खुल रहा है (Signed Out)', 'info');
+        const ok = await confirmSheet({
+          title: '🚪 सत्र लॉक / साइन आउट',
+          body: 'आपका सुरक्षित खेत डेटा डिवाइस पर सुरक्षित रहेगा। क्या आप साइन आउट करना चाहते हैं?',
+          confirmLabel: 'हाँ, लॉक / साइन आउट करें',
+          cancelLabel: 'नहीं'
+        });
+        if (!ok) return;
+        signOut();
+        toast('सत्र लॉक किया गया — लॉगिन पेज खुल रहा है', 'info');
         setTimeout(() => {
-          window.location.replace('login.html?switch=1');
+          window.location.replace('login.html');
         }, 450);
       });
 
       document.getElementById('btnResetAll')?.addEventListener('click', async function() {
-        if (confirm('Are you sure you want to erase all farm records and reset?')) {
+        const ok = await confirmSheet({
+          title: '⚠️ सभी स्थानीय खेत डेटा मिटाएं?',
+          body: 'यह क्रिया आपका प्रोफ़ाइल, खेत और स्कैन इतिहास स्थायी रूप से हटा देगी।',
+          confirmLabel: 'हाँ, सब मिटाएं',
+          cancelLabel: 'रद्द करें',
+          danger: true
+        });
+        if (ok) {
           await resetEverything().catch(() => {});
           localStorage.clear();
           toast('डेटा रीसेट सफल! (Reset Done)', 'warning');

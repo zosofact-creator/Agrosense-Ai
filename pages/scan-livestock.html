@@ -9,29 +9,34 @@
   <link rel="stylesheet" href="../css/app.css">
   <style>
     .livestock-container {
+      width: 100%;
       max-width: 900px;
       margin: 0 auto;
       padding: var(--space-4);
       padding-bottom: 95px;
+      box-sizing: border-box;
+      overflow-x: hidden;
     }
 
     .pashu-tab-bar {
       display: flex;
+      flex-wrap: wrap;
       background: #e2e8f0;
       padding: 4px;
       border-radius: var(--radius-xl);
       margin-bottom: var(--space-4);
       gap: 4px;
-      overflow-x: auto;
+      width: 100%;
+      box-sizing: border-box;
     }
 
     .pashu-tab-btn {
-      flex: 1;
-      min-width: 110px;
-      padding: 9px 12px;
+      flex: 1 1 100px;
+      min-width: 0;
+      padding: 8px 6px;
       border: none;
       border-radius: var(--radius-lg);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: #475569;
       background: transparent;
@@ -39,15 +44,26 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
       transition: all 0.2s ease;
-      white-space: nowrap;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.25;
     }
 
     .pashu-tab-btn.active {
       background: #fff;
       color: #b45309;
       box-shadow: var(--shadow-sm);
+    }
+
+    @media (max-width: 560px) {
+      #animalSelectorGrid.grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+      .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
     }
 
     .animal-card {
@@ -59,6 +75,8 @@
       text-align: center;
       cursor: pointer;
       transition: all 0.2s ease;
+      min-width: 0;
+      box-sizing: border-box;
     }
 
     .animal-card.selected {
