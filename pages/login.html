@@ -753,6 +753,28 @@
         map = { ...staticEn, ...map };
       }
 
+      const applyMapToDom = (trMap) => {
+        if (selectedLoginLang !== targetLang) return;
+        _activeLoginTrMap = trMap;
+        const capFirst = (str) => (targetLang === 'en' && str && /^[a-z]/.test(str)) ? (str[0].toUpperCase() + str.slice(1)) : str;
+        textNodes.forEach((node) => {
+          const rawOrig = _loginOrigTextMap.get(node) || '';
+          const tr = trMap[rawOrig.trim()];
+          if (tr) {
+            const lead = rawOrig.match(/^\s*/)?.[0] || '';
+            const trail = rawOrig.match(/\s*$/)?.[0] || '';
+            node.nodeValue = `${lead}${capFirst(tr)}${trail}`;
+          }
+        });
+        phInputs.forEach((inp) => {
+          const origPh = (_loginOrigPhMap.get(inp) || '').trim();
+          if (origPh && trMap[origPh]) inp.setAttribute('placeholder', capFirst(trMap[origPh]));
+        });
+      };
+
+      // Apply built-in/cached translations synchronously in 0ms before awaiting network
+      applyMapToDom(map);
+
       const missing = [];
       const seen = new Set();
       const enqueue = (raw) => {
@@ -779,7 +801,7 @@
             const data = await res.json();
             const trs = data?.translations || [];
             missing.forEach((src, i) => {
-              if (trs[i]) map[src] = trs[i];
+              if (trs[i] && trs[i].trim() !== src) map[src] = trs[i];
             });
             try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch (_) {}
           }
@@ -788,21 +810,7 @@
         }
       }
 
-      _activeLoginTrMap = map;
-      const capFirst = (str) => (targetLang === 'en' && str && /^[a-z]/.test(str)) ? (str[0].toUpperCase() + str.slice(1)) : str;
-      textNodes.forEach((node) => {
-        const rawOrig = _loginOrigTextMap.get(node) || '';
-        const tr = map[rawOrig.trim()];
-        if (tr) {
-          const lead = rawOrig.match(/^\s*/)?.[0] || '';
-          const trail = rawOrig.match(/\s*$/)?.[0] || '';
-          node.nodeValue = `${lead}${capFirst(tr)}${trail}`;
-        }
-      });
-      phInputs.forEach((inp) => {
-        const origPh = (_loginOrigPhMap.get(inp) || '').trim();
-        if (origPh && map[origPh]) inp.setAttribute('placeholder', capFirst(map[origPh]));
-      });
+      applyMapToDom(map);
     }
 
     window.handleLoginLanguageSelect = handleLoginLanguageSelect;
