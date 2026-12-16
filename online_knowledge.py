@@ -1230,10 +1230,48 @@ _HI_MONTHS = {
     5: "मई", 6: "जून", 7: "जुलाई", 8: "अगस्त",
     9: "सितम्बर", 10: "अक्टूबर", 11: "नवम्बर", 12: "दिसम्बर",
 }
+_IST_TZ = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+
+_DISTRICT_COORDS = {
+    "patna": (25.5941, 85.1376, "बिहार"),
+    "पटना": (25.5941, 85.1376, "बिहार"),
+    "nashik": (19.9975, 73.7898, "महाराष्ट्र"),
+    "नासिक": (19.9975, 73.7898, "महाराष्ट्र"),
+    "pune": (18.5204, 73.8567, "महाराष्ट्र"),
+    "पुणे": (18.5204, 73.8567, "महाराष्ट्र"),
+    "lucknow": (26.8467, 80.9462, "उत्तर प्रदेश"),
+    "लखनऊ": (26.8467, 80.9462, "उत्तर प्रदेश"),
+    "varanasi": (25.3176, 82.9739, "उत्तर प्रदेश"),
+    "वाराणसी": (25.3176, 82.9739, "उत्तर प्रदेश"),
+    "indore": (22.7196, 75.8577, "मध्य प्रदेश"),
+    "इंदौर": (22.7196, 75.8577, "मध्य प्रदेश"),
+    "bhopal": (23.2599, 77.4126, "मध्य प्रदेश"),
+    "भोपाल": (23.2599, 77.4126, "मध्य प्रदेश"),
+    "jaipur": (26.9124, 75.7873, "राजस्थान"),
+    "जयपुर": (26.9124, 75.7873, "राजस्थान"),
+    "ludhiana": (30.9010, 75.8573, "पंजाब"),
+    "लुधियाना": (30.9010, 75.8573, "पंजाब"),
+    "karnal": (29.6857, 76.9905, "हरियाणा"),
+    "करनाल": (29.6857, 76.9905, "हरियाणा"),
+    "ranchi": (23.3441, 85.3096, "झारखंड"),
+    "रांची": (23.3441, 85.3096, "झारखंड"),
+    "ahmedabad": (23.0225, 72.5714, "गुजरात"),
+    "अहमदाबाद": (23.0225, 72.5714, "गुजरात"),
+    "muzaffarpur": (26.1209, 85.3647, "बिहार"),
+    "मुजफ्फरपुर": (26.1209, 85.3647, "बिहार"),
+    "gaya": (24.7914, 85.0002, "बिहार"),
+    "गया": (24.7914, 85.0002, "बिहार"),
+    "nagpur": (21.1458, 79.0882, "महाराष्ट्र"),
+    "नागपुर": (21.1458, 79.0882, "महाराष्ट्र"),
+    "kanpur": (26.4499, 80.3319, "उत्तर प्रदेश"),
+    "कानपुर": (26.4499, 80.3319, "उत्तर प्रदेश"),
+    "new delhi": (28.6139, 77.2090, "दिल्ली"),
+    "नई दिल्ली": (28.6139, 77.2090, "दिल्ली"),
+}
 
 
 def _resolve_area_weather(district="", state="", lat=None, lon=None):
-    """Fetch live Open-Meteo telemetry for the user's selected district/state or lat/lon."""
+    """Fetch live Open-Meteo or MET Norway telemetry for the user's selected district/state or lat/lon."""
     raw_dist = (district or "").strip()
     raw_state = (state or "").strip()
     clean_city = re.split(r"[,/()\-]+", raw_dist)[0].strip() if raw_dist else ""
@@ -1241,7 +1279,7 @@ def _resolve_area_weather(district="", state="", lat=None, lon=None):
         clean_city = re.split(r"[,/()\-]+", raw_state)[0].strip()
 
     en_city = _CITY_HI_TO_EN.get(clean_city, clean_city or "New Delhi")
-    today_iso = datetime.datetime.now().strftime("%Y-%m-%d")
+    today_iso = datetime.datetime.now(_IST_TZ).strftime("%Y-%m-%d")
     cache_key = ("area_wx", today_iso, en_city.lower(), str(lat or ""), str(lon or ""))
     now_ts = time.time()
     cached = _CACHE.get(cache_key)
@@ -1261,10 +1299,17 @@ def _resolve_area_weather(district="", state="", lat=None, lon=None):
     resolved_city = raw_dist or en_city
     resolved_state = raw_state or ""
 
-    try:
-        if resolved_lat is None or resolved_lon is None:
+    if resolved_lat is None or resolved_lon is None:
+        preset = _DISTRICT_COORDS.get(clean_city) or _DISTRICT_COORDS.get(en_city.lower())
+        if preset:
+            resolved_lat, resolved_lon = preset[0], preset[1]
+            if not resolved_state:
+                resolved_state = preset[2]
+
+    if resolved_lat is None or resolved_lon is None:
+        try:
             geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={urllib.parse.quote(en_city)}&count=1&language=en&format=json"
-            geo = _http_get_json(geo_url, timeout=2.5)
+            geo = _http_get_json(geo_url, timeout=6.0)
             results = geo.get("results") or []
             if results:
                 place = results[0]
@@ -1274,38 +1319,86 @@ def _resolve_area_weather(district="", state="", lat=None, lon=None):
                     resolved_city = place.get("name", en_city)
                 if not raw_state:
                     resolved_state = place.get("admin1") or ""
+        except Exception:
+            pass
 
-        if resolved_lat is not None and resolved_lon is not None:
+    if resolved_lat is not None and resolved_lon is not None:
+        # Primary live feed: Open-Meteo Forecast API
+        try:
             fc_url = (
                 f"https://api.open-meteo.com/v1/forecast?latitude={resolved_lat}&longitude={resolved_lon}"
                 "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code"
                 "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"
                 "&timezone=auto&forecast_days=2"
             )
-            fc = _http_get_json(fc_url, timeout=2.5)
+            fc = _http_get_json(fc_url, timeout=6.0)
             cur = fc.get("current") or {}
-            daily = fc.get("daily") or {}
-            wcode = cur.get("weather_code", 0)
-            wx = {
-                "verified": True,
-                "source": "Open-Meteo Live Weather API",
-                "city": resolved_city or "आपका क्षेत्र",
-                "state": resolved_state or "भारत",
-                "lat": resolved_lat,
-                "lon": resolved_lon,
-                "temp": cur.get("temperature_2m", 24.0),
-                "humidity": cur.get("relative_humidity_2m", 65),
-                "wind": cur.get("wind_speed_10m", 8.0),
-                "precip": cur.get("precipitation", 0.0),
-                "rain_prob": (daily.get("precipitation_probability_max") or [10])[0] or 0,
-                "tmax": (daily.get("temperature_2m_max") or [28.0])[0],
-                "tmin": (daily.get("temperature_2m_min") or [14.0])[0],
-                "cond_hi": _WMO_CODE_HI.get(wcode, "परिवर्तनशील मौसम"),
-            }
-            _CACHE[cache_key] = (now_ts, wx)
-            return wx
-    except Exception:
-        pass
+            if "temperature_2m" in cur:
+                daily = fc.get("daily") or {}
+                wcode = cur.get("weather_code", 0)
+                wx = {
+                    "verified": True,
+                    "source": "Open-Meteo Live Weather API",
+                    "city": resolved_city or "आपका क्षेत्र",
+                    "state": resolved_state or "भारत",
+                    "lat": resolved_lat,
+                    "lon": resolved_lon,
+                    "temp": cur.get("temperature_2m", 24.0),
+                    "humidity": cur.get("relative_humidity_2m", 65),
+                    "wind": cur.get("wind_speed_10m", 8.0),
+                    "precip": cur.get("precipitation", 0.0),
+                    "rain_prob": (daily.get("precipitation_probability_max") or [10])[0] or 0,
+                    "tmax": (daily.get("temperature_2m_max") or [28.0])[0],
+                    "tmin": (daily.get("temperature_2m_min") or [14.0])[0],
+                    "cond_hi": _WMO_CODE_HI.get(wcode, "परिवर्तनशील मौसम"),
+                }
+                _CACHE[cache_key] = (now_ts, wx)
+                return wx
+        except Exception:
+            pass
+
+        # Secondary live feed: MET Norway LocationForecast (no API key, resilient on cloud IPs)
+        try:
+            met_url = f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={resolved_lat:.4f}&lon={resolved_lon:.4f}"
+            met_req = urllib.request.Request(met_url, headers={"User-Agent": "AgroSenseAI/3.9 contact@agrosense.local"})
+            with urllib.request.urlopen(met_req, timeout=6.0) as met_resp:
+                met_data = json.loads(met_resp.read().decode("utf-8", errors="ignore"))
+            ts_list = (met_data.get("properties") or {}).get("timeseries") or []
+            if ts_list:
+                first_det = ((ts_list[0].get("data") or {}).get("instant") or {}).get("details") or {}
+                temps_24h = []
+                precips = []
+                for entry in ts_list[:24]:
+                    ed = ((entry.get("data") or {}).get("instant") or {}).get("details") or {}
+                    if "air_temperature" in ed:
+                        temps_24h.append(float(ed["air_temperature"]))
+                    n1 = ((entry.get("data") or {}).get("next_1_hours") or {}).get("details") or {}
+                    if "precipitation_amount" in n1:
+                        precips.append(float(n1["precipitation_amount"]))
+                t_now = round(float(first_det.get("air_temperature", 24.0)), 1)
+                h_now = round(float(first_det.get("relative_humidity", 65.0)), 1)
+                w_now = round(float(first_det.get("wind_speed", 2.0)) * 3.6, 1)
+                p_sum = round(sum(precips), 1) if precips else 0.0
+                wx = {
+                    "verified": True,
+                    "source": "MET Norway Live Satellite Weather",
+                    "city": resolved_city or "आपका क्षेत्र",
+                    "state": resolved_state or "भारत",
+                    "lat": resolved_lat,
+                    "lon": resolved_lon,
+                    "temp": t_now,
+                    "humidity": h_now,
+                    "wind": w_now,
+                    "precip": p_sum,
+                    "rain_prob": min(90, int(p_sum * 25)) if p_sum > 0 else 10,
+                    "tmax": round(max(temps_24h), 1) if temps_24h else round(t_now + 5.0, 1),
+                    "tmin": round(min(temps_24h), 1) if temps_24h else round(t_now - 6.0, 1),
+                    "cond_hi": "सक्रिय उपग्रह मौसम निगरानी",
+                }
+                _CACHE[cache_key] = (now_ts, wx)
+                return wx
+        except Exception:
+            pass
 
     fallback_wx = {
         "verified": False,
@@ -1522,11 +1615,11 @@ def _pick_crop_threat_profile(crop_str, wx, month, day_of_year):
 
 def build_area_critical_alerts(district="", state="", crop="", lat=None, lon=None):
     """Build today's date-stamped, area-verified critical alert & notifications using live weather."""
-    now = datetime.datetime.now()
+    now = datetime.datetime.now(_IST_TZ)
     date_iso = now.strftime("%Y-%m-%d")
     day_of_year = now.timetuple().tm_yday
     date_label_hi = f"{now.day} {_HI_MONTHS.get(now.month, now.strftime('%b'))} {now.year}"
-    updated_time = now.strftime("%I:%M %p")
+    updated_time = now.strftime("%I:%M %p IST")
 
     wx = _resolve_area_weather(district=district, state=state, lat=lat, lon=lon)
     area_city = wx["city"]
