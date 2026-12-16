@@ -1393,8 +1393,11 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             except Exception:
                 audio_bytes = None
 
-        # For Punjabi (pa) and Odia (or) Male voice (Dayal Ji), phonetically map to Devanagari for true Male hi-IN-MadhurNeural
-        if gender == 'male' and clean_lang in ('pa', 'or') and not has_devanagari(clean_text):
+        # For Punjabi (pa) and Odia (or) Male voice (Dayal Ji), phonetically map native Gurmukhi/Odia to Devanagari
+        # (Note: '।' U+0964 is shared punctuation inside U+0900-097F, so check explicit Gurmukhi/Odia script chars)
+        has_gurmukhi = any('\u0A00' <= c <= '\u0A7F' for c in clean_text)
+        has_odia = any('\u0B00' <= c <= '\u0B7F' for c in clean_text)
+        if gender == 'male' and ((clean_lang == 'pa' and has_gurmukhi) or (clean_lang == 'or' and has_odia)):
             if clean_lang == 'pa':
                 clean_text = _pa_to_devanagari(clean_text)
             else:
@@ -1409,7 +1412,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 except Exception:
                     audio_bytes = None
 
-        if not audio_bytes and gender == 'female' and clean_lang in ('pa', 'or') and not has_devanagari(clean_text):
+        if not audio_bytes and gender == 'female' and ((clean_lang == 'pa' and has_gurmukhi) or (clean_lang == 'or' and has_odia)):
             # Native Punjabi/Odia script for Shanti Didi (Female) via Google Online TTS
             audio_bytes = _generate_google_online_tts(clean_text, clean_lang)
             if audio_bytes:
