@@ -40,7 +40,8 @@
       border: 1px solid rgba(255,255,255,0.1);
       padding: 10px 16px;
       border-radius: var(--radius-full);
-      width: 300px;
+      width: 280px;
+      max-width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -65,8 +66,28 @@
       background: #1A1F2E;
       border-radius: var(--radius-xl);
       padding: var(--space-5);
-      border: 1px solid rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
       position: relative;
+      color: #F8FAFC;
+    }
+    .map-card h3 {
+      color: #F8FAFC !important;
+      font-weight: 700;
+    }
+    .stat-card {
+      color: #F8FAFC;
+    }
+    .stat-card-value {
+      color: #FFFFFF !important;
+    }
+    .stat-card-label {
+      color: #CBD5E1 !important;
+    }
+    .data-table th {
+      color: #94A3B8 !important;
+    }
+    .data-table td {
+      color: #E2E8F0 !important;
     }
     
     .india-map-placeholder {
@@ -250,13 +271,13 @@
       <header class="admin-topbar">
         <div>
           <h2 style="color:#fff; font-size:24px;">Dashboard Overview</h2>
-          <span style="color:rgba(255,255,255,0.5); font-size:14px;">Thursday, 28 May 2026</span>
+          <span id="adminLiveDate" style="color:rgba(255,255,255,0.65); font-size:14px;">Live Network Status</span>
         </div>
         
         <div class="topbar-actions">
           <div class="search-bar">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" placeholder="Search farmers, districts, diseases...">
+            <input type="text" placeholder="Search farmers, crops...">
           </div>
           
           <div style="position:relative; cursor:pointer;">
@@ -473,10 +494,10 @@
           </thead>
           <tbody>
             <tr>
-              <td>Ramesh Kumar</td>
+              <td>Rajesh Deshmukh</td>
               <td>Disease Scan</td>
-              <td>🌾 Rice</td>
-              <td>Patna, BR</td>
+              <td>🍅 Tomato</td>
+              <td>Nashik, MH</td>
               <td>2 mins ago</td>
               <td><span class="badge" style="background:rgba(74,222,128,0.2); color:#4ADE80;">Completed</span></td>
             </tr>
@@ -519,5 +540,11 @@
     </main>
   </div>
 
+  <script>
+    const dEl = document.getElementById('adminLiveDate');
+    if (dEl) {
+      dEl.textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+  </script>
 </body>
 </html>

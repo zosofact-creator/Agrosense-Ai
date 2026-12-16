@@ -51,8 +51,89 @@ export async function boot({
   enableGlobalShortcuts();
 
   applyTranslations();
+  const activeLangId = (currentLang() || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase();
+  const pName = (window.location.pathname || '').split('/').pop() || '';
+  if (activeLangId !== 'hi' && pName && !/^(login|dashboard|admin)\.html$/i.test(pName)) {
+    applyUniversalPageTranslation(activeLangId).catch(() => {});
+  }
   document.body.classList.add('page-ready');
   return { profile: bootProfile, route: currentRoute() };
+}
+
+async function applyUniversalPageTranslation(langId) {
+  const root = document.getElementById('app') || document.body;
+  if (!root || !langId || langId === 'hi') return;
+
+  const isTranslatable = (s) => s && s.trim().length >= 2 && /[A-Za-z\u0900-\u0DFF]/.test(s);
+  const textNodes = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (!isTranslatable(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+      let p = node.parentElement;
+      while (p && p !== root) {
+        if (['SCRIPT', 'STYLE', 'SELECT', 'OPTION', 'CODE', 'TEXTAREA', 'SVG'].includes(p.tagName) || p.dataset?.noTranslate || p.id === 'mobileStatusBar' || p.id === 'langQuickBar') {
+          return NodeFilter.FILTER_REJECT;
+        }
+        p = p.parentElement;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  let n;
+  while ((n = walker.nextNode())) textNodes.push(n);
+
+  const phInputs = Array.from(root.querySelectorAll('input[placeholder], textarea[placeholder]'));
+  const cacheKey = `agro_page_tr_v1_${langId}`;
+  let map = {};
+  try { map = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (_) {}
+
+  const missing = [];
+  const seen = new Set();
+  const collect = (raw) => {
+    const t = (raw || '').trim();
+    if (t && !map[t] && !seen.has(t)) {
+      seen.add(t);
+      missing.push(t);
+    }
+  };
+  textNodes.forEach(node => collect(node.nodeValue));
+  phInputs.forEach(inp => collect(inp.getAttribute('placeholder')));
+
+  if (missing.length > 0) {
+    try {
+      const apiUrl = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate';
+      for (let i = 0; i < missing.length; i += 70) {
+        const chunk = missing.slice(i, i + 70);
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lang: langId, texts: chunk })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const trs = data?.translations || [];
+          chunk.forEach((src, idx) => {
+            if (trs[idx]) map[src] = trs[idx];
+          });
+        }
+      }
+      try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch (_) {}
+    } catch (_) {}
+  }
+
+  textNodes.forEach(node => {
+    const raw = node.nodeValue || '';
+    const tr = map[raw.trim()];
+    if (tr) {
+      const lead = raw.match(/^\s*/)?.[0] || '';
+      const trail = raw.match(/\s*$/)?.[0] || '';
+      node.nodeValue = `${lead}${tr}${trail}`;
+    }
+  });
+  phInputs.forEach(inp => {
+    const ph = (inp.getAttribute('placeholder') || '').trim();
+    if (ph && map[ph]) inp.setAttribute('placeholder', map[ph]);
+  });
 }
 
 // ------------------------------------------------------------- Dedicated Native Mobile Software Shell

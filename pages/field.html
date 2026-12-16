@@ -184,9 +184,9 @@
           <div>
             <div style="font-size:11px; color:#64748b; font-weight:600;">सक्रिय खेत पार्सल (Active Geofenced Field):</div>
             <select id="selectFieldPlot" class="form-input form-select" style="padding:4px 8px; font-weight:700; font-size:13px; max-width:260px;">
-              <option value="0">उत्तर टोला खेत (North Plot) • 2.50 एकड़</option>
-              <option value="1">नहर वाला खेत (Canal Plot) • 3.20 एकड़</option>
-              <option value="2">काली मिट्टी चक (Black Soil Plot) • 1.85 एकड़</option>
+              <option value="0">मेरा मुख्य खेत (Primary Plot)</option>
+              <option value="1">नहर क्षेत्र (Canal Plot) • 3.20 एकड़</option>
+              <option value="2">काली मिट्टी चक (Plot 3) • 1.85 एकड़</option>
             </select>
           </div>
           <div style="display:flex; gap:6px;">
@@ -348,6 +348,7 @@
 
   <script type="module">
     import { boot, toast } from '../js/ui/shell.js';
+    import { getProfile } from '../js/core/store.js';
     import { speakNatural } from '../js/ui/voice.js';
     import {
       calculateGeodesicArea,
@@ -373,6 +374,25 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       await boot({ titleKey: 'nav.field', requireAuth: false, nav: true });
+
+      try {
+        const profile = await getProfile().catch(() => ({})) || {};
+        const uDist = (profile.district || localStorage.getItem('agro_user_district') || '').split(',')[0].trim();
+        const uLand = parseFloat(profile.land || '2.5') || 2.5;
+        const uLat = parseFloat(localStorage.getItem('agro_user_lat') || profile.lat || '');
+        const uLon = parseFloat(localStorage.getItem('agro_user_lon') || profile.lon || '');
+        if (uDist && DEFAULT_SAMPLE_PLOTS[0]) {
+          DEFAULT_SAMPLE_PLOTS[0].name = `${uDist} खेत (Primary Plot) • ${uLand.toFixed(2)} एकड़`;
+          DEFAULT_SAMPLE_PLOTS[0].areaAcres = uLand;
+          const firstOpt = document.querySelector('#selectFieldPlot option[value="0"]');
+          if (firstOpt) firstOpt.textContent = DEFAULT_SAMPLE_PLOTS[0].name;
+          if (!Number.isNaN(uLat) && !Number.isNaN(uLon)) {
+            const dLat = uLat - DEFAULT_SAMPLE_PLOTS[0].coords[0].lat;
+            const dLon = uLon - DEFAULT_SAMPLE_PLOTS[0].coords[0].lng;
+            DEFAULT_SAMPLE_PLOTS[0].coords = DEFAULT_SAMPLE_PLOTS[0].coords.map(c => ({ lat: c.lat + dLat, lng: c.lng + dLon }));
+          }
+        }
+      } catch (_) {}
 
       initMap();
       loadPlot(DEFAULT_SAMPLE_PLOTS[0]);

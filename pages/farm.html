@@ -37,14 +37,14 @@
         <!-- Summary Banner -->
         <div class="card"
           style="background: linear-gradient(135deg, var(--earth-green-dark), var(--earth-green)); color: white; margin-bottom: var(--space-4);">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
             <div>
               <div style="font-size:var(--text-xs); opacity:0.9;">कुल पंजीकृत रकबा (Total Land)</div>
-              <div style="font-size:var(--text-2xl); font-weight:700; font-family:var(--font-display);">2.5 Acres (4.0 Bigha)</div>
+              <div id="farmSummaryLand" style="font-size:var(--text-xl); font-weight:700; font-family:var(--font-display);">--</div>
             </div>
             <div style="text-align:right;">
               <div style="font-size:var(--text-xs); opacity:0.9;">सक्रिय फसलें (Active Crops)</div>
-              <div style="font-size:var(--text-xl); font-weight:700;">धान व गेहूं (Paddy & Wheat)</div>
+              <div id="farmSummaryCrops" style="font-size:var(--text-lg); font-weight:700;">--</div>
             </div>
           </div>
         </div>
@@ -75,11 +75,11 @@
           <h3 style="margin-bottom:var(--space-2); font-size:var(--text-base);">Add New Field / नया खेत जोड़ें</h3>
           <form id="addFieldForm">
             <div class="grid-2 gap-2" style="margin-bottom:var(--space-2);">
-              <input type="text" id="fieldName" class="form-input" placeholder="Field Name (e.g. Field 1)" required>
-              <input type="number" step="0.1" id="fieldArea" class="form-input" placeholder="Area (Acres)" required>
+              <input type="text" id="fieldName" class="form-input" placeholder="खेत (Plot 1)" required>
+              <input type="number" step="0.1" id="fieldArea" class="form-input" placeholder="रकबा (Acres)" required>
             </div>
             <div class="grid-2 gap-2" style="margin-bottom:var(--space-3);">
-              <input type="text" id="fieldCrop" class="form-input" placeholder="Crop (e.g. Rice / धान)" required>
+              <input type="text" id="fieldCrop" class="form-input" placeholder="फसल (Crop)" required>
               <select id="fieldSoil" class="form-input form-select">
                 <option>Alluvial / जलोढ़</option>
                 <option>Clay / चिकनी</option>
@@ -100,18 +100,37 @@
 
   <script type="module">
     import { boot, toast } from '../js/ui/shell.js';
-    import { all, add } from '../js/core/store.js';
-
-    const defaultFields = [
-      { id: '1', name: 'Uttar Tola Field', area: 1.5, crop: 'Rice (धान - Sonam)', soil: 'Alluvial', moisture: '68% (Optimal)', status: 'Healthy', ndvi: '0.78' },
-      { id: '2', name: 'Dakshin Tola Field', area: 1.0, crop: 'Wheat (गेहूं - PBW 343)', soil: 'Clay Loam', moisture: '45% (Needs Water)', status: 'Irrigation Required', ndvi: '0.54' },
-    ];
+    import { all, add, getProfile } from '../js/core/store.js';
 
     document.addEventListener('DOMContentLoaded', async () => {
       await boot({ titleKey: 'farm.title', requireAuth: false, nav: true });
 
+      const profile = await getProfile().catch(() => ({})) || {};
+      const userDist = (profile.district || localStorage.getItem('agro_user_district') || 'मेरा क्षेत्र').split(',')[0].trim();
+      const userCrop = (profile.crops || localStorage.getItem('agro_user_crops') || 'मुख्य फसल').trim();
+      const userLand = parseFloat(profile.land || '2.5') || 2.5;
+
       let fields = await all('fields');
-      if (!fields || fields.length === 0) fields = defaultFields;
+      if (!fields || fields.length === 0) {
+        fields = [
+          {
+            id: 'primary_farm',
+            name: `${userDist} Plot 1`,
+            area: userLand,
+            crop: userCrop,
+            soil: 'Alluvial',
+            moisture: '64% (Optimal)',
+            status: 'Healthy',
+            ndvi: '0.78'
+          }
+        ];
+      }
+
+      const sumLandEl = document.getElementById('farmSummaryLand');
+      const sumCropEl = document.getElementById('farmSummaryCrops');
+      const totalAcres = fields.reduce((acc, f) => acc + (parseFloat(f.area) || 0), 0) || userLand;
+      if (sumLandEl) sumLandEl.textContent = `${totalAcres.toFixed(1)} Acres (${(totalAcres * 1.61).toFixed(1)} Bigha)`;
+      if (sumCropEl) sumCropEl.textContent = fields.map(f => f.crop).filter(Boolean).slice(0, 2).join(', ') || userCrop;
 
       function renderFields() {
         const container = document.getElementById('fieldList');

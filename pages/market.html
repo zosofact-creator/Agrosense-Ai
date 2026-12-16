@@ -681,7 +681,7 @@
       <div id="marketAlertTicker" class="market-alert-ticker" onclick="window.openOutbreakDossierFromTicker()">
         <span class="ticker-pulse-tag">🚨 लाइव मंडी अलर्ट</span>
         <div class="ticker-text-wrapper" id="tickerTextContent">
-          ⚠️ [फसल] आलू पछेती झुलसा: पटना व दानापुर मंडी में 91% अति-घातक जोखिम — कंद सड़ांध से माल रिजेक्शन का खतरा!
+          ⚠️ आपके क्षेत्र का लाइव मंडी व फसल सुरक्षा अलर्ट लोड हो रहा है...
         </div>
         <button type="button" class="ticker-action-btn">
           डोजियर ↗
@@ -1123,7 +1123,7 @@
   </div>
 
   <script type="module">
-    import { boot, toast, speakNatural, stopSpeaking, isSpeaking, getAdvisorGender, playChime, getActivePersona, getActivePersonaId, AgroVoice } from '../js/ui/shell.js';
+    import { boot, toast, speakNatural, stopSpeaking, isSpeaking, getAdvisorGender, playChime, getActivePersona, getActivePersonaId, currentLang, AgroVoice } from '../js/ui/shell.js';
     import { put, all, getProfile } from '../js/core/store.js';
 
     // Real-Time Regional & Mandi Outbreak Surveillance Knowledgebase
@@ -1917,6 +1917,55 @@
       };
 
       renderMarketPrices();
+
+      // Sync Market Outbreak Radar & Ticker dynamically with user's selected/logged-in area
+      try {
+        const prof = await getProfile().catch(() => ({})) || {};
+        let savedArea = null;
+        try { savedArea = JSON.parse(localStorage.getItem('agro_selected_area') || 'null'); } catch {}
+        const uDist = (savedArea?.district || localStorage.getItem('agro_user_district') || prof.district || '').split(',')[0].trim();
+        const uState = (savedArea?.state || localStorage.getItem('agro_user_state') || prof.state || '').trim();
+        const uCrop = (savedArea?.crop || localStorage.getItem('agro_user_crops') || prof.crops || '').trim();
+        const activeLang = (currentLang() || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+
+        if (uDist) {
+          MARKET_CIRCULATING_DISEASES.forEach(item => {
+            if (item.mandis && (item.mandis.includes('पटना') || item.mandis.includes('दानापुर'))) {
+              item.mandis = `📍 ${uDist} APMC व क्षेत्रीय कृषि उपज मंडियां`;
+            }
+          });
+        }
+
+        const qs = new URLSearchParams({ lang: activeLang, _t: String(Date.now()) });
+        if (uDist) qs.set('district', uDist);
+        if (uState) qs.set('state', uState);
+        if (uCrop) qs.set('crop', uCrop);
+        const res = await fetch((window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + `/api/agro/critical-alert?${qs.toString()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const al = await res.json();
+          const pa = al?.primary_alert;
+          if (pa) {
+            MARKET_CIRCULATING_DISEASES.unshift({
+              id: pa.id || 'area_live_alert',
+              kingdom: 'crop',
+              cropName: pa.crop_label || uCrop || 'मुख्य फसल',
+              cropIcon: '🌾',
+              name: `${al.area_city || uDist} • ${pa.title}`,
+              pathogen: pa.pathogen || 'ICAR Area Surveillance',
+              threatPct: Number(pa.risk_pct) || 75,
+              dangerLevel: pa.severity_level || '🚨 क्षेत्रीय अलर्ट',
+              color: (Number(pa.risk_pct) || 75) >= 80 ? '#DC2626' : '#EA580C',
+              mandis: `📍 ${al.area_full || uDist} APMC मंडी क्लस्टर`,
+              radius: pa.weather?.summary || 'लाइव मौसम-आधारित दायरा',
+              impact: `<strong>क्षेत्रीय मंडी प्रभाव (${al.date_label || ''}):</strong> ${pa.subtitle || ''}`,
+              remedy: Array.isArray(pa.actions) ? pa.actions.join('<br>• ') : (pa.treatment || ''),
+              voiceText: pa.speech_advisory || '',
+              scanHint: pa.id || 'leaf_scan',
+              scanKingdom: 'crop'
+            });
+          }
+        }
+      } catch (_) {}
 
       // Initialize Live Outbreak Surveillance Radar & Ticker
       renderMarketDiseaseRadar('all');

@@ -3442,7 +3442,7 @@
           <span>सक्रिय खेत डिलीवरी</span>
           <span style="background:#0284C7; color:#fff; font-size:9px; padding:1px 5px; border-radius:8px; font-family:monospace;" id="floatingBannerOrderId">#AGRO-2026-XXXX</span>
         </div>
-        <div style="font-size:9.5px; color:#CBD5E1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="floatingBannerStatus">दानापुर किसान हब से रास्ते में है • वाहन BR-01-GA</div>
+        <div style="font-size:9.5px; color:#CBD5E1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="floatingBannerStatus">निकटतम AgroSense किसान हब से रास्ते में है</div>
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -3576,7 +3576,7 @@
             <span>⏳</span> <span>किसान विवरण व खेत पिन कोड सत्यापन...</span>
           </div>
           <div id="procStep2" style="display:flex; align-items:center; gap:8px; color:#64748B;">
-            <span>⚪</span> <span>AgroSense किसान हब (दानापुर) में स्टॉक आरक्षित...</span>
+            <span>⚪</span> <span>निकटतम AgroSense किसान हब में स्टॉक आरक्षित...</span>
           </div>
           <div id="procStep3" style="display:flex; align-items:center; gap:8px; color:#64748B;">
             <span>⚪</span> <span>CIBRC डिजिटल प्रमाणीकरण व बैच सील (#CIR-24810)...</span>
@@ -3652,7 +3652,7 @@
                   <span>1. ऑर्डर स्वीकृत (Order Placed)</span>
                   <span style="font-size:10px; color:#15803D;">आज, तत्काल</span>
                 </div>
-                <div class="tracker-step-sub">AgroSense किसान हब (दानापुर) द्वारा ऑर्डर प्राप्त व सत्यापित किया गया।</div>
+                <div class="tracker-step-sub">निकटतम AgroSense किसान हब द्वारा ऑर्डर प्राप्त व सत्यापित किया गया।</div>
               </div>
 
               <div class="tracker-step-item completed">
@@ -3661,7 +3661,7 @@
                   <span>2. सीलबंद पैकिंग व NABL जांच</span>
                   <span style="font-size:10px; color:#15803D;">पूर्ण</span>
                 </div>
-                <div class="tracker-step-sub">दानापुर वेयरहाउस में NABL लैब सील व CIBRC बारकोड का सत्यापन पूर्ण।</div>
+                <div class="tracker-step-sub">क्षेत्रीय वेयरहाउस में NABL लैब सील व CIBRC बारकोड का सत्यापन पूर्ण।</div>
               </div>
 
               <div class="tracker-step-item active">
@@ -6574,16 +6574,10 @@
     };
 
     window.detectFarmLocation = function () {
-      let locName = 'ग्राम- बिहटा, पोस्ट- कनकपुर, जिला- पटना (बिहार)';
-      let pin = '801103';
-
-      try {
-        const storedUser = localStorage.getItem('agrosense_user');
-        if (storedUser) {
-          const u = JSON.parse(storedUser);
-          if (u.district) locName = `ग्राम- रामपुर, जिला- ${u.district} (बिहार)`;
-        }
-      } catch {}
+      const uDist = (localStorage.getItem('agro_user_district') || 'आपका क्षेत्र').split(',')[0].trim();
+      const uState = (localStorage.getItem('agro_user_state') || 'भारत').trim();
+      const locName = `${uDist}, ${uState}`;
+      const pin = '422001';
 
       const vEl = document.getElementById('orderFarmerVillage');
       const pEl = document.getElementById('orderFarmerPincode');
@@ -6591,7 +6585,7 @@
       if (pEl) pEl.value = pin;
 
       playChime('success');
-      toast('📍 वर्तमान खेत का पता व पिनकोड (पटना) स्वतः भर दिया गया है!', 'success');
+      toast(`📍 वर्तमान खेत का पता (${locName}) स्वतः भर दिया गया है!`, 'success');
     };
 
     window.switchOrderSubtab = function (tabKey) {
@@ -6782,10 +6776,11 @@
       if (addrSummaryEl) addrSummaryEl.textContent = `${placedOrder.farmer.village} (पिन: ${placedOrder.farmer.pincode})`;
 
       // Spray guide tab details
+      const uHubCity = (localStorage.getItem('agro_user_district') || 'निकटतम').split(',')[0].trim();
       const sprayEl = document.getElementById('sprayApplicationGuideText');
       if (sprayEl) {
         const itemNames = placedOrder.items.map(i => i.title_hi || i.title).join(', ');
-        sprayEl.innerHTML = `आपने <strong>${itemNames}</strong> का ऑर्डर दिया है। यह दवा दानापुर किसान हब से सीलबंद डिस्पैच की गई है। दवा मिलते ही अगली सुबह 7:00 से 10:00 AM के बीच 15L नैपसैक टंकी में 15ml मिलाकर छिड़काव करें।`;
+        sprayEl.innerHTML = `आपने <strong>${itemNames}</strong> का ऑर्डर दिया है। यह दवा ${uHubCity} किसान हब से सीलबंद डिस्पैच की गई है। दवा मिलते ही अगली सुबह 7:00 से 10:00 AM के बीच 15L नैपसैक टंकी में 15ml मिलाकर छिड़काव करें।`;
       }
 
       // Invoice tab details
@@ -6909,7 +6904,8 @@
       if (s1) s1.innerHTML = '<span>✅</span> <span style="color:#15803D; font-weight:800;">किसान विवरण व खेत पिन कोड सत्यापित!</span>';
       
       await new Promise(r => setTimeout(r, 450));
-      if (s2) s2.innerHTML = '<span>✅</span> <span style="color:#15803D; font-weight:800;">AgroSense किसान हब (दानापुर) में स्टॉक आरक्षित!</span>';
+      const orderHubCity = (localStorage.getItem('agro_user_district') || 'निकटतम').split(',')[0].trim();
+      if (s2) s2.innerHTML = `<span>✅</span> <span style="color:#15803D; font-weight:800;">AgroSense किसान हब (${orderHubCity}) में स्टॉक आरक्षित!</span>`;
 
       await new Promise(r => setTimeout(r, 450));
       if (s3) s3.innerHTML = '<span>✅</span> <span style="color:#15803D; font-weight:800;">CIBRC डिजिटल प्रमाणीकरण व बैच सील (#CIR-24810) पूर्ण!</span>';
@@ -6936,7 +6932,7 @@
       try {
         await notify({
           title: `📦 ऑर्डर बुक: ${placedOrder.orderId}`,
-          body: `${placedOrder.farmer.name} जी, आपके ${placedOrder.items.length} कृषि उत्पाद दानापुर हब से खेत डिलीवरी के लिए रवाना हो रहे हैं। कुल: ₹${placedOrder.totalAmount}`,
+          body: `${placedOrder.farmer.name} जी, आपके ${placedOrder.items.length} कृषि उत्पाद ${orderHubCity} हब से खेत डिलीवरी के लिए रवाना हो रहे हैं। कुल: ₹${placedOrder.totalAmount}`,
           kind: 'order',
           icon: '📦',
           meta: { orderId: placedOrder.orderId }
@@ -6947,10 +6943,10 @@
       try {
         const p = getActivePersona();
         const intro = p.gender === 'male' ? "राम राम! " : "नमस्ते! ";
-        speakNatural(`${intro}${placedOrder.farmer.name} जी, आपका ऑर्डर नंबर ${placedOrder.orderId} सफलतापूर्वक दर्ज हो गया है। दानापुर किसान हब से सीलबंद असली दवा 24 घंटे में आपके खेत तक पहुंच जाएगी। आप लाइव ट्रैकिंग में अपनी डिलीवरी देख सकते हैं।`, {
+        speakNatural(`${intro}${placedOrder.farmer.name} जी, आपका ऑर्डर नंबर ${placedOrder.orderId} सफलतापूर्वक दर्ज हो गया है। ${orderHubCity} किसान हब से सीलबंद असली दवा 24 घंटे में आपके खेत तक पहुंच जाएगी। आप लाइव ट्रैकिंग में अपनी डिलीवरी देख सकते हैं।`, {
           persona: p.id,
           gender: p.gender,
-          lang: 'hi-IN'
+          lang: (localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim() || 'hi'
         });
       } catch (e) {}
 

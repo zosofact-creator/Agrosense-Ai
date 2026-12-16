@@ -519,13 +519,13 @@
             <div class="input-label" style="font-size:12px; margin-bottom:5px;">
               <span>📍</span> <span>ज़िला / गाँव (District) *</span>
             </div>
-            <input type="text" id="inputDistrict" class="field-input" placeholder="जैसे: इंदौर / नासिक" autocomplete="off" value="">
+            <input type="text" id="inputDistrict" class="field-input" placeholder="उदा: नासिक / इंदौर" autocomplete="off" value="">
           </div>
           <div>
             <div class="input-label" style="font-size:12px; margin-bottom:5px;">
               <span>🗺️</span> <span>राज्य (State) *</span>
             </div>
-            <input type="text" id="inputState" class="field-input" placeholder="जैसे: मध्य प्रदेश" autocomplete="off" value="">
+            <input type="text" id="inputState" class="field-input" placeholder="उदा: महाराष्ट्र" autocomplete="off" value="">
           </div>
         </div>
 
@@ -534,13 +534,13 @@
             <div class="input-label" style="font-size:12px; margin-bottom:5px;">
               <span>🌾</span> <span>मुख्य फसल (Crop) *</span>
             </div>
-            <input type="text" id="inputCrop" class="field-input" placeholder="जैसे: गेहूं, सोयाबीन" autocomplete="off" value="">
+            <input type="text" id="inputCrop" class="field-input" placeholder="उदा: गेहूं, टमाटर" autocomplete="off" value="">
           </div>
           <div>
             <div class="input-label" style="font-size:12px; margin-bottom:5px;">
               <span>📐</span> <span>ज़मीन (Acres) *</span>
             </div>
-            <input type="number" step="0.1" id="inputLand" class="field-input" placeholder="जैसे: 2.5" autocomplete="off" value="">
+            <input type="number" step="0.1" id="inputLand" class="field-input" placeholder="उदा: 2.5" autocomplete="off" value="">
           </div>
         </div>
 
@@ -741,18 +741,19 @@
       }
 
       _activeLoginTrMap = map;
+      const capFirst = (str) => (targetLang === 'en' && str && /^[a-z]/.test(str)) ? (str[0].toUpperCase() + str.slice(1)) : str;
       textNodes.forEach((node) => {
         const rawOrig = _loginOrigTextMap.get(node) || '';
         const tr = map[rawOrig.trim()];
         if (tr) {
           const lead = rawOrig.match(/^\s*/)?.[0] || '';
           const trail = rawOrig.match(/\s*$/)?.[0] || '';
-          node.nodeValue = `${lead}${tr}${trail}`;
+          node.nodeValue = `${lead}${capFirst(tr)}${trail}`;
         }
       });
       phInputs.forEach((inp) => {
         const origPh = (_loginOrigPhMap.get(inp) || '').trim();
-        if (origPh && map[origPh]) inp.setAttribute('placeholder', map[origPh]);
+        if (origPh && map[origPh]) inp.setAttribute('placeholder', capFirst(map[origPh]));
       });
     }
 
