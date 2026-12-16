@@ -2660,7 +2660,7 @@
   <div class="toast" id="toast"></div>
 
   <script type="module">
-    import { boot, toast, speakNatural, isSpeaking, playChime, stopSpeaking, getAdvisorGender, setAdvisorGender, getActivePersona, setActivePersona, setLanguage, currentLang, LANGUAGES, LANGUAGE_WELCOME_VOICE, AgroVoice } from '../js/ui/shell.js';
+    import { boot, toast, speakNatural, isSpeaking, playChime, stopSpeaking, getAdvisorGender, setAdvisorGender, getActivePersona, setActivePersona, setLanguage, currentLang, SPEECH_LOCALE, LANGUAGES, LANGUAGE_WELCOME_VOICE, AgroVoice } from '../js/ui/shell.js';
     import { TalkingAvatar } from '../js/ui/avatar.js';
     import { getWeather, splitDaily } from '../js/api/weather.js';
     import { getProfile, saveProfile, all, put } from '../js/core/store.js';
@@ -3223,7 +3223,8 @@
 
       try {
         const recognition = new SpeechRecognition();
-        recognition.lang = 'hi-IN';
+        const activeLang = (currentLang() || 'hi').split('-')[0].trim().toLowerCase();
+        recognition.lang = SPEECH_LOCALE[activeLang] || 'hi-IN';
         recognition.interimResults = false;
         recognition.maxAlternatives = 1;
 

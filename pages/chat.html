@@ -1382,7 +1382,7 @@
             body: JSON.stringify({
               query: cleanInput,
               persona: isM ? 'dayal_ji' : 'shanti_didi',
-              lang: turnDetectedLang || 'auto',
+              lang: turnDetectedLang || userLangCode || 'hi',
               api_key: geminiKey,
               apiKey: geminiKey,
               history: recentHistory,
@@ -1601,13 +1601,27 @@
         });
       } else {
         const farmerName = localStorage.getItem('agro_user_name') || 'किसान साथी';
-        const welcomeText = `नमस्ते ${farmerName} जी! मैं आपका AI किसान सलाहकार हूँ।\nफसल रोग, खाद की मात्रा, मौसम, मंडी भाव या सरकारी योजनाओं के बारे में कुछ भी पूछें या माइक दबाकर बोलें।`;
-        
-        renderBotMessage(welcomeText, { autoSpeak: false, query: '' });
+        let welcomeText = `नमस्ते ${farmerName} जी! मैं आपका AI किसान सलाहकार हूँ।\nफसल रोग, खाद की मात्रा, मौसम, मंडी भाव या सरकारी योजनाओं के बारे में कुछ भी पूछें या माइक दबाकर बोलें।`;
+        if (userLangCode && userLangCode !== 'hi') {
+          try {
+            const trRes = await fetch((window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ lang: userLangCode, texts: [welcomeText] })
+            });
+            if (trRes.ok) {
+              const trData = await trRes.json();
+              if (trData?.translations?.[0]) welcomeText = trData.translations[0];
+            }
+          } catch (_) {}
+        }
+
+        renderBotMessage(welcomeText, { autoSpeak: false, query: '', lang: userLangCode });
         put('messages', {
           id: `msg_welcome_${Date.now()}`,
           sender: 'bot',
           text: welcomeText,
+          lang: userLangCode,
           timestamp: new Date().toISOString()
         }).catch(() => {});
       }
@@ -1630,8 +1644,8 @@
 
 
 
-      userLangCode = profile?.lang || currentLang() || 'hi';
-      userLocale = getSpeechLang();
+      userLangCode = (profile?.lang || localStorage.getItem('agro_preferred_lang') || currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      syncChatLanguage(userLangCode, false);
 
       // Setup Market-Grade Continuous Speech Recognition with Live Interim Preview & Debounce
       let silenceTimer = null;
@@ -1996,10 +2010,28 @@
         "मंडी में अपनी फसल ले जाने से पहले सफाई व ग्रेडिंग अवश्य करें, इससे आपको 15 से 20 प्रतिशत अधिक दाम मिलेगा।"
       ];
 
-      function triggerLiveAdvisorSpeech(customText = null, targetBtn = null) {
+      async function triggerLiveAdvisorSpeech(customText = null, targetBtn = null) {
+        try {
+          AgroVoice?.unlockAudioPlayback?.();
+          AgroVoice?.primeAudioElement?.({ primeGesture: true });
+        } catch (_) {}
         const curGen = getAdvisorGender();
         const advisorName = curGen === 'male' ? 'दयाल जी' : 'शांति दीदी';
-        const speechContent = customText || `नमस्ते किसान भाई! मैं आपका लाइव AI सलाहकार ${advisorName} हूँ। अपनी किसी भी फसल, रोग, खाद या मंडी भाव के बारे में बेझिझक बोलिए।`;
+        let speechContent = customText || `नमस्ते किसान भाई! मैं आपका लाइव AI सलाहकार ${advisorName} हूँ। अपनी किसी भी फसल, रोग, खाद या मंडी भाव के बारे में बेझिझक बोलिए।`;
+        const targetLang = (userLangCode || localStorage.getItem('agro_preferred_lang') || currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+        if (targetLang !== 'hi' && !customText) {
+          try {
+            const trRes = await fetch((window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ lang: targetLang, texts: [speechContent] })
+            });
+            if (trRes.ok) {
+              const trData = await trRes.json();
+              if (trData?.translations?.[0]) speechContent = trData.translations[0];
+            }
+          } catch (_) {}
+        }
         if (chatMicResumeTimer) {
           clearTimeout(chatMicResumeTimer);
           chatMicResumeTimer = null;
@@ -2020,7 +2052,7 @@
               } catch (_) {}
             }
           }, 650);
-        });
+        }, targetLang);
       }
 
       // 1-Tap Direct "▶️ लाइव बात करें" button in call panel

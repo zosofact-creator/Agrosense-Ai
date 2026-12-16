@@ -472,7 +472,7 @@
         </div>
       </div>
       <button type="button" id="btnVoiceGuidance" class="icon-btn-light" style="padding:6px 12px; border-radius:20px; background:#DCFCE7; color:#15803D; border:1px solid #86EFAC; font-size:12px; font-weight:800; cursor:pointer;" onclick="speakLoginHelp()">
-        <span>🔊 आवाज़ में सुनें</span>
+        <span id="loginVoiceBtnIcon">🔊</span> <span id="loginVoiceBtnText">आवाज़ में सुनें</span>
       </button>
     </header>
 
@@ -609,7 +609,7 @@
   </div>
 
   <script type="module">
-    import { boot, toast, speakNatural, playChime } from '../js/ui/shell.js';
+    import { boot, toast, speakNatural, isSpeaking, stopSpeaking, playChime, LANGUAGES, LANGUAGE_WELCOME_VOICE, setLanguage, currentLang, getAdvisorGender, AgroVoice } from '../js/ui/shell.js';
     import { saveProfile, getProfile, wipeAll } from '../js/core/store.js';
     import { startSession } from '../js/core/auth.js';
 
@@ -620,6 +620,190 @@
     let selectedLoginLang = 'hi';
     let isVerifyingOtp = false;
     let pendingUserDetails = null;
+    const _loginOrigTextMap = new WeakMap();
+    const _loginOrigPhMap = new WeakMap();
+    let _activeLoginTrMap = {};
+
+    const _BASE_LOGIN_STRINGS = {
+      voiceHelp: 'किसान भाई, AgroSense AI में आपका स्वागत है। कृपया अपना नाम, मोबाइल नंबर, जिला, राज्य, फसल और जमीन भरकर OTP प्राप्त करें बटन दबाएं।',
+      errName: 'कृपया सबसे पहले अपना पूरा नाम लिखें (Please enter your full name)',
+      errPhone: 'कृपया एक वैध 10-अंकों का भारतीय मोबाइल नंबर दर्ज करें (6, 7, 8, या 9 से शुरू)',
+      errDistrict: 'कृपया अपना ज़िला / गाँव लिखें (Please enter your District/Village)',
+      errState: 'कृपया अपना राज्य लिखें (Please enter your State)',
+      errCrop: 'कृपया अपनी मुख्य फसल लिखें (Please enter your primary crop)',
+      errLand: 'कृपया अपनी ज़मीन का रकबा (एकड़ में) लिखें (Please enter land area in acres)',
+      sendingOtp: 'OTP भेजा जा रहा है...',
+      otpTitle: 'OTP सत्यापन दर्ज करें',
+      otpDesc: 'आपके मोबाइल नंबर पर 6-अंकों का वन-टाइम पासवर्ड भेजा गया है।',
+      errOtpLen: 'कृपया पूरा 6-अंकों का OTP कोड दर्ज करें।',
+      verifying: 'सत्यापन किया जा रहा है...',
+      verifyBtn: 'सत्यापित करें व लॉगिन करें (Verify & Login)',
+      listenBtn: 'आवाज़ में सुनें',
+      stopBtn: 'रोकें (Stop)'
+    };
+
+    function _trLogin(key) {
+      const base = _BASE_LOGIN_STRINGS[key] || '';
+      if (!selectedLoginLang || selectedLoginLang === 'hi') return base;
+      return _activeLoginTrMap[base] || base;
+    }
+
+    function _isTranslatableLoginText(str) {
+      if (!str) return false;
+      const trimmed = str.trim();
+      if (trimmed.length < 2) return false;
+      return /[A-Za-z\u0900-\u0DFF]/.test(trimmed);
+    }
+
+    async function translateLoginPage(langId) {
+      const targetLang = (langId || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      selectedLoginLang = targetLang;
+      const container = document.querySelector('.login-container');
+      if (!container) return;
+
+      const textNodes = [];
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue || !_isTranslatableLoginText(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+          let p = node.parentElement;
+          while (p && p !== container) {
+            if (p.id === 'loginLangStrip' || p.id === 'smsCodeHighlight' || p.id === 'displayTargetPhone' || p.classList?.contains('brand-title') || p.classList?.contains('country-code-pill')) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            if (p.tagName === 'SCRIPT' || p.tagName === 'STYLE') return NodeFilter.FILTER_REJECT;
+            p = p.parentElement;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      let n;
+      while ((n = walker.nextNode())) {
+        if (!_loginOrigTextMap.has(n)) _loginOrigTextMap.set(n, n.nodeValue);
+        textNodes.push(n);
+      }
+
+      const phInputs = Array.from(container.querySelectorAll('input[placeholder]'));
+      phInputs.forEach((inp) => {
+        if (!_loginOrigPhMap.has(inp)) _loginOrigPhMap.set(inp, inp.getAttribute('placeholder') || '');
+      });
+
+      if (targetLang === 'hi') {
+        _activeLoginTrMap = {};
+        textNodes.forEach((node) => {
+          const orig = _loginOrigTextMap.get(node);
+          if (orig !== undefined) node.nodeValue = orig;
+        });
+        phInputs.forEach((inp) => {
+          const origPh = _loginOrigPhMap.get(inp);
+          if (origPh !== undefined) inp.setAttribute('placeholder', origPh);
+        });
+        return;
+      }
+
+      const cacheKey = `agro_login_tr_v1_${targetLang}`;
+      let map = {};
+      try { map = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (_) {}
+
+      const missing = [];
+      const seen = new Set();
+      const enqueue = (raw) => {
+        const t = (raw || '').trim();
+        if (t && !map[t] && !seen.has(t)) {
+          seen.add(t);
+          missing.push(t);
+        }
+      };
+
+      textNodes.forEach((node) => enqueue(_loginOrigTextMap.get(node)));
+      phInputs.forEach((inp) => enqueue(_loginOrigPhMap.get(inp)));
+      Object.values(_BASE_LOGIN_STRINGS).forEach((s) => enqueue(s));
+
+      if (missing.length > 0) {
+        try {
+          const apiBase = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate';
+          const res = await fetch(apiBase, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lang: targetLang, texts: missing })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const trs = data?.translations || [];
+            missing.forEach((src, i) => {
+              if (trs[i]) map[src] = trs[i];
+            });
+            try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch (_) {}
+          }
+        } catch (err) {
+          console.warn('[LoginI18n] Translate fallback:', err);
+        }
+      }
+
+      _activeLoginTrMap = map;
+      textNodes.forEach((node) => {
+        const rawOrig = _loginOrigTextMap.get(node) || '';
+        const tr = map[rawOrig.trim()];
+        if (tr) {
+          const lead = rawOrig.match(/^\s*/)?.[0] || '';
+          const trail = rawOrig.match(/\s*$/)?.[0] || '';
+          node.nodeValue = `${lead}${tr}${trail}`;
+        }
+      });
+      phInputs.forEach((inp) => {
+        const origPh = (_loginOrigPhMap.get(inp) || '').trim();
+        if (origPh && map[origPh]) inp.setAttribute('placeholder', map[origPh]);
+      });
+    }
+
+    function renderLoginLangStrip(activeId) {
+      const strip = document.getElementById('loginLangStrip');
+      if (!strip) return;
+      strip.innerHTML = LANGUAGES.map((l) => `
+        <button type="button" class="login-lang-pill ${l.id === activeId ? 'active' : ''}" data-lang="${l.id}">
+          <span>${l.name}</span>
+        </button>
+      `).join('');
+
+      strip.querySelectorAll('.login-lang-pill').forEach((btn) => {
+        btn.addEventListener('click', () => handleLoginLanguageSelect(btn.dataset.lang || 'hi'));
+      });
+    }
+
+    async function handleLoginLanguageSelect(langId, { speakConfirm = true } = {}) {
+      const cleanId = (langId || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      selectedLoginLang = cleanId;
+
+      if (speakConfirm) {
+        try {
+          playChime('click');
+          AgroVoice?.unlockAudioPlayback?.();
+          AgroVoice?.primeAudioElement?.({ primeGesture: true });
+        } catch (_) {}
+      }
+
+      document.querySelectorAll('#loginLangStrip .login-lang-pill').forEach((b) => {
+        const isMatch = b.dataset.lang === cleanId;
+        b.classList.toggle('active', isMatch);
+        if (isMatch) b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      });
+
+      try {
+        localStorage.setItem('agro_preferred_lang', cleanId);
+        await setLanguage(cleanId);
+      } catch (_) {}
+
+      await translateLoginPage(cleanId);
+
+      const meta = LANGUAGES.find((l) => l.id === cleanId);
+      if (speakConfirm && meta) {
+        toast(`🌐 ${meta.name} (${meta.native})`, 'success');
+        const gender = getAdvisorGender();
+        const welcomeObj = LANGUAGE_WELCOME_VOICE[cleanId] || LANGUAGE_WELCOME_VOICE.hi;
+        const welcomeMsg = welcomeObj?.[gender] || welcomeObj?.female || _trLogin('voiceHelp');
+        speakNatural(welcomeMsg, { lang: cleanId, gender });
+      }
+    }
 
     function getSafeNextPage() {
       const next = new URLSearchParams(window.location.search).get('next') || 'dashboard.html';
@@ -630,12 +814,21 @@
       const nameInput = document.getElementById('inputFullName');
       const phoneInput = document.getElementById('inputPhone');
 
-      document.querySelectorAll('#loginLangStrip .login-lang-pill').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('#loginLangStrip .login-lang-pill').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          selectedLoginLang = btn.dataset.lang || 'hi';
-        });
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('switch') === '1') {
+        await wipeAll().catch(() => {});
+      }
+      await boot({ requireAuth: false, nav: false });
+
+      const initialLang = (localStorage.getItem('agro_preferred_lang') || currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      selectedLoginLang = initialLang;
+      renderLoginLangStrip(initialLang);
+      if (initialLang !== 'hi') {
+        await translateLoginPage(initialLang);
+      }
+
+      nameInput?.addEventListener('input', () => {
+        document.getElementById('phoneErrorMsg').textContent = '';
       });
 
       phoneInput?.addEventListener('input', (e) => {
@@ -645,19 +838,9 @@
         document.getElementById('phoneErrorMsg').textContent = '';
       });
 
-      nameInput?.addEventListener('input', () => {
-        document.getElementById('phoneErrorMsg').textContent = '';
-      });
-
       phoneInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') requestOtp();
       });
-
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('switch') === '1') {
-        await wipeAll().catch(() => {});
-      }
-      await boot({ requireAuth: false, nav: false });
 
       // OTP Input boxes navigation
       const boxes = document.querySelectorAll('.otp-digit-box');
@@ -704,14 +887,14 @@
 
       const fullName = (nameEl?.value || '').trim();
       if (fullName.length < 2) {
-        errEl.textContent = 'कृपया सबसे पहले अपना पूरा नाम लिखें (Please enter your full name)';
+        errEl.textContent = _trLogin('errName');
         nameEl?.focus();
         return;
       }
 
       const phone = input.value.replace(/\D/g, '');
       if (phone.length !== 10 || !['6', '7', '8', '9'].includes(phone[0])) {
-        errEl.textContent = 'कृपया एक वैध 10-अंकों का भारतीय मोबाइल नंबर दर्ज करें (6, 7, 8, या 9 से शुरू)';
+        errEl.textContent = _trLogin('errPhone');
         input.focus();
         return;
       }
@@ -722,29 +905,29 @@
       const landEl = document.getElementById('inputLand');
 
       if (!(districtEl?.value || '').trim()) {
-        errEl.textContent = 'कृपया अपना ज़िला / गाँव लिखें (Please enter your District/Village)';
+        errEl.textContent = _trLogin('errDistrict');
         districtEl?.focus();
         return;
       }
       if (!(stateEl?.value || '').trim()) {
-        errEl.textContent = 'कृपया अपना राज्य लिखें (Please enter your State)';
+        errEl.textContent = _trLogin('errState');
         stateEl?.focus();
         return;
       }
       if (!(cropEl?.value || '').trim()) {
-        errEl.textContent = 'कृपया अपनी मुख्य फसल लिखें (Please enter your primary crop)';
+        errEl.textContent = _trLogin('errCrop');
         cropEl?.focus();
         return;
       }
       if (!(landEl?.value || '').trim() || Number(landEl.value) <= 0) {
-        errEl.textContent = 'कृपया अपनी ज़मीन का रकबा (एकड़ में) लिखें (Please enter land area in acres)';
+        errEl.textContent = _trLogin('errLand');
         landEl?.focus();
         return;
       }
 
       errEl.textContent = '';
       btn.disabled = true;
-      btnText.textContent = 'OTP भेजा जा रहा है...';
+      btnText.textContent = _trLogin('sendingOtp');
 
       let otpToUse = '';
       try {
@@ -783,8 +966,8 @@
       document.getElementById('stepPhoneCard').style.display = 'none';
       document.getElementById('stepOtpCard').style.display = 'block';
       document.getElementById('displayTargetPhone').textContent = `${fullName} • +91 ${phone.slice(0, 5)} ${phone.slice(5)}`;
-      document.getElementById('heroTitle').textContent = 'OTP सत्यापन दर्ज करें';
-      document.getElementById('heroDesc').textContent = `हमने ${fullName} जी के नंबर +91 ${phone} पर 6-अंकों का वन-टाइम पासवर्ड भेजा है।`;
+      document.getElementById('heroTitle').textContent = _trLogin('otpTitle');
+      document.getElementById('heroDesc').textContent = _trLogin('otpDesc');
 
       startCountdown();
 
@@ -894,6 +1077,8 @@
         startSession();
         localStorage.setItem('agro_auth_phone', currentPhone);
         localStorage.setItem('agro_auth_token', token);
+        localStorage.setItem('agro_preferred_lang', langVal);
+        await setLanguage(langVal);
         await saveProfile({
           name: fullName,
           phone: currentPhone,
@@ -963,9 +1148,36 @@
       document.getElementById('inputPhone')?.focus();
     };
 
-    window.speakLoginHelp = function () {
-      const msg = 'किसान भाई, AgroSense AI में आपका स्वागत है। अपना 10 अंकों का मोबाइल नंबर दर्ज करें और OTP प्राप्त करें बटन दबाएं। आपके फोन पर 6 अंकों का पासवर्ड भेजा जाएगा, जिसे डालकर आप सुरक्षित रूप से लॉगिन कर सकते हैं।';
-      speakNatural(msg, { lang: 'hi-IN' });
+    window.speakLoginHelp = async function () {
+      const iconEl = document.getElementById('loginVoiceBtnIcon');
+      const txtEl = document.getElementById('loginVoiceBtnText');
+      if (isSpeaking()) {
+        stopSpeaking();
+        if (iconEl) iconEl.textContent = '🔊';
+        if (txtEl) txtEl.textContent = _trLogin('listenBtn');
+        return;
+      }
+
+      try {
+        AgroVoice?.unlockAudioPlayback?.();
+        AgroVoice?.primeAudioElement?.({ primeGesture: true });
+      } catch (_) {}
+
+      const activeId = (selectedLoginLang || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      if (activeId !== 'hi' && !_activeLoginTrMap[_BASE_LOGIN_STRINGS.voiceHelp]) {
+        await translateLoginPage(activeId);
+      }
+      const msg = _trLogin('voiceHelp');
+      if (iconEl) iconEl.textContent = '⏹️';
+      if (txtEl) txtEl.textContent = _trLogin('stopBtn');
+      speakNatural(msg, {
+        lang: activeId,
+        gender: getAdvisorGender(),
+        onEnd: () => {
+          if (iconEl) iconEl.textContent = '🔊';
+          if (txtEl) txtEl.textContent = _trLogin('listenBtn');
+        }
+      });
     };
   </script>
 </body>

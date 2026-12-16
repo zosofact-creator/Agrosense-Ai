@@ -3232,7 +3232,7 @@
       playTelephoneDialTone();
 
       // 2. Pick up call smoothly after 1.3 seconds
-      dialTimeoutId = setTimeout(() => {
+      dialTimeoutId = setTimeout(async () => {
         dialTimeoutId = null;
         if (!isCallActive) return;
 
@@ -3250,6 +3250,9 @@
           if (timerLabel) timerLabel.textContent = `${mins}:${secs}`;
         }, 1000);
 
+        const prefCode = (localStorage.getItem('agro_preferred_lang') || currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+        syncCallLanguageUI(prefCode, false);
+
         // Personalized natural human greeting based on specific doctor or active persona (ZERO parrot echo)
         let greeting = '';
         if (docProfile) {
@@ -3264,9 +3267,23 @@
             : 'नमस्ते किसान भाई! मैं शांति दीदी बोल रही हूँ। बताइए, आज खेत या गोवंश में क्या परेशानी है?';
         }
 
+        if (prefCode !== 'hi' && greeting) {
+          try {
+            const trRes = await fetch((window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ lang: prefCode, texts: [greeting] })
+            });
+            if (trRes.ok) {
+              const trData = await trRes.json();
+              if (trData?.translations?.[0]) greeting = trData.translations[0];
+            }
+          } catch (_) {}
+        }
+
         callSessionContext.spokenTexts.push(greeting);
         appendCallTranscript('expert', activeCallExpertLabel, greeting, 'in_progress');
-        playExpertSpeechAudio(greeting, 'hi', activeCallVoicePersona);
+        playExpertSpeechAudio(greeting, prefCode, activeCallVoicePersona);
       }, 1300);
     }
 
@@ -4831,6 +4848,22 @@
         }
       });
 
+      // Initialize preferred language from login/profile
+      const initialPrefLang = (localStorage.getItem('agro_preferred_lang') || currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      syncCallLanguageUI(initialPrefLang, false);
+      const expertLangSel = document.getElementById('expertLangSelect');
+      if (expertLangSel && initialPrefLang !== 'hi') {
+        const hasOpt = Array.from(expertLangSel.options).some(o => o.value === initialPrefLang);
+        if (hasOpt) expertLangSel.value = initialPrefLang;
+      }
+      expertLangSel?.addEventListener('change', (e) => {
+        const v = (e.target.value || 'auto').split('-')[0].toLowerCase();
+        if (v !== 'auto') {
+          syncCallLanguageUI(v, false);
+          if (speechRecognition) speechRecognition.lang = SPEECH_LOCALE[v] || 'hi-IN';
+        }
+      });
+
       // Launch Voice Call button
       document.getElementById('btnLaunchExpertCall')?.addEventListener('click', () => {
         launchVoiceCall();
@@ -4988,7 +5021,8 @@
       if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         speechRecognition = new SpeechRec();
-        speechRecognition.lang = 'hi-IN';
+        const initVoiceCode = (localStorage.getItem('agro_preferred_lang') || currentLang() || 'hi').split('-')[0].trim().toLowerCase();
+        speechRecognition.lang = SPEECH_LOCALE[initVoiceCode] || 'hi-IN';
         speechRecognition.interimResults = false;
 
         speechRecognition.onstart = () => {

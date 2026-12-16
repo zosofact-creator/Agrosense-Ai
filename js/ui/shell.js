@@ -11,7 +11,7 @@ import { registerServiceWorker, watchConnection } from '../core/sw-register.js';
 import { renderBottomNav, renderDesktopNav, initHeader, bindNavLinks, currentRoute, navigateTo } from '../core/nav.js';
 import { requireUnlocked, touchSession } from '../core/auth.js';
 
-export { setLanguage, currentLang, LANGUAGES, LANGUAGE_WELCOME_VOICE, t };
+export { setLanguage, currentLang, SPEECH_LOCALE, LANGUAGES, LANGUAGE_WELCOME_VOICE, t };
 
 let bootProfile = null;
 

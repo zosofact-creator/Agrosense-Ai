@@ -119,9 +119,10 @@ export async function loadLanguage(lang) {
 }
 
 export async function setLanguage(lang) {
-  await loadLanguage(lang);
-  await saveProfile({ lang });
-  return lang;
+  const resolved = await loadLanguage(lang);
+  try { localStorage.setItem('agro_preferred_lang', resolved); } catch {}
+  await saveProfile({ lang: resolved });
+  return resolved;
 }
 
 export function onLanguageChange(fn) {
@@ -159,8 +160,15 @@ export async function initI18n() {
   let lang = 'hi';
   try {
     const profile = await getProfile();
+    const pref = localStorage.getItem('agro_preferred_lang');
     if (profile?.lang) lang = profile.lang;
-  } catch { /* fall through to Hindi */ }
+    else if (pref) lang = pref;
+  } catch {
+    try {
+      const pref = localStorage.getItem('agro_preferred_lang');
+      if (pref) lang = pref;
+    } catch {}
+  }
   return loadLanguage(lang);
 }
 
