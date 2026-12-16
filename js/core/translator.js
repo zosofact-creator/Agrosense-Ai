@@ -14,13 +14,22 @@ function hasDevanagari(s) {
 
 async function fetchDirectGoogleBatch(texts, tl) {
   const out = {};
-  const chunk = [];
+  const chunks = [];
+  let cur = [];
   let charLen = 0;
 
-  const flushChunk = async () => {
-    if (!chunk.length) return;
-    const batch = chunk.splice(0, chunk.length);
-    charLen = 0;
+  for (const s of texts) {
+    if (cur.length && (charLen + encodeURIComponent(s).length > 1400 || cur.length >= 18)) {
+      chunks.push(cur);
+      cur = [];
+      charLen = 0;
+    }
+    cur.push(s);
+    charLen += encodeURIComponent(s + DELIM).length;
+  }
+  if (cur.length) chunks.push(cur);
+
+  const runChunk = async (batch) => {
     const joined = batch.join(DELIM);
     try {
       const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=hi&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(joined)}`;
@@ -43,7 +52,6 @@ async function fetchDirectGoogleBatch(texts, tl) {
       }
     } catch (_) { /* fall through to per-item if delimiter altered */ }
 
-    // Per-item fallback in parallel (capped small chunks)
     await Promise.all(batch.map(async (src) => {
       try {
         const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=hi&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(src)}`;
@@ -58,14 +66,9 @@ async function fetchDirectGoogleBatch(texts, tl) {
     }));
   };
 
-  for (const s of texts) {
-    if (chunk.length && (charLen + encodeURIComponent(s).length > 1400 || chunk.length >= 18)) {
-      await flushChunk();
-    }
-    chunk.push(s);
-    charLen += encodeURIComponent(s + DELIM).length;
+  for (let i = 0; i < chunks.length; i += 6) {
+    await Promise.all(chunks.slice(i, i + 6).map(runChunk));
   }
-  await flushChunk();
   return out;
 }
 
@@ -107,7 +110,7 @@ export async function translateBatch(texts, targetLang) {
       await Promise.all(chunks.map(async (chunk) => {
         try {
           const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 2800);
+          const tid = setTimeout(() => ctrl.abort(), 1600);
           const res = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

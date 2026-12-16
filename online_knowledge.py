@@ -1997,10 +1997,23 @@ def translate_texts(texts, target_lang="hi"):
 
             if translated_parts is None:
                 translated_parts = []
+                _gt_deadline = time.time() + 3.2
+                _consec_fails = 0
                 for s in chunk_vals:
+                    if time.time() > _gt_deadline or _consec_fails >= 2:
+                        translated_parts.append((s, False))
+                        continue
                     try:
-                        translated_parts.append((_gt_single(s, tl), True))
+                        res_s = _gt_single(s, tl)
+                        is_deva_in = bool(re.search(r"[\u0900-\u097F]", s))
+                        if is_deva_in and tl not in ("mr", "bho", "mai") and res_s.strip() == s.strip():
+                            _consec_fails += 1
+                            translated_parts.append((s, False))
+                        else:
+                            _consec_fails = 0
+                            translated_parts.append((res_s, True))
                     except Exception:
+                        _consec_fails += 1
                         translated_parts.append((s, False))
             else:
                 translated_parts = [(p, True) for p in translated_parts]
