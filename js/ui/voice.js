@@ -164,12 +164,35 @@ export function unlockAudioPlayback() {
     } catch (e) {}
 }
 
-export function primeAudioElement() {
+export function primeAudioElement({ primeGesture = false } = {}) {
     if (!currentPrimedAudio) {
         currentPrimedAudio = new Audio();
         currentPrimedAudio.preload = 'auto';
+        currentPrimedAudio.playsInline = true;
     }
     currentPrimedAudio.muted = isMutedState;
+    if (primeGesture && !isMutedState && !currentPrimedAudio.dataset.gesturePrimed) {
+        try {
+            currentPrimedAudio.onended = null;
+            currentPrimedAudio.onerror = null;
+            currentPrimedAudio.volume = 0.01;
+            currentPrimedAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+            const pr = currentPrimedAudio.play();
+            if (pr && typeof pr.then === 'function') {
+                pr.then(() => {
+                    currentPrimedAudio.dataset.gesturePrimed = '1';
+                    currentPrimedAudio.volume = 1;
+                }).catch(() => {
+                    currentPrimedAudio.volume = 1;
+                });
+            } else {
+                currentPrimedAudio.dataset.gesturePrimed = '1';
+                currentPrimedAudio.volume = 1;
+            }
+        } catch (_) {
+            try { currentPrimedAudio.volume = 1; } catch {}
+        }
+    }
     return currentPrimedAudio;
 }
 
@@ -570,8 +593,8 @@ export function speakNatural(text, {
     stopSpeaking();
     const sessionToken = ++currentSessionToken;
 
-    // Synchronously prime audio element without buzzing WebAudio chimes right before neural speech
-    const audio = primeAudioElement();
+    // Synchronously prime & unlock the exact playback <audio> element during the user gesture click/tap
+    const audio = primeAudioElement({ primeGesture: !directStaticAudioPath });
     getAudioAnalyser();
 
     // Resolve Persona & Voice Profile
@@ -811,6 +834,7 @@ export function speakNatural(text, {
             }
 
             const blobUrl = URL.createObjectURL(blob);
+            audio.volume = 1;
             audio.muted = isMutedState;
             audio.src = blobUrl;
 
@@ -1062,6 +1086,7 @@ export const AgroVoice = {
     interrupt: interruptSpeaking,
     playChime: playChime,
     unlockAudioPlayback: unlockAudioPlayback,
+    primeAudioElement: primeAudioElement,
     getAudioAnalyser: getAudioAnalyser,
     getVoiceEnergy: getVoiceEnergy,
     splitIntoSentences: splitIntoSentences,

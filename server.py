@@ -433,6 +433,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.handle_send_otp()
         elif parsed.path == '/api/auth/verify-otp':
             self.handle_verify_otp()
+        elif parsed.path == '/api/agro/translate':
+            self.handle_translate_post()
         elif parsed.path == '/api/tts':
             self.handle_tts_post()
         else:
@@ -561,6 +563,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.handle_predictive_risk(parsed.query)
         elif parsed.path == '/api/agro/critical-alert':
             self.handle_critical_alert(parsed.query)
+        elif parsed.path == '/api/agro/locate':
+            self.handle_locate(parsed.query)
         elif parsed.path == '/api/expert':
             self.handle_expert_query(parsed.query)
         elif parsed.path == '/api/ai/key-status':
@@ -1094,10 +1098,61 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             crop = (params.get('crop', [''])[0] or '').strip()
             lat = params.get('lat', [None])[0]
             lon = params.get('lon', [None])[0]
+            lang = (params.get('lang', ['hi'])[0] or 'hi').strip()
 
             payload = online_knowledge.build_area_critical_alerts(
-                district=district, state=state, crop=crop, lat=lat, lon=lon
+                district=district, state=state, crop=crop, lat=lat, lon=lon, lang=lang
             )
+            resp_bytes = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8'))
+
+    def handle_translate_post(self):
+        try:
+            import online_knowledge
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length) if content_length > 0 else b'{}'
+            data = json.loads(body.decode('utf-8'))
+            lang = str(data.get('lang', 'hi')).strip()
+            texts = data.get('texts') or []
+            if not isinstance(texts, list):
+                texts = [str(texts)]
+            translated = online_knowledge.translate_texts(texts[:120], target_lang=lang)
+            resp_bytes = json.dumps({"status": "success", "lang": lang, "translations": translated}, ensure_ascii=False).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+        except Exception as e:
+            self.send_response(500)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8'))
+
+    def handle_locate(self, query_str):
+        try:
+            import online_knowledge
+            params = parse_qs(query_str)
+            lat = params.get('lat', [None])[0]
+            lon = params.get('lon', [None])[0]
+            lang = (params.get('lang', ['hi'])[0] or 'hi').strip()
+            xff = self.headers.get('X-Forwarded-For') or self.headers.get('CF-Connecting-IP') or ''
+            client_ip = xff or (self.client_address[0] if getattr(self, 'client_address', None) else '')
+
+            payload = online_knowledge.locate_client(lat=lat, lon=lon, client_ip=client_ip, lang=lang)
             resp_bytes = json.dumps(payload, ensure_ascii=False).encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -1206,6 +1261,16 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                     audio_bytes = f.read()
             except Exception:
                 audio_bytes = None
+
+        if not audio_bytes and clean_lang in ('pa', 'or') and not has_devanagari(clean_text):
+            # Native Punjabi/Odia script is pronounced accurately via Google Online TTS when Azure lacks native voice
+            audio_bytes = _generate_google_online_tts(clean_text, clean_lang)
+            if audio_bytes:
+                try:
+                    with open(cache_path, 'wb') as f:
+                        f.write(audio_bytes)
+                except Exception:
+                    pass
 
         if not audio_bytes:
             # Tier 1: Primary Microsoft Neural Speech (8.5s cap prevents 20s hangs)

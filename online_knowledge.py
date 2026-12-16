@@ -1613,8 +1613,9 @@ def _pick_crop_threat_profile(crop_str, wx, month, day_of_year):
     }
 
 
-def build_area_critical_alerts(district="", state="", crop="", lat=None, lon=None):
-    """Build today's date-stamped, area-verified critical alert & notifications using live weather."""
+def build_area_critical_alerts(district="", state="", crop="", lat=None, lon=None, lang="hi"):
+    """Build today's date-stamped, area-verified critical alert & notifications using live weather & target language."""
+    clean_lang = (lang or "hi").split("-")[0].strip().lower() or "hi"
     now = datetime.datetime.now(_IST_TZ)
     date_iso = now.strftime("%Y-%m-%d")
     day_of_year = now.timetuple().tm_yday
@@ -1857,8 +1858,9 @@ def build_area_critical_alerts(district="", state="", crop="", lat=None, lon=Non
         },
     ]
 
-    return {
+    payload = {
         "status": "success",
+        "lang": clean_lang,
         "date_iso": date_iso,
         "date_label": date_label_hi,
         "updated_at": updated_time,
@@ -1869,5 +1871,348 @@ def build_area_critical_alerts(district="", state="", crop="", lat=None, lon=Non
         "area_full": area_full,
         "primary_alert": primary_alert,
         "notifications": notifications,
+    }
+    primary_alert["lang"] = clean_lang
+    if clean_lang != "hi":
+        payload = _localize_alert_payload(payload, clean_lang)
+    return payload
+
+
+# ============================================================================
+# 5. MULTI-LANGUAGE AUTO-TRANSLATOR & PINPOINT GPS/IP LOCATION ENGINE
+# ============================================================================
+_TRANS_CACHE = {}
+_TRANS_TTL_SEC = 86400
+_GOOGLE_TL_MAP = {
+    "hi": "hi", "en": "en", "mr": "mr", "pa": "pa", "bn": "bn",
+    "gu": "gu", "ta": "ta", "te": "te", "kn": "kn", "ml": "ml",
+    "or": "or", "bho": "bho", "mai": "mai",
+}
+_TRANS_DELIM = "\n@@@AGRO_TR@@@\n"
+
+
+def _gt_single(text, tl):
+    if not text or not str(text).strip():
+        return text
+    url = (
+        "https://translate.googleapis.com/translate_a/single"
+        f"?client=gtx&sl=auto&tl={urllib.parse.quote(tl)}&dt=t&q={urllib.parse.quote(str(text))}"
+    )
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=6.0) as resp:
+        data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+    if isinstance(data, list) and data and isinstance(data[0], list):
+        return "".join(str(seg[0]) for seg in data[0] if isinstance(seg, list) and seg and seg[0]) or text
+    return text
+
+
+def translate_texts(texts, target_lang="hi"):
+    """Batch-translate strings into any of the 13 supported Indian languages with caching."""
+    if not isinstance(texts, list):
+        return []
+    tl = _GOOGLE_TL_MAP.get((target_lang or "hi").split("-")[0].strip().lower(), "hi")
+    if tl == "hi":
+        return [str(t) for t in texts]
+
+    now_ts = time.time()
+    out = [None] * len(texts)
+    pending_idx = []
+    pending_vals = []
+
+    for i, raw in enumerate(texts):
+        s = "" if raw is None else str(raw)
+        if not s.strip() or not re.search(r"[A-Za-z\u0900-\u0DFF]", s):
+            out[i] = s
+            continue
+        ckey = (tl, s)
+        cached = _TRANS_CACHE.get(ckey)
+        if cached and (now_ts - cached[0]) < _TRANS_TTL_SEC:
+            out[i] = cached[1]
+        else:
+            pending_idx.append(i)
+            pending_vals.append(s)
+
+    if pending_vals:
+        # Process in batches <= 2400 chars so Google Translate returns exact aligned segments
+        batch_start = 0
+        while batch_start < len(pending_vals):
+            chunk_vals = []
+            chunk_idxs = []
+            char_sum = 0
+            while batch_start < len(pending_vals):
+                candidate = pending_vals[batch_start]
+                if chunk_vals and (char_sum + len(candidate) + len(_TRANS_DELIM)) > 2200:
+                    break
+                chunk_vals.append(candidate)
+                chunk_idxs.append(pending_idx[batch_start])
+                char_sum += len(candidate) + len(_TRANS_DELIM)
+                batch_start += 1
+
+            joined = _TRANS_DELIM.join(chunk_vals)
+            translated_parts = None
+            try:
+                res_str = _gt_single(joined, tl)
+                parts = re.split(r"\s*@@@\s*AGRO_TR\s*@@@\s*", res_str)
+                if len(parts) == len(chunk_vals):
+                    translated_parts = [p.strip() for p in parts]
+            except Exception:
+                translated_parts = None
+
+            if translated_parts is None:
+                translated_parts = []
+                for s in chunk_vals:
+                    try:
+                        translated_parts.append(_gt_single(s, tl))
+                    except Exception:
+                        translated_parts.append(s)
+
+            for idx_orig, src_txt, tr_txt in zip(chunk_idxs, chunk_vals, translated_parts):
+                final_txt = tr_txt or src_txt
+                _TRANS_CACHE[(tl, src_txt)] = (now_ts, final_txt)
+                out[idx_orig] = final_txt
+
+    return [o if o is not None else str(t) for o, t in zip(out, texts)]
+
+
+def _localize_alert_payload(payload, clean_lang):
+    """Translate user-facing Critical Alert & Notification strings into clean_lang."""
+    pa = payload.get("primary_alert") or {}
+    clean_actions = [re.sub(r"<[^>]+>", "", str(a)).strip() for a in (pa.get("actions") or [])]
+
+    # Collect unique strings to translate in a single fast call
+    strings = [
+        payload.get("date_label", ""),
+        payload.get("verified_source", ""),
+        payload.get("area_city", ""),
+        payload.get("area_state", ""),
+        payload.get("area_full", ""),
+        pa.get("severity_level", ""),
+        pa.get("section", ""),
+        pa.get("crop_label", ""),
+        pa.get("title", ""),
+        pa.get("subtitle", ""),
+        (pa.get("weather") or {}).get("summary", ""),
+        pa.get("speech_advisory", ""),
+    ] + clean_actions
+
+    notifs = payload.get("notifications") or []
+    notif_slices = []
+    for n in notifs:
+        start_i = len(strings)
+        strings.extend([
+            n.get("title", ""),
+            n.get("subtitle", ""),
+            n.get("body", ""),
+            n.get("badge", ""),
+            n.get("threatPct", ""),
+            n.get("urgentWarning", ""),
+            n.get("crop", ""),
+            n.get("section", ""),
+            n.get("severityLevel", ""),
+            n.get("speechAdvisory", ""),
+            re.sub(r"<[^>]+>", " ", str(n.get("treatment", ""))).strip(),
+        ])
+        impl = [str(x) for x in (n.get("selfImplementation") or [])]
+        symp = [str(x) for x in (n.get("symptoms") or [])]
+        strings.extend(impl)
+        strings.extend(symp)
+        notif_slices.append((start_i, len(impl), len(symp)))
+
+    tr = translate_texts(strings, clean_lang)
+    k = 0
+    payload["date_label"] = tr[k]; pa["date_label"] = tr[k]; k += 1
+    payload["verified_source"] = tr[k]; pa["verified_source"] = tr[k]; k += 1
+    payload["area_city"] = tr[k]; pa["area_city"] = tr[k]; k += 1
+    payload["area_state"] = tr[k]; pa["area_state"] = tr[k]; k += 1
+    payload["area_full"] = tr[k]; pa["area_full"] = tr[k]; k += 1
+    pa["severity_level"] = tr[k]; k += 1
+    pa["section"] = tr[k]; k += 1
+    pa["crop_label"] = tr[k]; k += 1
+    pa["title"] = tr[k]; k += 1
+    pa["subtitle"] = tr[k]; k += 1
+    if isinstance(pa.get("weather"), dict):
+        pa["weather"]["summary"] = tr[k]
+    k += 1
+    pa["speech_advisory"] = tr[k]; k += 1
+
+    new_actions = []
+    for _ in clean_actions:
+        txt = tr[k]; k += 1
+        if ":" in txt:
+            head, tail = txt.split(":", 1)
+            new_actions.append(f"<strong>{head}:</strong>{tail}")
+        elif "：" in txt:
+            head, tail = txt.split("：", 1)
+            new_actions.append(f"<strong>{head}：</strong>{tail}")
+        else:
+            new_actions.append(txt)
+    pa["actions"] = new_actions
+
+    for n, (s_idx, n_impl, n_symp) in zip(notifs, notif_slices):
+        j = s_idx
+        n["title"] = tr[j]; j += 1
+        n["subtitle"] = tr[j]; j += 1
+        n["body"] = tr[j]; j += 1
+        n["badge"] = tr[j]; j += 1
+        n["threatPct"] = tr[j]; j += 1
+        n["urgentWarning"] = tr[j]; j += 1
+        n["crop"] = tr[j]; j += 1
+        n["section"] = tr[j]; j += 1
+        n["severityLevel"] = tr[j]; j += 1
+        n["speechAdvisory"] = tr[j]; j += 1
+        n["treatment"] = tr[j]; j += 1
+        n["selfImplementation"] = tr[j:j + n_impl]; j += n_impl
+        n["symptoms"] = tr[j:j + n_symp]; j += n_symp
+        if isinstance(n.get("geo"), dict):
+            n["geo"]["district"] = payload["area_city"]
+            n["geo"]["state"] = payload["area_state"]
+            n["geo"]["severity"] = pa["severity_level"]
+
+    return payload
+
+
+def _nearest_indian_district(lat, lon):
+    best_name = "नई दिल्ली"
+    best_state = "दिल्ली"
+    best_dist = 1e12
+    for name, (dlat, dlon, dst) in _DISTRICT_COORDS.items():
+        # Prefer Hindi entries when distance ties
+        is_hi = bool(re.search(r"[\u0900-\u097F]", name))
+        dist2 = (float(lat) - dlat) ** 2 + (float(lon) - dlon) ** 2
+        if dist2 < best_dist - 1e-6 or (abs(dist2 - best_dist) < 1e-6 and is_hi):
+            best_dist = dist2
+            best_name = name
+            best_state = dst
+    return best_name, best_state
+
+
+def locate_client(lat=None, lon=None, client_ip="", lang="hi"):
+    """Pinpoint location via GPS reverse-geocode (Nominatim + BigDataCloud + District grid) or Network IP."""
+    clean_lang = (lang or "hi").split("-")[0].strip().lower() or "hi"
+    accept_lang = _GOOGLE_TL_MAP.get(clean_lang, "hi")
+
+    parsed_lat, parsed_lon = None, None
+    try:
+        if lat is not None and lon is not None and str(lat).strip() != "" and str(lon).strip() != "":
+            parsed_lat = float(lat)
+            parsed_lon = float(lon)
+    except (TypeError, ValueError):
+        parsed_lat, parsed_lon = None, None
+
+    accuracy_mode = "gps" if parsed_lat is not None else "network_ip"
+    locality = ""
+    district = ""
+    state = ""
+    country = "India"
+    source = ""
+
+    # Tier 3 Network IP Geolocation when browser GPS coordinates are absent
+    if parsed_lat is None or parsed_lon is None:
+        raw_ip = (client_ip or "").split(",")[0].strip()
+        is_private = (
+            not raw_ip
+            or raw_ip in ("127.0.0.1", "::1", "localhost")
+            or raw_ip.startswith(("10.", "192.168.", "172.16.", "172.17.", "172.18.", "172.19.", "172.2", "172.3"))
+        )
+        ip_seg = "" if is_private else raw_ip
+
+        ip_providers = [
+            f"https://ipwho.is/{ip_seg}",
+            f"http://ip-api.com/json/{ip_seg}?fields=status,country,regionName,city,lat,lon",
+            f"https://ipapi.co/{(ip_seg + '/') if ip_seg else ''}json/",
+        ]
+        for purl in ip_providers:
+            try:
+                req = urllib.request.Request(purl, headers={"User-Agent": "AgroSenseAI/3.9"})
+                with urllib.request.urlopen(req, timeout=4.5) as resp:
+                    d = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                cand_lat = d.get("latitude") or d.get("lat")
+                cand_lon = d.get("longitude") or d.get("lon")
+                if cand_lat is not None and cand_lon is not None:
+                    parsed_lat = float(cand_lat)
+                    parsed_lon = float(cand_lon)
+                    district = (d.get("city") or d.get("district") or "").strip()
+                    state = (d.get("region") or d.get("regionName") or "").strip()
+                    country = (d.get("country") or d.get("country_name") or "India").strip()
+                    source = purl.split("/")[2]
+                    break
+            except Exception:
+                continue
+
+        if parsed_lat is None or parsed_lon is None:
+            parsed_lat, parsed_lon = 28.6139, 77.2090
+            district, state = "नई दिल्ली", "दिल्ली"
+            accuracy_mode = "fallback_default"
+            source = "default_india"
+
+    # Reverse-geocode GPS coordinates via Nominatim -> BigDataCloud -> District grid
+    if parsed_lat is not None and parsed_lon is not None and (not district or accuracy_mode == "gps"):
+        try:
+            nom_url = (
+                f"https://nominatim.openstreetmap.org/reverse?format=jsonv2"
+                f"&lat={parsed_lat:.6f}&lon={parsed_lon:.6f}&zoom=14&addressdetails=1"
+            )
+            req = urllib.request.Request(
+                nom_url,
+                headers={
+                    "User-Agent": "AgroSenseAI/3.9 contact@agrosense.local",
+                    "Accept-Language": f"{accept_lang},en;q=0.8",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                nom = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            addr = nom.get("address") or {}
+            loc_cand = addr.get("village") or addr.get("town") or addr.get("suburb") or addr.get("city_district") or ""
+            dist_cand = addr.get("state_district") or addr.get("city") or addr.get("county") or loc_cand
+            state_cand = addr.get("state") or addr.get("region") or ""
+            if dist_cand:
+                dist_cand = re.sub(r"\s+District$", "", dist_cand, flags=re.IGNORECASE).strip()
+                locality = loc_cand.strip()
+                district = dist_cand
+                state = state_cand.strip() or state
+                country = addr.get("country") or country
+                source = source or "nominatim"
+        except Exception:
+            pass
+
+    if (not district) and parsed_lat is not None and parsed_lon is not None:
+        try:
+            bdc_url = (
+                f"https://api.bigdatacloud.net/data/reverse-geocode-client"
+                f"?latitude={parsed_lat:.6f}&longitude={parsed_lon:.6f}&localityLanguage={accept_lang}"
+            )
+            bdc = _http_get_json(bdc_url, timeout=4.5)
+            district = (bdc.get("city") or bdc.get("locality") or bdc.get("principalSubdivision") or "").strip()
+            locality = (bdc.get("locality") or "").strip()
+            state = (bdc.get("principalSubdivision") or state or "").strip()
+            source = source or "bigdatacloud"
+        except Exception:
+            pass
+
+    if not district and parsed_lat is not None and parsed_lon is not None:
+        nd, ns = _nearest_indian_district(parsed_lat, parsed_lon)
+        district = nd
+        state = state or ns
+        source = source or "district_grid"
+
+    if clean_lang != "en" and clean_lang != _GOOGLE_TL_MAP.get("en") and district:
+        # Localize district/state if returned purely in Latin ASCII
+        if re.fullmatch(r"[A-Za-z0-9\s,\-\.]+", district or ""):
+            tr = translate_texts([district, state or ""], clean_lang)
+            district = tr[0] or district
+            state = tr[1] or state
+
+    area_full = f"{district}, {state}".strip(", ")
+    return {
+        "status": "success",
+        "lat": round(float(parsed_lat), 6),
+        "lon": round(float(parsed_lon), 6),
+        "locality": locality,
+        "district": district,
+        "state": state,
+        "area_full": area_full,
+        "country": country,
+        "accuracy_mode": accuracy_mode,
+        "source": source or "gps",
     }
 

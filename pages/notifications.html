@@ -458,7 +458,7 @@
   </div>
 
   <script type="module">
-    import { boot, toast, speakNatural, isSpeaking, stopSpeaking, getAdvisorGender, playChime, getActivePersona, getActivePersonaId, AgroVoice } from '../js/ui/shell.js';
+    import { boot, toast, speakNatural, isSpeaking, stopSpeaking, getAdvisorGender, playChime, getActivePersona, getActivePersonaId, currentLang, AgroVoice } from '../js/ui/shell.js';
     import { all, markAllRead, getProfile, saveProfile } from '../js/core/store.js';
     import { navigateTo } from '../js/core/nav.js';
 
@@ -557,6 +557,7 @@
         if (s) qs.set('state', s);
         if (c) qs.set('crop', c);
         if (lat && lon) { qs.set('lat', lat); qs.set('lon', lon); }
+        qs.set('lang', (currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi');
         qs.set('_t', String(Date.now()));
 
         const res = await fetch(`/api/agro/critical-alert?${qs.toString()}`, { cache: 'no-store' });

@@ -2663,7 +2663,7 @@
     import { boot, toast, speakNatural, isSpeaking, playChime, stopSpeaking, getAdvisorGender, setAdvisorGender, getActivePersona, setActivePersona, setLanguage, currentLang, LANGUAGES, LANGUAGE_WELCOME_VOICE, AgroVoice } from '../js/ui/shell.js';
     import { TalkingAvatar } from '../js/ui/avatar.js';
     import { getWeather, splitDaily } from '../js/api/weather.js';
-    import { getProfile, all, put } from '../js/core/store.js';
+    import { getProfile, saveProfile, all, put } from '../js/core/store.js';
     import { navigateTo } from '../js/core/nav.js';
     import { t } from '../js/core/i18n.js';
     import { REAL_DISEASE_OUTBREAKS } from '../js/data/outbreaks.js';
@@ -2754,16 +2754,167 @@
     };
 
     let currentAreaAlert = null;
+    const _uiOrigTextMap = new WeakMap();
+    const _DYNAMIC_ALERT_IDS = new Set([
+      'critAlertVerifiedSource', 'critAlertRiskPill', 'critAlertSectionPill',
+      'critAlertSeverityPill', 'critAlertDateBadge', 'critAlertTitle',
+      'critAlertSubtitle', 'critAlertAreaText', 'critAlertCropText',
+      'critAlertWeatherText', 'critAlertActionsList', 'alertAreaQuickSelect',
+      'weatherTemp', 'weatherDesc', 'weatherLocation', 'greetingText', 'greetingSubtext',
+      'gpsLocateLabel', 'dashVoiceIcon', 'dashVoiceText'
+    ]);
+    const _LISTEN_LABELS = {
+      hi: 'आवाज़ में सुनें', en: 'Listen in Voice', mr: 'आवाजात ऐका',
+      pa: 'ਆਵਾਜ਼ ਵਿੱਚ ਸੁਣੋ', bn: 'কণ্ঠস্বরে শুনুন', gu: 'અવાજમાં સાંભળો',
+      ta: 'குரலில் கேளுங்கள்', te: 'వాయిస్‌లో వినండి', kn: 'ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ',
+      ml: 'ശബ്ദത്തിൽ കേൾക്കൂ', or: 'ଆୱାଜରେ ଶୁଣନ୍ତୁ', bho: 'आवाज़ में सुनीं', mai: 'आवाज़ में सुनू'
+    };
+    const _STOP_LABELS = {
+      hi: 'रोकें (Stop)', en: 'Stop Voice', mr: 'थांबवा (Stop)',
+      pa: 'ਰੋਕੋ (Stop)', bn: 'থামান (Stop)', gu: 'રોકો (Stop)',
+      ta: 'நிறுத்து (Stop)', te: 'ఆపండి (Stop)', kn: 'ನಿಲ್ಲಿಸಿ (Stop)',
+      ml: 'നിർത്തുക (Stop)', or: 'ରୋକନ୍ତୁ (Stop)', bho: 'रोकीं (Stop)', mai: 'रोकू (Stop)'
+    };
+    const _RISK_SUFFIX_LABELS = {
+      hi: 'दैनिक जोखिम', en: 'Daily Risk', mr: 'दैनिक धोका',
+      pa: 'ਰੋਜ਼ਾਨਾ ਜੋਖਮ', bn: 'দৈনিক ঝুঁকি', gu: 'દૈનિક જોખમ',
+      ta: 'தினசரி ஆபத்து', te: 'రోజువారీ ప్రమాదం', kn: 'ದೈನಂದಿನ ಅಪಾಯ',
+      ml: 'പ്രതിദിന അപകടം', or: 'ଦୈନିକ ବିପଦ', bho: 'दैनिक जोखिम', mai: 'दैनिक जोखिम'
+    };
+
+    function _hasTranslatableText(str) {
+      if (!str) return false;
+      const trimmed = str.trim();
+      if (trimmed.length < 2) return false;
+      return /[A-Za-z\u0900-\u0DFF]/.test(trimmed);
+    }
+
+    async function translateDashboardUI(langId) {
+      const targetLang = (langId || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      const voiceTxt = document.getElementById('dashVoiceText');
+      if (voiceTxt && !isSpeaking()) {
+        voiceTxt.textContent = _LISTEN_LABELS[targetLang] || _LISTEN_LABELS.hi;
+      }
+
+      const root = document.querySelector('main.farmer-content');
+      if (!root) return;
+
+      // Collect translatable leaf text nodes (skip dynamic API fields, inputs, selects, language pickers)
+      const nodes = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue || !_hasTranslatableText(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+          let p = node.parentElement;
+          while (p && p !== root) {
+            if (p.id && (_DYNAMIC_ALERT_IDS.has(p.id) || p.id === 'langQuickBar' || p.id === 'dailyAdvisoryText')) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            const tag = p.tagName;
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SELECT' || tag === 'OPTION' || tag === 'SVG' || p.classList?.contains('lang-chip') || p.classList?.contains('lang-card')) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            p = p.parentElement;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      let n;
+      while ((n = walker.nextNode())) {
+        if (!_uiOrigTextMap.has(n)) {
+          _uiOrigTextMap.set(n, n.nodeValue);
+        }
+        nodes.push(n);
+      }
+
+      if (targetLang === 'hi') {
+        nodes.forEach((node) => {
+          const orig = _uiOrigTextMap.get(node);
+          if (orig !== undefined) node.nodeValue = orig;
+        });
+        return;
+      }
+
+      const cacheKey = `agro_ui_tr_v1_${targetLang}`;
+      let localMap = {};
+      try { localMap = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (_) {}
+
+      const uniqueMissing = [];
+      const seenMissing = new Set();
+      nodes.forEach((node) => {
+        const origTrim = (_uiOrigTextMap.get(node) || '').trim();
+        if (origTrim && !localMap[origTrim] && !seenMissing.has(origTrim)) {
+          seenMissing.add(origTrim);
+          uniqueMissing.push(origTrim);
+        }
+      });
+
+      if (uniqueMissing.length > 0) {
+        try {
+          const apiBase = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + '/api/agro/translate';
+          // Translate in batches of 80 strings so even rich dashboards convert in 1-2 quick calls
+          for (let i = 0; i < uniqueMissing.length; i += 80) {
+            const chunk = uniqueMissing.slice(i, i + 80);
+            const res = await fetch(apiBase, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ lang: targetLang, texts: chunk })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const trList = data?.translations || [];
+              chunk.forEach((src, idx) => {
+                if (trList[idx]) localMap[src] = trList[idx];
+              });
+            }
+          }
+          try { localStorage.setItem(cacheKey, JSON.stringify(localMap)); } catch (_) {}
+        } catch (e) {
+          console.warn('[i18n] Batch UI translate fallback:', e);
+        }
+      }
+
+      nodes.forEach((node) => {
+        const rawOrig = _uiOrigTextMap.get(node) || '';
+        const trimmed = rawOrig.trim();
+        const translated = localMap[trimmed];
+        if (translated) {
+          const lead = rawOrig.match(/^\s*/)?.[0] || '';
+          const trail = rawOrig.match(/\s*$/)?.[0] || '';
+          node.nodeValue = `${lead}${translated}${trail}`;
+        }
+      });
+    }
+
+    function syncAlertSelectOption(city, state) {
+      const sel = document.getElementById('alertAreaQuickSelect');
+      if (!sel || !city) return;
+      const cleanCity = city.trim();
+      const cleanState = (state || '').trim();
+      const curVal = `${cleanCity}|${cleanState}`;
+      let opt = Array.from(sel.options).find(o => o.value === curVal || o.value.startsWith(cleanCity + '|'));
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = curVal;
+        opt.textContent = cleanState ? `📍 ${cleanCity}, ${cleanState}` : `📍 ${cleanCity}`;
+        const customOpt = sel.querySelector('option[value="__CUSTOM__"]');
+        if (customOpt) sel.insertBefore(opt, customOpt);
+        else sel.appendChild(opt);
+      }
+      sel.value = opt.value;
+    }
 
     function renderAreaCriticalAlert(data) {
       const a = data?.primary_alert;
       if (!a) return;
+      a.lang = data.lang || a.lang || (currentLang() || 'hi');
       currentAreaAlert = a;
+      const activeLang = (a.lang || 'hi').split('-')[0].trim().toLowerCase();
 
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || '--'; };
-      setTxt('critAlertVerifiedSource', a.verified_source || 'ICAR-KVK लाइव क्षेत्र अलर्ट');
-      setTxt('critAlertRiskPill', `⚠️ ${a.risk_pct || 72}% दैनिक जोखिम`);
-      setTxt('critAlertSectionPill', `🏷️ ${a.section || 'फ़सल सुरक्षा'}`);
+      setTxt('critAlertVerifiedSource', a.verified_source || 'ICAR-KVK Live Area Alert');
+      setTxt('critAlertRiskPill', `⚠️ ${a.risk_pct || 72}% ${_RISK_SUFFIX_LABELS[activeLang] || _RISK_SUFFIX_LABELS.hi}`);
+      setTxt('critAlertSectionPill', `🏷️ ${a.section || 'Crop Advisory'}`);
       setTxt('critAlertSeverityPill', a.severity_level || 'LIVE ALERT');
       setTxt('critAlertDateBadge', `📅 ${a.date_label || ''}`);
       setTxt('critAlertTitle', a.title || '');
@@ -2789,16 +2940,7 @@
         };
       }
 
-      const sel = document.getElementById('alertAreaQuickSelect');
-      if (sel && a.area_city) {
-        const curVal = `${a.area_city}|${a.area_state || ''}`;
-        let hasOpt = Array.from(sel.options).some(o => o.value === curVal);
-        if (!hasOpt && sel.options[0]) {
-          sel.options[0].value = curVal;
-          sel.options[0].textContent = `📍 ${a.area_full}`;
-        }
-        sel.value = curVal;
-      }
+      syncAlertSelectOption(a.area_city, a.area_state);
 
       try {
         localStorage.setItem('agro_daily_alert_date', a.date_iso || '');
@@ -2806,7 +2948,8 @@
       } catch (_) {}
     }
 
-    async function loadAreaCriticalAlert({ district = '', state = '', crop = '', lat = null, lon = null } = {}) {
+    async function loadAreaCriticalAlert({ district = '', state = '', crop = '', lat = null, lon = null, lang = null } = {}) {
+      const activeLang = (lang || currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
       try {
         const q = new URLSearchParams();
         if (district) q.set('district', district);
@@ -2814,6 +2957,7 @@
         if (crop) q.set('crop', crop);
         if (lat !== null && lat !== undefined && lat !== '') q.set('lat', String(lat));
         if (lon !== null && lon !== undefined && lon !== '') q.set('lon', String(lon));
+        q.set('lang', activeLang);
         q.set('_t', String(Date.now()));
         const apiUrl = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + `/api/agro/critical-alert?${q.toString()}`;
         const res = await fetch(apiUrl, { cache: 'no-store' });
@@ -2919,26 +3063,58 @@
       }
     }
 
-    window.playDashboardVirusAlertVoice = function () {
+    window.playDashboardVirusAlertVoice = async function () {
       const icon = document.getElementById('dashVoiceIcon');
       const text = document.getElementById('dashVoiceText');
+      const activeLang = (currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      const listenLbl = _LISTEN_LABELS[activeLang] || _LISTEN_LABELS.hi;
+      const stopLbl = _STOP_LABELS[activeLang] || _STOP_LABELS.hi;
+
       if (isSpeaking()) {
         stopSpeaking();
         if (icon) icon.textContent = '🔊';
-        if (text) text.textContent = 'आवाज़ में सुनें';
+        if (text) text.textContent = listenLbl;
         return;
       }
-      if (icon) icon.textContent = '⏹️';
-      if (text) text.textContent = 'रोकें (Stop)';
+
+      // Unlock & gesture-prime the exact audio element synchronously BEFORE any network await
+      try {
+        AgroVoice?.unlockAudioPlayback?.();
+        AgroVoice?.primeAudioElement?.({ primeGesture: true });
+      } catch (_) {}
+
+      if (icon) icon.textContent = '⏳';
+      if (text) text.textContent = stopLbl;
       playChime('click');
-      const advisory = currentAreaAlert?.speech_advisory || 'किसान भाई, आपके क्षेत्र की ताजा फसल सुरक्षा चेतावनी स्क्रीन पर दिखाई जा रही है। कृपया अनुशंसित सावधानी बरतें।';
+
+      let advisory = currentAreaAlert?.speech_advisory || '';
+      if (!advisory || (currentAreaAlert?.lang && currentAreaAlert.lang !== activeLang)) {
+        const areaD = (currentAreaAlert?.area_city || localStorage.getItem('agro_user_district') || '').split(',')[0].trim();
+        const areaS = currentAreaAlert?.area_state || localStorage.getItem('agro_user_state') || '';
+        const areaC = localStorage.getItem('agro_user_crops') || currentAreaAlert?.crop_label || '';
+        const refreshed = await loadAreaCriticalAlert({ district: areaD, state: areaS, crop: areaC, lang: activeLang });
+        advisory = refreshed?.primary_alert?.speech_advisory || advisory;
+      }
+      if (!advisory) {
+        const title = document.getElementById('critAlertTitle')?.innerText || '';
+        const sub = document.getElementById('critAlertSubtitle')?.innerText || '';
+        advisory = [title, sub].filter(Boolean).join('. ') || 'किसान भाई, आपके क्षेत्र की ताजा फसल सुरक्षा चेतावनी स्क्रीन पर दिखाई जा रही है।';
+      }
+
+      const resetBtn = () => {
+        const cLang = (currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+        if (icon) icon.textContent = '🔊';
+        if (text) text.textContent = _LISTEN_LABELS[cLang] || _LISTEN_LABELS.hi;
+      };
+
       speakNatural(advisory, {
-        lang: 'hi-IN',
+        lang: activeLang,
         gender: getAdvisorGender(),
-        onEnd: () => {
-          if (icon) icon.textContent = '🔊';
-          if (text) text.textContent = 'आवाज़ में सुनें';
-        }
+        onStart: () => {
+          if (icon) icon.textContent = '⏹️';
+          if (text) text.textContent = stopLbl;
+        },
+        onEnd: resetBtn
       });
     };
 
@@ -3288,57 +3464,110 @@
       `).join('');
     }
 
-    // 3. 1-Tap Real GPS Auto-Location Detection
-    window.detectFarmerRealLocation = function () {
+    // 3. 1-Tap Unfailing Multi-Tier GPS + Network Location Detection
+    function _getGeoPositionPromise(opts) {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('NO_GEO'));
+        navigator.geolocation.getCurrentPosition(resolve, reject, opts);
+      });
+    }
+
+    window.detectFarmerRealLocation = async function () {
       const btn = document.getElementById('btnGpsLocate');
       const label = document.getElementById('gpsLocateLabel');
-      if (!navigator.geolocation) {
-        toast('आपके डिवाइस में जीपीएस उपलब्ध नहीं है।', 'warning');
-        return;
-      }
+      const activeLang = (currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
 
       if (label) label.textContent = '🛰️ खोज रहे हैं...';
-      if (btn) btn.style.opacity = '0.7';
+      if (btn) btn.style.opacity = '0.75';
 
-      navigator.geolocation.getCurrentPosition(async (pos) => {
-        try {
-          const lat = pos.coords.latitude;
-          const lon = pos.coords.longitude;
-          toast(`📍 GPS निर्देशांक प्राप्त: ${lat.toFixed(4)}, ${lon.toFixed(4)}`, 'info');
+      let lat = null;
+      let lon = null;
+      let permDenied = false;
 
-          let locName = 'मेरा खेत (My Farm)';
+      // Tier 1: High-accuracy satellite GPS
+      try {
+        const pos = await _getGeoPositionPromise({ enableHighAccuracy: true, timeout: 6500, maximumAge: 60000 });
+        lat = pos.coords.latitude;
+        lon = pos.coords.longitude;
+      } catch (e1) {
+        if (e1 && e1.code === 1) permDenied = true;
+        // Tier 2: Fast Wi-Fi / cell-tower geolocation fallback if not explicitly blocked
+        if (!permDenied) {
           try {
-            const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=hi`);
-            if (geoRes.ok) {
-              const geoData = await geoRes.json();
-              const city = geoData.locality || geoData.city || geoData.principalSubdivision;
-              const state = geoData.principalSubdivision || '';
-              if (city) locName = `${city}, ${state}`.trim();
-            }
-          } catch (e) {}
-
-          localStorage.setItem('agro_user_lat', lat);
-          localStorage.setItem('agro_user_lon', lon);
-          localStorage.setItem('agro_user_district', locName);
-
-          if (label) label.textContent = `📍 ${locName.split(',')[0]} (GPS)`;
-          if (btn) btn.style.opacity = '1';
-
-          toast(`✅ वास्तविक स्थान अपडेट: ${locName}! 100% रीयल-टाइम डेटा लोड हो रहा है...`, 'success');
-          await fetchWeatherData(lat, lon, locName);
-          await fetchRealtimeMarketPrices();
-          await loadAreaCriticalAlert({ district: locName.split(',')[0].trim(), state: locName.split(',')[1]?.trim() || '', crop: localStorage.getItem('agro_user_crops') || '', lat, lon });
-          if (typeof initLiveOutbreakMap === 'function') initLiveOutbreakMap(lat, lon);
-        } catch (err) {
-          toast('स्थान डेटा लोड करने में त्रुटि।', 'warning');
-          if (label) label.textContent = '📍 लाइव खेत GPS';
-          if (btn) btn.style.opacity = '1';
+            const pos2 = await _getGeoPositionPromise({ enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 });
+            lat = pos2.coords.latitude;
+            lon = pos2.coords.longitude;
+          } catch (e2) {
+            if (e2 && e2.code === 1) permDenied = true;
+          }
         }
-      }, (err) => {
-        toast('जीपीएस अनुमति नहीं मिली। डिफ़ॉल्ट क्षेत्र सक्रिय है।', 'info');
+      }
+
+      try {
+        // Tier 2B / Tier 3: Backend multi-provider reverse-geocode OR automatic Network IP Geolocation fallback
+        const q = new URLSearchParams({ lang: activeLang, _t: String(Date.now()) });
+        if (lat !== null && lon !== null) {
+          q.set('lat', String(lat));
+          q.set('lon', String(lon));
+        }
+        const locateUrl = (window.location.protocol === 'file:' ? 'http://127.0.0.1:8080' : '') + `/api/agro/locate?${q.toString()}`;
+        const res = await fetch(locateUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error('LOCATE_HTTP_' + res.status);
+        const geo = await res.json();
+
+        const finalLat = Number(geo.lat ?? lat ?? 28.6139);
+        const finalLon = Number(geo.lon ?? lon ?? 77.2090);
+        const district = (geo.district || 'नई दिल्ली').trim();
+        const state = (geo.state || '').trim();
+        const areaFull = (geo.area_full || (state ? `${district}, ${state}` : district)).trim();
+        const isSatellite = (lat !== null && lon !== null);
+        const modeTag = isSatellite ? 'GPS' : 'Net GPS';
+
+        try {
+          localStorage.setItem('agro_user_lat', String(finalLat));
+          localStorage.setItem('agro_user_lon', String(finalLon));
+          localStorage.setItem('agro_user_district', district);
+          if (state) localStorage.setItem('agro_user_state', state);
+          localStorage.setItem('agro_selected_area', JSON.stringify({
+            district,
+            state,
+            crop: localStorage.getItem('agro_user_crops') || '',
+            lat: finalLat,
+            lon: finalLon,
+            updatedAt: Date.now()
+          }));
+          if (typeof saveProfile === 'function') {
+            saveProfile({ district, state, lat: finalLat, lon: finalLon }).catch(() => {});
+          }
+        } catch (_) {}
+
+        syncAlertSelectOption(district, state);
+        if (label) label.textContent = `📍 ${district} (${modeTag})`;
+        if (btn) btn.style.opacity = '1';
+
+        const wLoc = document.getElementById('weatherLocation');
+        if (wLoc) wLoc.textContent = areaFull;
+
+        toast(
+          isSatellite
+            ? `✅ सटीक GPS स्थान: ${areaFull} (${finalLat.toFixed(3)}, ${finalLon.toFixed(3)})`
+            : `📡 नेटवर्क लोकेशन प्राप्त: ${areaFull}`,
+          'success'
+        );
+
+        const cropVal = localStorage.getItem('agro_user_crops') || '';
+        await Promise.all([
+          fetchWeatherData(finalLat, finalLon, areaFull),
+          loadAreaCriticalAlert({ district, state, crop: cropVal, lat: finalLat, lon: finalLon, lang: activeLang }),
+          fetchRealtimeMarketPrices()
+        ]);
+        if (typeof initLiveOutbreakMap === 'function') initLiveOutbreakMap(finalLat, finalLon);
+      } catch (err) {
+        console.warn('[GPS] Locate error:', err);
+        toast('स्थान प्राप्त करने में समस्या आई — कृपया क्षेत्र सूची से चुनें।', 'warning');
         if (label) label.textContent = '📍 लाइव खेत GPS';
         if (btn) btn.style.opacity = '1';
-      }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+      }
     };
 
     // 4. Scientific Irrigation Demand (FAO-56 Penman-Monteith Model)
@@ -3438,13 +3667,18 @@
       renderIoTMini();
       renderActivityFeed();
 
+      const savedLang = (currentLang() || p?.lang || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
       const alertData = await loadAreaCriticalAlert({
         district: rawDistrict,
         state: rawState,
         crop: rawCrop,
         lat: savedLat,
-        lon: savedLon
+        lon: savedLon,
+        lang: savedLang
       });
+      if (savedLang !== 'hi') {
+        translateDashboardUI(savedLang);
+      }
       const activeLat = Number(savedLat || alertData?.primary_alert?.lat || 23.2599);
       const activeLon = Number(savedLon || alertData?.primary_alert?.lon || 77.4126);
       const activeLabel = alertData?.area_full || userDistrict;
@@ -4332,6 +4566,11 @@
       async function changeAppLanguage(langId) {
         try {
           playChime('click');
+          try {
+            AgroVoice?.unlockAudioPlayback?.();
+            AgroVoice?.primeAudioElement?.({ primeGesture: true });
+          } catch (_) {}
+
           await setLanguage(langId);
           updateLanguageUI(langId);
           if (langModal) langModal.style.display = 'none';
@@ -4341,7 +4580,19 @@
           const welcomeMsg = welcomeObj[gender] || welcomeObj['female'];
           const langMeta = LANGUAGES.find(l => l.id === langId) || { name: langId, native: '' };
 
-          toast(`🌐 भाषा: ${langMeta.name} (${langMeta.native}) सक्रिय`, 'success');
+          toast(`🌐 ${langMeta.name} (${langMeta.native}) — लोड हो रहा है...`, 'success');
+
+          // Immediately translate full Dashboard UI + fetch Critical Alert in the selected language
+          const curD = (localStorage.getItem('agro_user_district') || currentAreaAlert?.area_city || '').split(',')[0].trim();
+          const curS = localStorage.getItem('agro_user_state') || currentAreaAlert?.area_state || '';
+          const curC = localStorage.getItem('agro_user_crops') || '';
+          const curLat = localStorage.getItem('agro_user_lat') || null;
+          const curLon = localStorage.getItem('agro_user_lon') || null;
+
+          Promise.all([
+            loadAreaCriticalAlert({ district: curD, state: curS, crop: curC, lat: curLat, lon: curLon, lang: langId }),
+            translateDashboardUI(langId)
+          ]).catch(err => console.warn('[LanguageSwitch] Background sync:', err));
 
           // Immediately deliver human spoken confirmation in that exact regional dialect
           speakNatural(welcomeMsg, { lang: langId, gender: gender });
