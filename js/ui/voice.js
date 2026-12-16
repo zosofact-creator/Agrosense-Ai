@@ -276,6 +276,14 @@ export function playChime(type = 'click') {
             gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
             osc.start(now);
             osc.stop(now + 0.12);
+        } else if (type === 'warning') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(480, now);
+            osc.frequency.setValueAtTime(360, now + 0.09);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.22);
         }
     } catch (e) {
         console.warn('[AudioEngine] Sound chime error:', e);

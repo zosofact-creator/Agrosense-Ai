@@ -320,7 +320,8 @@
 
   <script type="module">
     import { saveProfile } from '../js/core/store.js';
-    import { toast, speakNatural, getAdvisorGender, playChime } from '../js/ui/shell.js';
+    import { startSession } from '../js/core/auth.js';
+    import { boot, toast, speakNatural, getAdvisorGender, getActivePersonaId, playChime, setLanguage, currentLang, applyUniversalPageTranslation } from '../js/ui/shell.js';
     import { LANGUAGES, LANGUAGE_WELCOME_VOICE } from '../js/core/i18n.js';
 
     let selectedLang = 'hi';
@@ -329,7 +330,7 @@
     function renderLanguages() {
       const grid = document.getElementById('languageGrid');
       grid.innerHTML = LANGUAGES.map(lang => `
-        <div class="language-card ${lang.id === 'hi' ? 'selected' : ''}" data-id="${lang.id}" style="padding:12px 8px; text-align:center; border:1.5px solid ${lang.id === 'hi' ? 'var(--earth-green)' : 'rgba(0,0,0,0.1)'}; background:${lang.id === 'hi' ? 'var(--earth-green-50)' : '#fff'}; border-radius:var(--radius-lg); cursor:pointer; transition:all 0.2s;">
+        <div class="language-card ${lang.id === selectedLang ? 'selected' : ''}" data-id="${lang.id}" style="padding:12px 8px; text-align:center; border:1.5px solid ${lang.id === selectedLang ? 'var(--earth-green)' : 'rgba(0,0,0,0.1)'}; background:${lang.id === selectedLang ? 'var(--earth-green-50)' : '#fff'}; border-radius:var(--radius-lg); cursor:pointer; transition:all 0.2s;">
           <div style="font-size:1.4rem; font-weight:800; color:var(--earth-green-dark);">${lang.icon}</div>
           <strong style="font-size:var(--text-sm); display:block; margin-top:2px;">${lang.name}</strong>
           <span style="font-size:10px; color:var(--deep-charcoal-muted);">${lang.native}</span>
@@ -350,10 +351,17 @@
           card.classList.add('selected');
           selectedLang = card.dataset.id;
 
-          const gender = getAdvisorGender();
+          const pId = getActivePersonaId();
+          const gender = pId === 'shanti_didi' ? 'female' : 'male';
           const welcomeMap = LANGUAGE_WELCOME_VOICE[selectedLang] || LANGUAGE_WELCOME_VOICE['hi'];
           const voiceMsg = welcomeMap[gender] || welcomeMap['female'];
-          speakNatural(voiceMsg, { lang: selectedLang, gender: gender });
+          speakNatural(voiceMsg, { lang: selectedLang, gender, persona: pId });
+
+          try { localStorage.setItem('agro_preferred_lang', selectedLang); } catch (_) {}
+          setLanguage(selectedLang).catch(() => {});
+          if (selectedLang !== 'hi') {
+            applyUniversalPageTranslation(selectedLang).catch(() => {});
+          }
         }
       });
     }
@@ -366,8 +374,13 @@
       document.getElementById('progressBar').style.width = `${(currentStep / 3) * 100}%`;
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+      await boot({ requireAuth: false, nav: false });
+      selectedLang = (localStorage.getItem('agro_preferred_lang') || currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
       renderLanguages();
+      if (selectedLang !== 'hi') {
+        applyUniversalPageTranslation(selectedLang).catch(() => {});
+      }
 
       document.getElementById('btnStep1Next').addEventListener('click', () => setStep(2));
       document.getElementById('btnStep2Back').addEventListener('click', () => setStep(1));
@@ -418,9 +431,12 @@
             village,
             land,
             crops: cropsStr,
-            language: selectedLang
+            lang: selectedLang
           }).catch(() => {});
         }
+        startSession();
+        localStorage.setItem('agro_preferred_lang', selectedLang);
+        await setLanguage(selectedLang).catch(() => {});
 
         localStorage.setItem('agro_user_name', name);
         localStorage.setItem('agro_user_phone', phone);
@@ -433,7 +449,7 @@
 
         toast('Onboarding completed! Welcome to AgroSense AI 🎉');
         setTimeout(() => {
-          window.location.href = 'dashboard.html';
+          window.location.replace('dashboard.html');
         }, 1200);
       });
     });

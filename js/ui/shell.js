@@ -61,66 +61,133 @@ export async function boot({
   return { profile: bootProfile, route: currentRoute() };
 }
 
-async function applyUniversalPageTranslation(langId) {
+let _uTrObserver = null;
+let _uTrDebounce = null;
+let _uTrInFlight = false;
+let _uTrRescanQueued = false;
+let _uTrPassCount = 0;
+
+export async function applyUniversalPageTranslation(langId) {
   const root = document.getElementById('app') || document.body;
-  if (!root || !langId || langId === 'hi') return;
+  const cleanLang = (langId || 'hi').split('-')[0].trim().toLowerCase();
+  if (!root || !cleanLang || cleanLang === 'hi') return;
 
-  const isTranslatable = (s) => s && s.trim().length >= 2 && /[A-Za-z\u0900-\u0DFF]/.test(s);
-  const textNodes = [];
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      if (!isTranslatable(node.nodeValue)) return NodeFilter.FILTER_REJECT;
-      let p = node.parentElement;
-      while (p && p !== root) {
-        if (['SCRIPT', 'STYLE', 'SELECT', 'OPTION', 'CODE', 'TEXTAREA', 'SVG'].includes(p.tagName) || p.dataset?.noTranslate || p.id === 'mobileStatusBar' || p.id === 'langQuickBar') {
-          return NodeFilter.FILTER_REJECT;
+  // Disconnect observer during DOM mutation passes to avoid self-trigger loops
+  if (_uTrObserver) {
+    try { _uTrObserver.disconnect(); } catch (_) {}
+  }
+
+  const hasDeva = (s) => /[\u0900-\u097F]/.test(s);
+  const isTranslatable = (s) => {
+    if (!s) return false;
+    const t = s.trim();
+    if (t.length < 2) return false;
+    // In English mode only translate nodes that actually contain Devanagari text
+    return cleanLang === 'en' ? hasDeva(t) : /[A-Za-z\u0900-\u0DFF]/.test(t);
+  };
+
+  const scanNodes = () => {
+    const textNodes = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!isTranslatable(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+        let p = node.parentElement;
+        while (p && p !== root) {
+          if (['SCRIPT', 'STYLE', 'SELECT', 'OPTION', 'CODE', 'TEXTAREA', 'SVG'].includes(p.tagName) || p.dataset?.noTranslate || p.id === 'mobileStatusBar' || p.id === 'langQuickBar' || p.id === 'agroToast') {
+            return NodeFilter.FILTER_REJECT;
+          }
+          p = p.parentElement;
         }
-        p = p.parentElement;
+        return NodeFilter.FILTER_ACCEPT;
       }
-      return NodeFilter.FILTER_ACCEPT;
-    }
-  });
-  let n;
-  while ((n = walker.nextNode())) textNodes.push(n);
+    });
+    let n;
+    while ((n = walker.nextNode())) textNodes.push(n);
+    const phInputs = Array.from(root.querySelectorAll('input[placeholder], textarea[placeholder]'))
+      .filter(inp => isTranslatable(inp.getAttribute('placeholder') || ''));
+    return { textNodes, phInputs };
+  };
 
-  const phInputs = Array.from(root.querySelectorAll('input[placeholder], textarea[placeholder]'));
-  const cacheKey = `agro_page_tr_v1_${langId}`;
+  const cacheKey = `agro_page_tr_v2_${cleanLang}`;
   let map = {};
   try { map = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (_) {}
+
+  const applyMap = (nodesObj) => {
+    nodesObj.textNodes.forEach(node => {
+      const raw = node.nodeValue || '';
+      const tr = map[raw.trim()];
+      if (tr && (cleanLang !== 'en' || !hasDeva(raw) || tr !== raw.trim())) {
+        const lead = raw.match(/^\s*/)?.[0] || '';
+        const trail = raw.match(/\s*$/)?.[0] || '';
+        node.nodeValue = `${lead}${tr}${trail}`;
+      }
+    });
+    nodesObj.phInputs.forEach(inp => {
+      const ph = (inp.getAttribute('placeholder') || '').trim();
+      const tr = map[ph];
+      if (tr && (cleanLang !== 'en' || !hasDeva(ph) || tr !== ph)) {
+        inp.setAttribute('placeholder', tr);
+      }
+    });
+  };
+
+  const initialNodes = scanNodes();
+  applyMap(initialNodes);
 
   const missing = [];
   const seen = new Set();
   const collect = (raw) => {
     const t = (raw || '').trim();
-    if (t && !map[t] && !seen.has(t)) {
-      seen.add(t);
-      missing.push(t);
-    }
+    if (!t || seen.has(t)) return;
+    const cached = map[t];
+    if (cached && !(cleanLang === 'en' && hasDeva(t) && cached === t)) return;
+    seen.add(t);
+    missing.push(t);
   };
-  textNodes.forEach(node => collect(node.nodeValue));
-  phInputs.forEach(inp => collect(inp.getAttribute('placeholder')));
+  initialNodes.textNodes.forEach(node => collect(node.nodeValue));
+  initialNodes.phInputs.forEach(inp => collect(inp.getAttribute('placeholder')));
 
-  if (missing.length > 0) {
+  if (missing.length > 0 && !_uTrInFlight) {
+    _uTrInFlight = true;
     try {
-      const fresh = await translateBatch(missing, langId);
+      // Cap per-pass batch to 180 items so massive lists (e.g. disease-db) don't saturate browser requests
+      const slice = missing.slice(0, 180);
+      const fresh = await translateBatch(slice, cleanLang);
       Object.assign(map, fresh);
       try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch (_) {}
-    } catch (_) {}
+      applyMap(scanNodes());
+      if (missing.length > 180 && _uTrPassCount < 4) {
+        _uTrPassCount++;
+        _uTrRescanQueued = true;
+      } else {
+        _uTrPassCount = 0;
+      }
+    } catch (_) {
+    } finally {
+      _uTrInFlight = false;
+      if (_uTrRescanQueued) {
+        _uTrRescanQueued = false;
+        setTimeout(() => applyUniversalPageTranslation(cleanLang).catch(() => {}), 60);
+      }
+    }
+  } else if (missing.length > 0 && _uTrInFlight) {
+    _uTrRescanQueued = true;
   }
 
-  textNodes.forEach(node => {
-    const raw = node.nodeValue || '';
-    const tr = map[raw.trim()];
-    if (tr) {
-      const lead = raw.match(/^\s*/)?.[0] || '';
-      const trail = raw.match(/\s*$/)?.[0] || '';
-      node.nodeValue = `${lead}${tr}${trail}`;
+  // Observe async dynamic content renders (cards, alerts, tabs) after initial boot
+  if (typeof MutationObserver !== 'undefined') {
+    if (!_uTrObserver) {
+      _uTrObserver = new MutationObserver(() => {
+        clearTimeout(_uTrDebounce);
+        _uTrDebounce = setTimeout(() => {
+          applyUniversalPageTranslation(cleanLang).catch(() => {});
+        }, 250);
+      });
     }
-  });
-  phInputs.forEach(inp => {
-    const ph = (inp.getAttribute('placeholder') || '').trim();
-    if (ph && map[ph]) inp.setAttribute('placeholder', map[ph]);
-  });
+    try {
+      _uTrObserver.observe(root, { childList: true, subtree: true });
+    } catch (_) {}
+  }
 }
 
 // ------------------------------------------------------------- Dedicated Native Mobile Software Shell

@@ -3799,7 +3799,7 @@
   <div id="bottomNav"></div>
 
   <script type="module">
-    import { boot, toast, share, speakNatural, stopSpeaking, isSpeaking, getAdvisorGender, getActivePersona, getActivePersonaId, AgroVoice, playChime } from '../js/ui/shell.js';
+    import { boot, toast, share, speakNatural, stopSpeaking, isSpeaking, getAdvisorGender, getActivePersona, getActivePersonaId, setActivePersona, AgroVoice, playChime } from '../js/ui/shell.js';
     import { put, notify } from '../js/core/store.js';
     import { TalkingAvatar } from '../js/ui/avatar.js';
     import { UNIVERSAL_DISEASES, getAllDiseases, filterDiseases, searchUniversalDiseases } from '../js/data/universal-diseases.js';
@@ -6084,10 +6084,11 @@
       if (canvasEl) {
         liveAvatar = new TalkingAvatar(canvasEl, { persona: activePersona });
         
-        function updateCompanionPersonaUI(persona) {
-          activePersona = persona;
-          liveAvatar.setPersona(persona);
-          const isMale = persona === 'male';
+        function updateCompanionPersonaUI(persona, syncGlobal = false) {
+          const normalized = (persona === 'female' || persona === 'shanti_didi') ? 'female' : 'male';
+          activePersona = normalized;
+          liveAvatar.setPersona(normalized);
+          const isMale = normalized === 'male';
           const imgPath = isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg';
           const nameTitle = isMale ? 'दयाल जी' : 'शान्ति दीदी';
 
@@ -6109,22 +6110,25 @@
           const studioTitle = document.getElementById('studioModalAdvisorTitle');
           if (studioTitle) studioTitle.textContent = `${nameTitle} (Live AI Advisor)`;
 
-          try { localStorage.setItem('agro_advisor_gender', persona); } catch {}
+          if (syncGlobal) {
+            setActivePersona(isMale ? 'dayal_ji' : 'shanti_didi');
+          }
         }
+        window._updateScanCompanionUI = updateCompanionPersonaUI;
 
         document.getElementById('btnPersonaFemale')?.addEventListener('click', (e) => {
           e.stopPropagation();
-          updateCompanionPersonaUI('female');
+          updateCompanionPersonaUI('female', true);
           liveAvatar.startSpeaking('नमस्ते किसान भाई! मैं शांति दीदी हूँ, फसल और पशु जांच में आपकी सहायता करूँगी।');
         });
 
         document.getElementById('btnPersonaMale')?.addEventListener('click', (e) => {
           e.stopPropagation();
-          updateCompanionPersonaUI('male');
+          updateCompanionPersonaUI('male', true);
           liveAvatar.startSpeaking('राम-राम किसान साथी! मैं दयाल जी हूँ, किसी भी बीमारी की सही पहचान और इलाज बताऊंगा।');
         });
 
-        updateCompanionPersonaUI(activePersona);
+        updateCompanionPersonaUI(activePersona, false);
 
         // Frame click triggers advice
         document.getElementById('avatarBubbleFrame')?.addEventListener('click', () => {
@@ -6237,6 +6241,9 @@
 
       function updateScanAdvisorLabel() {
         const p = getActivePersona();
+        if (typeof window._updateScanCompanionUI === 'function') {
+          window._updateScanCompanionUI(p.gender, false);
+        }
         const lbl = document.getElementById('btnSpeakDiagLabel');
         if (lbl && !isSpeaking()) {
           lbl.textContent = `${p.nameHindi} से सम्पूर्ण उपचार सुनें (Human Voice)`;

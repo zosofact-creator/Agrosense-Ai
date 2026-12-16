@@ -3748,6 +3748,23 @@
       const savedLon = p?.lon || localStorage.getItem('agro_user_lon') || null;
 
       const savedLang = (currentLang() || p?.lang || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      if (savedLang === 'en') {
+        const phMap = {
+          critAlertVerifiedSource: 'ICAR-IARI / Open-Meteo verified update loading...',
+          critAlertRiskPill: '⚠️ Updating...',
+          critAlertDateBadge: "📅 Today's Update",
+          critAlertTitle: 'Loading verified live alert for your area...',
+          critAlertSubtitle: 'Preparing today’s verified crop disease risk from weather, temperature & humidity.',
+          critAlertActionsList: '<div>Loading live action plan...</div>'
+        };
+        Object.entries(phMap).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el) {
+            if (id === 'critAlertActionsList') el.innerHTML = val;
+            else el.textContent = val;
+          }
+        });
+      }
       const initialTrPromise = (savedLang !== 'hi') ? translateDashboardUI(savedLang) : Promise.resolve();
 
       await fetchRealtimeMarketPrices();

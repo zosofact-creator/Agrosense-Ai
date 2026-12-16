@@ -9,6 +9,7 @@ import secrets
 import sys
 import threading
 import time
+import unicodedata
 import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
@@ -277,6 +278,60 @@ def _devanagari_to_hinglish(text):
                 res.append(cons + 'a')
         out_parts.append(''.join(res))
     return ''.join(out_parts)
+
+def _pa_to_devanagari(text):
+    """Map Gurmukhi script phonetically to Devanagari so hi-IN-MadhurNeural renders authentic Male Punjabi."""
+    if not text:
+        return ""
+    s = unicodedata.normalize("NFC", text)
+    # Decompose nukta pairs explicitly first
+    nukta_pairs = {"\u0a36": "श", "\u0a38\u0a3c": "श", "\u0a59": "ख़", "\u0a16\u0a3c": "ख़", "\u0a5a": "ग़", "\u0a17\u0a3c": "ग़", "\u0a5b": "ज़", "\u0a1c\u0a3c": "ज़", "\u0a5e": "फ़", "\u0a2b\u0a3c": "फ़", "\u0a5c": "ड़", "\u0a32\u0a3c": "ळ"}
+    for k, v in nukta_pairs.items():
+        s = s.replace(k, v)
+    out = []
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        cp = ord(ch)
+        if cp == 0x0A71:  # Addak geminates following consonant
+            if i + 1 < len(s) and 0x0A15 <= ord(s[i + 1]) <= 0x0A39:
+                out.append(chr(ord(s[i + 1]) - 0x0100) + "\u094d")
+            i += 1
+            continue
+        if cp == 0x0A70:  # Tippi -> anusvara
+            out.append("\u0902")
+        elif cp == 0x0A72:
+            out.append("\u0907")
+        elif cp == 0x0A73:
+            out.append("\u0909")
+        elif 0x0A01 <= cp <= 0x0A6F:
+            out.append(chr(cp - 0x0100))
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _or_to_devanagari(text):
+    """Map Odia script phonetically to Devanagari so hi-IN-MadhurNeural renders authentic Male Odia."""
+    if not text:
+        return ""
+    special = {
+        0x0B0F: "ए", 0x0B10: "ऐ", 0x0B13: "ओ", 0x0B14: "औ",
+        0x0B47: "\u0947", 0x0B48: "\u0948", 0x0B4B: "\u094b", 0x0B4C: "\u094c",
+        0x0B5C: "ड़", 0x0B5D: "ढ़", 0x0B5F: "य", 0x0B71: "व",
+    }
+    out = []
+    for ch in text:
+        cp = ord(ch)
+        if cp in special:
+            out.append(special[cp])
+        elif 0x0B01 <= cp <= 0x0B6F:
+            out.append(chr(cp - 0x0200))
+        else:
+            out.append(ch)
+    return "".join(out)
+
 
 def _generate_offline_sapi_wav(text, gender="male"):
     """Synthesize clean Indian-accented offline WAV using Windows OneCore (Ravi Male / Heera Female)."""
@@ -1338,10 +1393,26 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             except Exception:
                 audio_bytes = None
 
-        if not audio_bytes and clean_lang in ('pa', 'or') and not has_devanagari(clean_text):
-            # Native Punjabi/Odia script is pronounced via Google Online TTS when Azure lacks native voice
+        # For Punjabi (pa) and Odia (or) Male voice (Dayal Ji), phonetically map to Devanagari for true Male hi-IN-MadhurNeural
+        if gender == 'male' and clean_lang in ('pa', 'or') and not has_devanagari(clean_text):
+            if clean_lang == 'pa':
+                clean_text = _pa_to_devanagari(clean_text)
+            else:
+                clean_text = _or_to_devanagari(clean_text)
+            voice = 'hi-IN-MadhurNeural'
+            cache_filename = hashlib.sha256(f"v3_{voice}_{final_rate}_{final_pitch}_{clean_text}".encode('utf-8')).hexdigest() + ".mp3"
+            cache_path = os.path.join(CACHE_DIR, cache_filename)
+            if os.path.exists(cache_path) and os.path.getsize(cache_path) > 0:
+                try:
+                    with open(cache_path, 'rb') as f:
+                        audio_bytes = f.read()
+                except Exception:
+                    audio_bytes = None
+
+        if not audio_bytes and gender == 'female' and clean_lang in ('pa', 'or') and not has_devanagari(clean_text):
+            # Native Punjabi/Odia script for Shanti Didi (Female) via Google Online TTS
             audio_bytes = _generate_google_online_tts(clean_text, clean_lang)
-            if audio_bytes and gender == 'female':
+            if audio_bytes:
                 try:
                     with open(cache_path, 'wb') as f:
                         f.write(audio_bytes)

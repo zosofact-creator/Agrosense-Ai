@@ -542,9 +542,14 @@
       currentNotifArea = { district: d, state: s, crop: c };
       syncNotifSelectOption(d, s);
 
+      const activeLang = (currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      const isEnNotif = activeLang === 'en';
+      const dateStr = isEnNotif
+        ? new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+        : _todayHindiLabelNotif();
       const dateBadge = document.getElementById('notifDateLabel');
       const verBadge = document.getElementById('notifAreaVerifiedBadge');
-      if (dateBadge) dateBadge.textContent = `📅 ${_todayHindiLabelNotif()} • लोड हो रहा है...`;
+      if (dateBadge) dateBadge.textContent = `📅 ${dateStr} • ${isEnNotif ? 'Loading live updates...' : 'लोड हो रहा है...'}`;
 
       if (showLoading || !NOTIFICATIONS_DATA.length) {
         NOTIFICATIONS_DATA = buildOfflineAreaNotifications(d, s, c);
@@ -557,7 +562,7 @@
         if (s) qs.set('state', s);
         if (c) qs.set('crop', c);
         if (lat && lon) { qs.set('lat', lat); qs.set('lon', lon); }
-        qs.set('lang', (currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi');
+        qs.set('lang', activeLang);
         qs.set('_t', String(Date.now()));
 
         const res = await fetch(`/api/agro/critical-alert?${qs.toString()}`, { cache: 'no-store' });
@@ -574,7 +579,8 @@
             verBadge.style.background = data.live_weather_verified ? '#15803D' : '#B45309';
           }
           if (dateBadge) {
-            dateBadge.textContent = `📅 ${data.date_label || _todayHindiLabelNotif()} • ${data.area_full || d}`;
+            const finalDateLabel = isEnNotif ? dateStr : (data.date_label || dateStr);
+            dateBadge.textContent = `📅 ${finalDateLabel} • ${data.area_full || d}`;
           }
           renderNotifications();
         }
@@ -585,7 +591,7 @@
           verBadge.style.background = '#B45309';
         }
         if (dateBadge) {
-          dateBadge.textContent = `📅 ${_todayHindiLabelNotif()} • ${s ? `${d}, ${s}` : (d || 'भारत')}`;
+          dateBadge.textContent = `📅 ${dateStr} • ${s ? `${d}, ${s}` : (d || (isEnNotif ? 'India' : 'भारत'))}`;
         }
       }
     }
