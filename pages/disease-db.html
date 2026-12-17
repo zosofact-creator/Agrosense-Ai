@@ -945,7 +945,7 @@
   </div>
 
   <script type="module">
-    import { boot, toast } from '../js/ui/shell.js';
+    import { boot, toast, applyUniversalPageTranslation } from '../js/ui/shell.js';
     import { UNIVERSAL_DISEASES, getAllDiseases } from '../js/data/universal-diseases.js';
     import { DISEASE_I18N, MULTILINGUAL_SYNONYMS } from '../js/data/disease-i18n.js';
     import { speakNatural, stopSpeaking, isSpeaking, playChime } from '../js/ui/voice.js';
@@ -953,6 +953,7 @@
 
     // State Variables
     let allDiseasesList = [];
+    let diseasePageLimit = 12;
     let currentKingdom = 'all';      // 'all' | 'crop' | 'livestock'
     let currentPathogen = 'all';     // 'all' | 'fungal' | 'bacterial' | 'viral' | 'pest' | 'parasitic' | 'metabolic'
     let currentCommodity = 'all';    // 'all' | 'cereals' | 'vegetables' | etc.
@@ -1271,8 +1272,12 @@
         return;
       }
 
+      const totalFiltered = filtered.length;
+      const isFilteredSearch = Boolean(searchQuery.trim() || currentKingdom !== 'all' || currentPathogen !== 'all' || currentCommodity !== 'all');
+      const visibleItems = (!isFilteredSearch && totalFiltered > diseasePageLimit) ? filtered.slice(0, diseasePageLimit) : filtered;
+
       // Render Cards
-      container.innerHTML = filtered.map(item => {
+      container.innerHTML = visibleItems.map(item => {
         const pathType = getPathogenType(item);
         const bgGradientClass = `dc-img-${pathType}`;
         const isLivestock = item.kingdom === 'livestock';
@@ -1281,7 +1286,7 @@
         // Title display logic for preferred language
         let displayName = item.name;
         if (activeLang === 'en' && item.name.includes('(')) {
-          displayName = item.name.split('(')[1].replace(')', '').trim() + ' (' + item.name.split('(')[0].trim() + ')';
+          displayName = item.name.split('(')[1].replace(')', '').trim();
         }
 
         // Host name display
@@ -1435,7 +1440,22 @@
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + ((!isFilteredSearch && totalFiltered > visibleItems.length) ? `
+        <div style="grid-column:1/-1; text-align:center; padding:12px;">
+          <button type="button" id="btnLoadMoreDiseases" style="padding:10px 20px; border-radius:999px; border:1.5px solid #16A34A; background:#DCFCE7; color:#15803D; font-weight:800; font-size:13px; cursor:pointer;">
+            ${activeLang === 'en' ? `Show More Pathologies (${totalFiltered - visibleItems.length} more)` : `और रोग देखें (${totalFiltered - visibleItems.length} शेष)`}
+          </button>
+        </div>
+      ` : '');
+
+      document.getElementById('btnLoadMoreDiseases')?.addEventListener('click', () => {
+        diseasePageLimit += 24;
+        renderDiseases();
+      });
+
+      if (activeLang !== 'hi') {
+        applyUniversalPageTranslation(activeLang).catch(() => {});
+      }
 
       // Bind Audio Readout Buttons
       container.querySelectorAll('.btn-dc-audio').forEach(btn => {

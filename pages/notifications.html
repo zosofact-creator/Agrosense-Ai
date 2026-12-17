@@ -472,11 +472,49 @@
     let NOTIFICATIONS_DATA = [];
 
     function buildOfflineAreaNotifications(district, state, crop) {
-      const d = (district || 'चयनित जिला').trim();
-      const s = (state || 'भारत').trim();
-      const c = (crop || 'मुख्य फसल').trim();
+      const activeLang = (currentLang() || 'hi').split('-')[0].trim().toLowerCase() || 'hi';
+      const isEn = activeLang === 'en';
+      const d = (district || (isEn ? 'Selected District' : 'चयनित जिला')).trim();
+      const s = (state || (isEn ? 'India' : 'भारत')).trim();
+      const c = (crop || (isEn ? 'Primary Crop' : 'मुख्य फसल')).trim();
       const areaFull = state ? `${d}, ${s}` : d;
-      const dateLbl = _todayHindiLabelNotif();
+      const dateLbl = isEn ? new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : _todayHindiLabelNotif();
+      if (isEn) {
+        return [
+          {
+            id: 'area_offline_pending',
+            category: 'virus',
+            isViral: true,
+            priority: 1,
+            title: `🛡️ [${areaFull}] ${c} Live Crop & Pest Check (${dateLbl})`,
+            subtitle: `Verified daily alert from weather & satellite telemetry for ${areaFull}`,
+            body: `Fetching today's (${dateLbl}) live advisory for ${c} in ${areaFull}. Regularly inspect soil moisture, undersides of new leaves for whiteflies/aphids, and early blight spots.`,
+            threatPct: 'Verifying',
+            urgentWarning: `Loading live weather & crop-correlated advisory for ${areaFull}.`,
+            time: `${dateLbl} • Area Live Check`,
+            color: '#DC2626',
+            badge: '🛰️ Live Area Verification',
+            crop: c,
+            section: '🌾 Area Plant & Weather Advisory',
+            severityLevel: '🛰️ Daily Area Assessment',
+            pathogen: 'Area-Correlated Seasonal Agro-Pathogen Monitor',
+            geo: {
+              severity: '🛰️ Daily Area Assessment',
+              state: s,
+              district: d,
+              tehsil: `${d} Agri Block Cluster`,
+              villages: `${d} Block Monitoring Zone`,
+              acres: 'Local Crop Cluster',
+              radius: '25 km Regional Radius'
+            },
+            selfImplementation: [
+              `Inspect new leaves and root zone morning and evening across ${d}.`,
+              'Spray Neem Oil (10,000 ppm) 3ml/L if sucking pests (whiteflies/aphids) are spotted.',
+              'Contact your local KVK or Farmer Helpline for additional area guidance.'
+            ]
+          }
+        ];
+      }
       return [
         {
           id: 'area_offline_pending',

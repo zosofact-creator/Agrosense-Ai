@@ -593,6 +593,12 @@
   </div>
 
   <script>
+    const prefAdminLang = (localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase();
+    if (prefAdminLang === 'en') {
+      document.documentElement.lang = 'en';
+      const backBtn = document.getElementById('btnAdminBack');
+      if (backBtn) backBtn.textContent = '← Back to App';
+    }
     const dEl = document.getElementById('adminLiveDate');
     if (dEl) {
       dEl.textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });

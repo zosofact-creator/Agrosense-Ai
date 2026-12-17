@@ -66,14 +66,34 @@ let _uTrDebounce = null;
 let _uTrInFlight = false;
 let _uTrRescanQueued = false;
 let _uTrPassCount = 0;
+let _uTrActiveLang = '';
+const _uTrTried = new Set();
 
 export async function applyUniversalPageTranslation(langId) {
   const root = document.getElementById('app') || document.body;
   const cleanLang = (langId || 'hi').split('-')[0].trim().toLowerCase();
   if (!root || !cleanLang || cleanLang === 'hi') return;
 
-  // Disconnect observer during DOM mutation passes to avoid self-trigger loops
-  if (_uTrObserver) {
+  if (_uTrActiveLang !== cleanLang) {
+    _uTrActiveLang = cleanLang;
+    _uTrPassCount = 0;
+    _uTrTried.clear();
+  }
+
+  // Ensure observer is armed immediately so dynamic cards rendered while pass 1 is in flight queue a follow-up scan
+  if (typeof MutationObserver !== 'undefined') {
+    if (!_uTrObserver) {
+      _uTrObserver = new MutationObserver(() => {
+        clearTimeout(_uTrDebounce);
+        _uTrDebounce = setTimeout(() => {
+          if (_uTrInFlight) {
+            _uTrRescanQueued = true;
+          } else {
+            applyUniversalPageTranslation(_uTrActiveLang || cleanLang).catch(() => {});
+          }
+        }, 180);
+      });
+    }
     try { _uTrObserver.disconnect(); } catch (_) {}
   }
 
@@ -82,18 +102,18 @@ export async function applyUniversalPageTranslation(langId) {
     if (!s) return false;
     const t = s.trim();
     if (t.length < 2) return false;
-    // In English mode only translate nodes that actually contain Devanagari text
     return cleanLang === 'en' ? hasDeva(t) : /[A-Za-z\u0900-\u0DFF]/.test(t);
   };
 
   const scanNodes = () => {
-    const textNodes = [];
+    const visibleText = [];
+    const hiddenText = [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (!isTranslatable(node.nodeValue)) return NodeFilter.FILTER_REJECT;
         let p = node.parentElement;
         while (p && p !== root) {
-          if (['SCRIPT', 'STYLE', 'SELECT', 'OPTION', 'CODE', 'TEXTAREA', 'SVG'].includes(p.tagName) || p.dataset?.noTranslate || p.id === 'mobileStatusBar' || p.id === 'langQuickBar' || p.id === 'agroToast') {
+          if (['SCRIPT', 'STYLE', 'SELECT', 'OPTION', 'CODE', 'TEXTAREA', 'SVG'].includes(p.tagName) || p.dataset?.noTranslate || p.id === 'mobileStatusBar' || p.id === 'langQuickBar' || p.id === 'langSelectorScroll' || p.id === 'agroToast') {
             return NodeFilter.FILTER_REJECT;
           }
           p = p.parentElement;
@@ -102,7 +122,12 @@ export async function applyUniversalPageTranslation(langId) {
       }
     });
     let n;
-    while ((n = walker.nextNode())) textNodes.push(n);
+    while ((n = walker.nextNode())) {
+      const p = n.parentElement;
+      if (p && p.offsetParent !== null) visibleText.push(n);
+      else hiddenText.push(n);
+    }
+    const textNodes = [...visibleText, ...hiddenText];
     const phInputs = Array.from(root.querySelectorAll('input[placeholder], textarea[placeholder]'))
       .filter(inp => isTranslatable(inp.getAttribute('placeholder') || ''));
     return { textNodes, phInputs };
@@ -131,62 +156,62 @@ export async function applyUniversalPageTranslation(langId) {
     });
   };
 
+  const collectMissing = (nodesObj) => {
+    const missing = [];
+    const seen = new Set();
+    const collect = (raw) => {
+      const t = (raw || '').trim();
+      if (!t || seen.has(t) || _uTrTried.has(t)) return;
+      const cached = map[t];
+      if (cached && !(cleanLang === 'en' && hasDeva(t) && cached === t)) return;
+      seen.add(t);
+      missing.push(t);
+    };
+    nodesObj.textNodes.forEach(node => collect(node.nodeValue));
+    nodesObj.phInputs.forEach(inp => collect(inp.getAttribute('placeholder')));
+    return missing;
+  };
+
   const initialNodes = scanNodes();
   applyMap(initialNodes);
+  const missing = collectMissing(initialNodes);
 
-  const missing = [];
-  const seen = new Set();
-  const collect = (raw) => {
-    const t = (raw || '').trim();
-    if (!t || seen.has(t)) return;
-    const cached = map[t];
-    if (cached && !(cleanLang === 'en' && hasDeva(t) && cached === t)) return;
-    seen.add(t);
-    missing.push(t);
-  };
-  initialNodes.textNodes.forEach(node => collect(node.nodeValue));
-  initialNodes.phInputs.forEach(inp => collect(inp.getAttribute('placeholder')));
+  // Re-attach observer immediately BEFORE network await so mutations during fetch trigger rescan
+  if (_uTrObserver) {
+    try { _uTrObserver.observe(root, { childList: true, subtree: true }); } catch (_) {}
+  }
 
   if (missing.length > 0 && !_uTrInFlight) {
     _uTrInFlight = true;
     try {
-      // Cap per-pass batch to 180 items so massive lists (e.g. disease-db) don't saturate browser requests
       const slice = missing.slice(0, 180);
+      slice.forEach(s => _uTrTried.add(s));
       const fresh = await translateBatch(slice, cleanLang);
       Object.assign(map, fresh);
       try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch (_) {}
-      applyMap(scanNodes());
-      if (missing.length > 180 && _uTrPassCount < 4) {
+      if (_uTrObserver) {
+        try { _uTrObserver.disconnect(); } catch (_) {}
+      }
+      const postNodes = scanNodes();
+      applyMap(postNodes);
+      const stillMissing = collectMissing(postNodes);
+      if (stillMissing.length > 0 && _uTrPassCount < 8) {
         _uTrPassCount++;
         _uTrRescanQueued = true;
-      } else {
-        _uTrPassCount = 0;
+      }
+      if (_uTrObserver) {
+        try { _uTrObserver.observe(root, { childList: true, subtree: true }); } catch (_) {}
       }
     } catch (_) {
     } finally {
       _uTrInFlight = false;
       if (_uTrRescanQueued) {
         _uTrRescanQueued = false;
-        setTimeout(() => applyUniversalPageTranslation(cleanLang).catch(() => {}), 60);
+        setTimeout(() => applyUniversalPageTranslation(cleanLang).catch(() => {}), 50);
       }
     }
   } else if (missing.length > 0 && _uTrInFlight) {
     _uTrRescanQueued = true;
-  }
-
-  // Observe async dynamic content renders (cards, alerts, tabs) after initial boot
-  if (typeof MutationObserver !== 'undefined') {
-    if (!_uTrObserver) {
-      _uTrObserver = new MutationObserver(() => {
-        clearTimeout(_uTrDebounce);
-        _uTrDebounce = setTimeout(() => {
-          applyUniversalPageTranslation(cleanLang).catch(() => {});
-        }, 250);
-      });
-    }
-    try {
-      _uTrObserver.observe(root, { childList: true, subtree: true });
-    } catch (_) {}
   }
 }
 

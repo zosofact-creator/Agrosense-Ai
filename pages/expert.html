@@ -4792,7 +4792,7 @@
         if (activeName) activeName.textContent = p.name;
         if (activeCreds) activeCreds.textContent = `${p.title} • ${p.affiliations || 'राष्ट्रीय कृषि विशेषज्ञ'}`;
 
-        toast(`${p.name} सक्रिय हैं!`, 'info');
+        toast((document.documentElement.lang || '').startsWith('en') ? `${p.displayName || p.name} is active!` : `${p.name} सक्रिय हैं!`, 'info');
       }
 
       btnDayal?.addEventListener('click', () => switchPersona('dayal_ji'));
