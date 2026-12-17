@@ -242,13 +242,18 @@ def _is_allowed_static_path(raw_path):
     if any(p == ".." or p.startswith(".") for p in parts):
         return False
     lower = "/" + "/".join(parts).lower() if parts else "/"
-    # Never expose private farmer showcase photos or vault files via public static paths
-    if lower == "/farmer_media.json" or lower.startswith("/assets/farmers"):
+    # Never expose private farmer showcase photos, login database, or vault files via public static paths
+    if (
+        lower in ("/farmer_media.json", "/.agro_admin_key", "/.agro_session_secret")
+        or lower.startswith("/assets/farmers")
+        or lower.startswith("/data/")
+        or lower == "/data"
+    ):
         return False
     if lower in _PUBLIC_ROOT_FILES:
         return True
     if any(lower.startswith(pref) for pref in _PUBLIC_DIR_PREFIXES):
-        return not lower.endswith((".py", ".pyc", ".env", ".key", ".pem", ".log", ".bat", ".vbs"))
+        return not lower.endswith((".py", ".pyc", ".env", ".key", ".pem", ".log", ".bat", ".vbs", ".db", ".sqlite", ".sqlite3"))
     return False
 
 
@@ -402,6 +407,373 @@ def _verify_media_session(cookie_header):
 def _sign_farmer_media_ticket(sid, photo_id, exp):
     msg = f"{sid}:{photo_id}:{exp}".encode("ascii")
     return hmac.new(_get_media_session_secret(), msg, hashlib.sha256).hexdigest()
+
+
+_ADMIN_KEY_LOCK = threading.Lock()
+_ADMIN_KEY_VAL = None
+_LOGINS_DB_LOCK = threading.Lock()
+_LOGINS_CLOUD_PULLED = False
+
+
+def _get_admin_key():
+    global _ADMIN_KEY_VAL
+    if _ADMIN_KEY_VAL is not None:
+        return _ADMIN_KEY_VAL
+    with _ADMIN_KEY_LOCK:
+        if _ADMIN_KEY_VAL is not None:
+            return _ADMIN_KEY_VAL
+        env_key = os.environ.get("AGRO_ADMIN_KEY", "").strip()
+        if len(env_key) >= 16:
+            _ADMIN_KEY_VAL = env_key
+            return _ADMIN_KEY_VAL
+        key_file = os.path.join(ROOT_DIR, ".agro_admin_key")
+        try:
+            if os.path.isfile(key_file):
+                with open(key_file, "r", encoding="utf-8") as f:
+                    saved = f.read().strip()
+                if len(saved) >= 16:
+                    _ADMIN_KEY_VAL = saved
+                    return _ADMIN_KEY_VAL
+            generated = secrets.token_hex(24)
+            with open(key_file, "w", encoding="utf-8") as f:
+                f.write(generated)
+            try:
+                os.chmod(key_file, 0o600)
+            except Exception:
+                pass
+            _ADMIN_KEY_VAL = generated
+            return _ADMIN_KEY_VAL
+        except Exception:
+            _ADMIN_KEY_VAL = secrets.token_hex(24)
+            return _ADMIN_KEY_VAL
+
+
+def _ist_now_str():
+    from datetime import datetime, timedelta, timezone
+    return datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d %H:%M:%S IST")
+
+
+def _get_logins_db_path():
+    data_dir = os.path.join(ROOT_DIR, "data")
+    os.makedirs(data_dir, exist_ok=True)
+    return os.path.join(data_dir, "farmer_logins.db")
+
+
+def _connect_logins_db():
+    import sqlite3
+    conn = sqlite3.connect(_get_logins_db_path(), timeout=10)
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS farmer_logins (
+            phone TEXT PRIMARY KEY,
+            name TEXT NOT NULL DEFAULT '',
+            district TEXT NOT NULL DEFAULT '',
+            state TEXT NOT NULL DEFAULT '',
+            crops TEXT NOT NULL DEFAULT '',
+            land TEXT NOT NULL DEFAULT '',
+            lang TEXT NOT NULL DEFAULT 'hi',
+            first_login_at TEXT NOT NULL,
+            last_login_at TEXT NOT NULL,
+            login_count INTEGER NOT NULL DEFAULT 1,
+            last_ip TEXT NOT NULL DEFAULT '',
+            last_user_agent TEXT NOT NULL DEFAULT '',
+            events_json TEXT NOT NULL DEFAULT '[]'
+        )
+        """
+    )
+    return conn
+
+
+def _cloud_login_storage_mode():
+    if os.environ.get("AGRO_LOGINS_GIST_ID", "").strip() and os.environ.get("AGRO_LOGINS_GITHUB_TOKEN", "").strip():
+        return "github_gist+sqlite"
+    if os.environ.get("SUPABASE_URL", "").strip() and os.environ.get("SUPABASE_SERVICE_KEY", "").strip():
+        return "supabase+sqlite"
+    return "sqlite_local"
+
+
+def _row_to_login_dict(row):
+    try:
+        events = json.loads(row[12] or "[]")
+    except Exception:
+        events = []
+    return {
+        "phone": row[0],
+        "name": row[1],
+        "district": row[2],
+        "state": row[3],
+        "crops": row[4],
+        "land": row[5],
+        "lang": row[6],
+        "first_login_at": row[7],
+        "last_login_at": row[8],
+        "login_count": int(row[9] or 1),
+        "last_ip": row[10],
+        "last_user_agent": row[11],
+        "events": events,
+    }
+
+
+def _export_all_logins_locked(conn):
+    cur = conn.execute(
+        "SELECT phone, name, district, state, crops, land, lang, first_login_at, last_login_at, login_count, last_ip, last_user_agent, events_json "
+        "FROM farmer_logins ORDER BY last_login_at DESC"
+    )
+    return [_row_to_login_dict(r) for r in cur.fetchall()]
+
+
+def _upsert_login_row_locked(conn, item):
+    events_json = json.dumps(item.get("events", []), ensure_ascii=False)
+    conn.execute(
+        """
+        INSERT INTO farmer_logins (
+            phone, name, district, state, crops, land, lang,
+            first_login_at, last_login_at, login_count, last_ip, last_user_agent, events_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(phone) DO UPDATE SET
+            name = CASE WHEN excluded.name != '' THEN excluded.name ELSE farmer_logins.name END,
+            district = CASE WHEN excluded.district != '' THEN excluded.district ELSE farmer_logins.district END,
+            state = CASE WHEN excluded.state != '' THEN excluded.state ELSE farmer_logins.state END,
+            crops = CASE WHEN excluded.crops != '' THEN excluded.crops ELSE farmer_logins.crops END,
+            land = CASE WHEN excluded.land != '' THEN excluded.land ELSE farmer_logins.land END,
+            lang = CASE WHEN excluded.lang != '' THEN excluded.lang ELSE farmer_logins.lang END,
+            last_login_at = excluded.last_login_at,
+            login_count = MAX(farmer_logins.login_count, excluded.login_count),
+            last_ip = excluded.last_ip,
+            last_user_agent = excluded.last_user_agent,
+            events_json = excluded.events_json
+        """,
+        (
+            str(item.get("phone", "")),
+            str(item.get("name", "")),
+            str(item.get("district", "")),
+            str(item.get("state", "")),
+            str(item.get("crops", "")),
+            str(item.get("land", "")),
+            str(item.get("lang", "hi")),
+            str(item.get("first_login_at", "")),
+            str(item.get("last_login_at", "")),
+            int(item.get("login_count", 1) or 1),
+            str(item.get("last_ip", "")),
+            str(item.get("last_user_agent", "")),
+            events_json,
+        ),
+    )
+
+
+def _pull_logins_from_cloud(force=False):
+    global _LOGINS_CLOUD_PULLED
+    if _LOGINS_CLOUD_PULLED and not force:
+        return
+    gist_id = os.environ.get("AGRO_LOGINS_GIST_ID", "").strip()
+    gh_tok = os.environ.get("AGRO_LOGINS_GITHUB_TOKEN", "").strip()
+    supa_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    supa_key = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
+
+    remote_items = None
+    if gist_id and gh_tok:
+        try:
+            import urllib.request
+            req = urllib.request.Request(
+                f"https://api.github.com/gists/{gist_id}",
+                headers={
+                    "Authorization": f"Bearer {gh_tok}",
+                    "Accept": "application/vnd.github+json",
+                    "User-Agent": "AgroSense-Server",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                gdata = json.loads(resp.read().decode("utf-8"))
+            fobj = (gdata.get("files") or {}).get("farmer_logins.json")
+            if fobj and fobj.get("content"):
+                parsed = json.loads(fobj["content"])
+                if isinstance(parsed, dict) and isinstance(parsed.get("farmers"), list):
+                    remote_items = parsed["farmers"]
+        except Exception as err:
+            print(f"[LOGIN GIST PULL ERROR]: {err}")
+    elif supa_url and supa_key:
+        try:
+            import urllib.request
+            req = urllib.request.Request(
+                f"{supa_url}/rest/v1/farmer_logins?select=*&order=last_login_at.desc",
+                headers={
+                    "apikey": supa_key,
+                    "Authorization": f"Bearer {supa_key}",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                parsed = json.loads(resp.read().decode("utf-8"))
+            if isinstance(parsed, list):
+                remote_items = parsed
+        except Exception as err:
+            print(f"[LOGIN SUPABASE PULL ERROR]: {err}")
+
+    with _LOGINS_DB_LOCK:
+        _LOGINS_CLOUD_PULLED = True
+        if remote_items:
+            conn = _connect_logins_db()
+            try:
+                for it in remote_items:
+                    if isinstance(it, dict) and it.get("phone"):
+                        _upsert_login_row_locked(conn, it)
+                conn.commit()
+            finally:
+                conn.close()
+
+
+def _push_logins_to_cloud_async(snapshot_items):
+    gist_id = os.environ.get("AGRO_LOGINS_GIST_ID", "").strip()
+    gh_tok = os.environ.get("AGRO_LOGINS_GITHUB_TOKEN", "").strip()
+    supa_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    supa_key = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
+    if not ((gist_id and gh_tok) or (supa_url and supa_key)):
+        return
+
+    def _worker():
+        import urllib.request
+        if gist_id and gh_tok:
+            try:
+                content_str = json.dumps(
+                    {
+                        "updated_at": _ist_now_str(),
+                        "total_farmers": len(snapshot_items),
+                        "farmers": snapshot_items,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                payload = json.dumps(
+                    {"files": {"farmer_logins.json": {"content": content_str}}},
+                    ensure_ascii=False,
+                ).encode("utf-8")
+                req = urllib.request.Request(
+                    f"https://api.github.com/gists/{gist_id}",
+                    data=payload,
+                    method="PATCH",
+                    headers={
+                        "Authorization": f"Bearer {gh_tok}",
+                        "Accept": "application/vnd.github+json",
+                        "Content-Type": "application/json",
+                        "User-Agent": "AgroSense-Server",
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=10) as _:
+                    pass
+            except Exception as err:
+                print(f"[LOGIN GIST PUSH ERROR]: {err}")
+        elif supa_url and supa_key:
+            try:
+                payload = json.dumps(snapshot_items, ensure_ascii=False).encode("utf-8")
+                req = urllib.request.Request(
+                    f"{supa_url}/rest/v1/farmer_logins?on_conflict=phone",
+                    data=payload,
+                    method="POST",
+                    headers={
+                        "apikey": supa_key,
+                        "Authorization": f"Bearer {supa_key}",
+                        "Content-Type": "application/json",
+                        "Prefer": "resolution=merge-duplicates",
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=10) as _:
+                    pass
+            except Exception as err:
+                print(f"[LOGIN SUPABASE PUSH ERROR]: {err}")
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+def _record_verified_login(phone, profile, ip, user_agent):
+    _pull_logins_from_cloud(force=False)
+    prof = profile if isinstance(profile, dict) else {}
+    now_str = _ist_now_str()
+    name = str(prof.get("name", "")).strip()[:120]
+    district = str(prof.get("district", "")).strip()[:120]
+    state = str(prof.get("state", "")).strip()[:120]
+    crops = str(prof.get("crops", "")).strip()[:200]
+    land = str(prof.get("land", "")).strip()[:40]
+    lang = str(prof.get("lang", "hi")).strip()[:16] or "hi"
+    ua = str(user_agent or "").strip()[:240]
+    ip_s = str(ip or "").strip()[:64]
+
+    new_event = {
+        "at": now_str,
+        "name": name,
+        "district": district,
+        "state": state,
+        "crops": crops,
+        "land": land,
+        "lang": lang,
+        "ip": ip_s,
+        "user_agent": ua,
+    }
+
+    with _LOGINS_DB_LOCK:
+        conn = _connect_logins_db()
+        try:
+            cur = conn.execute(
+                "SELECT first_login_at, login_count, events_json, name, district, state, crops, land, lang FROM farmer_logins WHERE phone = ?",
+                (phone,),
+            )
+            existing = cur.fetchone()
+            if existing:
+                first_at = existing[0]
+                count = int(existing[1] or 0) + 1
+                try:
+                    events = json.loads(existing[2] or "[]")
+                    if not isinstance(events, list):
+                        events = []
+                except Exception:
+                    events = []
+                events.append(new_event)
+                events = events[-50:]
+                name = name or existing[3]
+                district = district or existing[4]
+                state = state or existing[5]
+                crops = crops or existing[6]
+                land = land or existing[7]
+                lang = lang or existing[8]
+            else:
+                first_at = now_str
+                count = 1
+                events = [new_event]
+
+            _upsert_login_row_locked(
+                conn,
+                {
+                    "phone": phone,
+                    "name": name,
+                    "district": district,
+                    "state": state,
+                    "crops": crops,
+                    "land": land,
+                    "lang": lang,
+                    "first_login_at": first_at,
+                    "last_login_at": now_str,
+                    "login_count": count,
+                    "last_ip": ip_s,
+                    "last_user_agent": ua,
+                    "events": events,
+                },
+            )
+            conn.commit()
+            snapshot = _export_all_logins_locked(conn)
+        finally:
+            conn.close()
+
+    _push_logins_to_cloud_async(snapshot)
+    return snapshot
+
+
+def _list_verified_logins():
+    _pull_logins_from_cloud(force=True)
+    with _LOGINS_DB_LOCK:
+        conn = _connect_logins_db()
+        try:
+            return _export_all_logins_locked(conn)
+        finally:
+            conn.close()
 
 _SAPI_LOCK = threading.Lock()
 _EDGE_TTS_SEM = threading.Semaphore(4)
@@ -753,7 +1125,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             return
         self.send_response(204)
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Range, Content-Type, Authorization')
+        self.send_header('Access-Control-Allow-Headers', 'Range, Content-Type, Authorization, X-Agro-Admin-Key')
         self.end_headers()
 
     def do_POST(self):
@@ -913,6 +1285,12 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             if not _check_rate_limit(ip, 'get_api', 150, 60):
                 self._send_json(429, {"status": "error", "message": "Rate limit exceeded"})
                 return
+        if parsed.path == '/api/admin/logins':
+            if not _check_rate_limit(ip, 'auth', 30, 60):
+                self._send_json(429, {"status": "error", "message": "Rate limit exceeded"})
+                return
+            self.handle_admin_logins(parsed.query)
+            return
         if parsed.path == '/api/tts':
             self.handle_tts(parsed.query)
         elif parsed.path == '/api/trusted-farmers/ticket':
@@ -1196,7 +1574,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                     "created_at": now,
                     "expires_at": now + 300, # 5 minutes expiry
                     "attempts": 0,
-                    "resend_count": 0
+                    "resend_count": 0,
+                    "pending_profile": data.get('profile') if isinstance(data.get('profile'), dict) else {}
                 }
 
             # Real SMS Gateway dispatch check (Fast2SMS or Twilio from backend env vars ONLY)
@@ -1338,6 +1717,23 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
 
             # Verification Successful!
             OTP_CACHE.pop(clean_phone, None)
+            merged_profile = {}
+            if isinstance(entry.get('pending_profile'), dict):
+                merged_profile.update(entry['pending_profile'])
+            if isinstance(data.get('profile'), dict):
+                for pk, pv in data['profile'].items():
+                    if pv is not None and str(pv).strip():
+                        merged_profile[pk] = str(pv).strip()
+            try:
+                _record_verified_login(
+                    clean_phone,
+                    merged_profile,
+                    self._get_client_ip(),
+                    self.headers.get('User-Agent', ''),
+                )
+            except Exception as rec_err:
+                print(f"[LOGIN RECORD ERROR]: {rec_err}")
+
             auth_token = f"agro_auth_{secrets.token_hex(20)}"
             media_sess = _sign_media_session(clean_phone)
             xfp = (self.headers.get('X-Forwarded-Proto') or '').split(',')[0].strip().lower()
@@ -1364,6 +1760,68 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
         except Exception:
             self._send_json(500, {"status": "error", "message": "Internal server error"})
     # === END OTP AUTH HANDLERS ===
+
+    def handle_admin_logins(self, query_str):
+        if not self._is_origin_allowed_for_api():
+            self._send_json(403, {"status": "error", "message": "Cross-origin access denied"})
+            return
+        provided_key = (self.headers.get('X-Agro-Admin-Key') or '').strip()
+        expected_key = _get_admin_key()
+        if not provided_key or not hmac.compare_digest(provided_key, expected_key):
+            self._send_json(403, {"status": "error", "message": "Admin key required"})
+            return
+        farmers = _list_verified_logins()
+        params = parse_qs(query_str)
+        fmt = (params.get('format', ['json'])[0] or 'json').lower()
+        if fmt == 'csv':
+            import csv
+            import io
+            buf = io.StringIO()
+            writer = csv.writer(buf)
+            writer.writerow([
+                "Phone", "Full Name", "District", "State", "Crops", "Land (Acres)",
+                "Language", "First Login (IST)", "Last Login (IST)", "Login Count",
+                "Last IP", "Last Device / User-Agent"
+            ])
+            for f_row in farmers:
+                writer.writerow([
+                    f_row.get("phone", ""),
+                    f_row.get("name", ""),
+                    f_row.get("district", ""),
+                    f_row.get("state", ""),
+                    f_row.get("crops", ""),
+                    f_row.get("land", ""),
+                    f_row.get("lang", ""),
+                    f_row.get("first_login_at", ""),
+                    f_row.get("last_login_at", ""),
+                    f_row.get("login_count", 1),
+                    f_row.get("last_ip", ""),
+                    f_row.get("last_user_agent", ""),
+                ])
+            csv_bytes = ("\ufeff" + buf.getvalue()).encode("utf-8")
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/csv; charset=utf-8')
+            self.send_header('Content-Disposition', 'attachment; filename="agrosense_farmer_logins.csv"')
+            self.send_header('Content-Length', str(len(csv_bytes)))
+            self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+            self.send_header('X-Robots-Tag', 'noindex')
+            self.end_headers()
+            self.wfile.write(csv_bytes)
+            return
+
+        body = json.dumps({
+            "status": "ok",
+            "storage_mode": _cloud_login_storage_mode(),
+            "total_farmers": len(farmers),
+            "farmers": farmers,
+        }, ensure_ascii=False).encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+        self.send_header('X-Robots-Tag', 'noindex')
+        self.end_headers()
+        self.wfile.write(body)
 
     def handle_trusted_farmers_ticket(self):
         if not self._is_origin_allowed_for_api():

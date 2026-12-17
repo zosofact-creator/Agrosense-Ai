@@ -1052,7 +1052,17 @@
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: phone })
+          body: JSON.stringify({
+            phone: phone,
+            profile: {
+              name: fullName,
+              district: (districtEl?.value || '').trim(),
+              state: (stateEl?.value || '').trim(),
+              crops: (cropEl?.value || '').trim(),
+              land: (landEl?.value || '').trim(),
+              lang: selectedLoginLang
+            }
+          })
         });
         const data = await resp.json();
         if (resp.ok && data.status === 'success') {
@@ -1160,11 +1170,19 @@
       let token = `local_${Date.now()}`;
       try {
         const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/auth/verify-otp' : '/api/auth/verify-otp';
+        const loginProfilePayload = {
+          name: (pendingUserDetails?.name || document.getElementById('inputFullName')?.value || '').trim(),
+          district: (pendingUserDetails?.district || document.getElementById('inputDistrict')?.value || '').trim(),
+          state: (pendingUserDetails?.state || document.getElementById('inputState')?.value || '').trim(),
+          crops: (pendingUserDetails?.crops || document.getElementById('inputCrop')?.value || '').trim(),
+          land: (pendingUserDetails?.land || document.getElementById('inputLand')?.value || '').trim(),
+          lang: pendingUserDetails?.lang || selectedLoginLang || 'hi'
+        };
         const resp = await fetch(apiEndpoint, {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: currentPhone, otp: otp })
+          body: JSON.stringify({ phone: currentPhone, otp: otp, profile: loginProfilePayload })
         });
         const data = await resp.json();
         if (resp.ok && data.status === 'success') {

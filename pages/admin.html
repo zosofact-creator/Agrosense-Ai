@@ -19,6 +19,8 @@
 
     .main-content {
       flex: 1;
+      min-width: 0;
+      overflow-x: hidden;
       margin-left: var(--sidebar-width);
       padding: var(--space-6);
       display: flex;
@@ -55,19 +57,27 @@
       .admin-mobile-toggle {
         display: inline-flex;
       }
+      .admin-sidebar {
+        display: none;
+      }
       .admin-sidebar.open {
+        display: block;
         transform: translateX(0) !important;
         z-index: 200;
       }
+      .main-content,
       .admin-content {
+        margin-left: 0 !important;
         padding: 14px !important;
-        width: 100%;
+        width: 100% !important;
+        max-width: 100vw !important;
         box-sizing: border-box;
       }
-      .charts-grid {
+      .charts-grid,
+      .admin-map-grid {
         grid-template-columns: 1fr !important;
       }
-      .kpi-grid, .metrics-grid {
+      .grid-4, .kpi-grid, .metrics-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       }
       .search-bar {
@@ -80,6 +90,14 @@
         max-width: 100%;
       }
     }
+
+    .admin-map-grid {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: var(--space-6);
+    }
+
+    .admin-topbar {
       padding-bottom: var(--space-4);
       border-bottom: 1px solid rgba(255,255,255,0.06);
     }
@@ -390,8 +408,40 @@
         </div>
       </div>
 
+      <!-- Verified Farmer Logins Registry (Strictly Admin-Key Protected) -->
+      <div class="map-card" id="privateLoginRegistryCard" style="flex-shrink:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:var(--space-4);">
+          <div>
+            <h3 style="font-size:16px; margin:0;">🔒 Verified Farmer Login Registry</h3>
+            <div id="adminRegistryMeta" style="font-size:12px; color:#94A3B8; margin-top:4px;">Enter your private Admin Key to view or download phone login records.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="password" id="adminKeyInput" placeholder="Enter AGRO_ADMIN_KEY" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.18); color:#fff; padding:8px 12px; border-radius:10px; font-size:12.5px; min-width:210px;">
+            <button type="button" id="btnLoadAdminLogins" class="admin-nav-btn" style="background:#16A34A; border-color:#22C55E;">Unlock Data</button>
+            <button type="button" id="btnDownloadAdminCsv" class="admin-nav-btn" style="display:none; background:#2563EB; border-color:#3B82F6;">Download CSV</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="adminLoginsTable" style="display:none;">
+            <thead>
+              <tr>
+                <th>Phone</th>
+                <th>Name</th>
+                <th>District / State</th>
+                <th>Crops &amp; Land</th>
+                <th>Lang</th>
+                <th>First Login</th>
+                <th>Last Login</th>
+                <th>Logins</th>
+              </tr>
+            </thead>
+            <tbody id="adminLoginsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Map & Alerts -->
-      <div style="display: grid; grid-template-columns: 3fr 2fr; gap: var(--space-6);">
+      <div class="admin-map-grid">
         
         <!-- India Map Heatmap -->
         <div class="map-card">
@@ -623,6 +673,70 @@
         tr.style.display = (!q || tr.innerText.toLowerCase().includes(q)) ? '' : 'none';
       });
     });
+
+    function escHtml(val) {
+      return String(val ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function loadPrivateFarmerLogins(asCsv) {
+      const keyInput = document.getElementById('adminKeyInput');
+      const metaEl = document.getElementById('adminRegistryMeta');
+      const tableEl = document.getElementById('adminLoginsTable');
+      const bodyEl = document.getElementById('adminLoginsBody');
+      const csvBtn = document.getElementById('btnDownloadAdminCsv');
+      const adminKey = (keyInput?.value || '').trim();
+      if (!adminKey) {
+        if (metaEl) metaEl.textContent = 'Please enter your AGRO_ADMIN_KEY.';
+        return;
+      }
+      const apiBase = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080' : '';
+      try {
+        const resp = await fetch(`${apiBase}/api/admin/logins${asCsv ? '?format=csv' : ''}`, {
+          method: 'GET',
+          headers: { 'X-Agro-Admin-Key': adminKey },
+          cache: 'no-store'
+        });
+        if (!resp.ok) {
+          if (metaEl) metaEl.textContent = resp.status === 403 ? 'Access denied: invalid Admin Key.' : `Error: HTTP ${resp.status}`;
+          if (tableEl) tableEl.style.display = 'none';
+          if (csvBtn) csvBtn.style.display = 'none';
+          return;
+        }
+        if (asCsv) {
+          const blob = await resp.blob();
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'agrosense_farmer_logins.csv';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+          return;
+        }
+        const data = await resp.json();
+        const rows = Array.isArray(data.farmers) ? data.farmers : [];
+        if (metaEl) metaEl.textContent = `Total registered farmers: ${data.total_farmers || rows.length} • Storage: ${data.storage_mode || 'sqlite'}`;
+        if (bodyEl) {
+          bodyEl.innerHTML = rows.length ? rows.map((f) => `
+            <tr>
+              <td>+91 ${escHtml(f.phone)}</td>
+              <td>${escHtml(f.name || '—')}</td>
+              <td>${escHtml([f.district, f.state].filter(Boolean).join(', ') || '—')}</td>
+              <td>${escHtml([f.crops, f.land ? f.land + ' ac' : ''].filter(Boolean).join(' • ') || '—')}</td>
+              <td>${escHtml((f.lang || 'hi').toUpperCase())}</td>
+              <td>${escHtml(f.first_login_at || '')}</td>
+              <td>${escHtml(f.last_login_at || '')}</td>
+              <td>${escHtml(f.login_count || 1)}</td>
+            </tr>
+          `).join('') : '<tr><td colspan="8" style="text-align:center;color:#94A3B8;">No OTP logins recorded yet.</td></tr>';
+        }
+        if (tableEl) tableEl.style.display = 'table';
+        if (csvBtn) csvBtn.style.display = 'inline-flex';
+      } catch (err) {
+        if (metaEl) metaEl.textContent = 'Network error loading farmer logins.';
+      }
+    }
+
+    document.getElementById('btnLoadAdminLogins')?.addEventListener('click', () => loadPrivateFarmerLogins(false));
+    document.getElementById('btnDownloadAdminCsv')?.addEventListener('click', () => loadPrivateFarmerLogins(true));
   </script>
 </body>
 </html>

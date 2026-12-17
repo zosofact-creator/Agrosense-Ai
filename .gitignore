@@ -13,6 +13,10 @@ __pycache__/
 assets/farmers/
 farmer_media.json
 .agro_session_secret
+.agro_admin_key
+data/
+*.db
+*.sqlite*
 
 # Secrets, API keys & local env configs (NEVER commit)
 .env
