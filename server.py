@@ -1261,11 +1261,15 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
 
     def _send_json(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
-        self.send_response(status)
-        self.send_header('Content-Type', 'application/json; charset=utf-8')
-        self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(status)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
 
     def do_OPTIONS(self):
         if not self._is_origin_allowed_for_api():
@@ -1657,13 +1661,10 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
             self.wfile.write(resp_bytes)
-        except Exception as e:
-            err_msg = json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8')
-            self.send_response(500)
-            self.send_header('Content-Type', 'application/json; charset=utf-8')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.end_headers()
-            self.wfile.write(err_msg)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     # === OTP AUTH HANDLERS (REVERSIBLE ON REQUEST) ===
     def handle_send_otp(self):
@@ -2196,6 +2197,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 texts = [str(texts)]
             translated = online_knowledge.translate_texts(texts[:120], target_lang=lang)
             self._send_json(200, {"status": "success", "lang": lang, "translations": translated})
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return
         except Exception:
             self._send_json(500, {"status": "error", "message": "Internal server error"})
 

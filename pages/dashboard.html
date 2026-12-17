@@ -2685,8 +2685,8 @@
             </div>
 
             <div id="trustedFarmersLockBox" class="trusted-farmers-lock-box hidden">
-              <span>🔒 किसान गोपनीयता सुरक्षा • असली किसान फोटो देखने के लिए अपना OTP लॉगिन सत्यापित करें</span>
-              <a href="login.html?next=dashboard.html" class="trusted-farmers-lock-btn">OTP लॉगिन सत्यापित करें</a>
+              <span id="trustedLockMsg">🔒 किसान गोपनीयता सुरक्षा • असली किसान फोटो देखने के लिए अपना OTP लॉगिन सत्यापित करें</span>
+              <a href="login.html?next=dashboard.html" id="trustedLockBtn" class="trusted-farmers-lock-btn">OTP लॉगिन सत्यापित करें</a>
             </div>
 
             <div class="trusted-farmers-footer">
@@ -5465,7 +5465,16 @@
 
         if (ticketResp.status === 401 || ticketResp.status === 403) {
           viewport.style.display = 'none';
-          if (lockBox) lockBox.classList.remove('hidden');
+          if (lockBox) {
+            const curL = (typeof currentLang === 'function' ? currentLang() : (localStorage.getItem('agro_preferred_lang') || 'hi')).split('-')[0].toLowerCase();
+            if (curL === 'en') {
+              const lm = document.getElementById('trustedLockMsg');
+              const lb = document.getElementById('trustedLockBtn');
+              if (lm) lm.textContent = '🔒 Privacy Protected • Verify your OTP login to view real farmer photos';
+              if (lb) lb.textContent = 'Verify OTP Login';
+            }
+            lockBox.classList.remove('hidden');
+          }
           return;
         }
 
