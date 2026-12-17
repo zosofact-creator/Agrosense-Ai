@@ -13,7 +13,7 @@
  *   - falls back to offline.html for any navigation it cannot satisfy
  */
 
-const VERSION = 'v3.9.32';
+const VERSION = 'v3.9.35';
 const SHELL_CACHE = `agrosense-shell-${VERSION}`;
 const ASSET_CACHE = `agrosense-assets-${VERSION}`;
 const FONT_CACHE = 'agrosense-fonts-v1';   // fonts are immutable; keep across versions
@@ -98,7 +98,7 @@ const PRECACHE = [
   './lib/leaflet/leaflet.js',
   './js/data/expert-knowledge.js',
 
-  // avatars & icons
+  // avatars & icons (private farmer media is never precached publicly)
   './assets/avatars/dayal_ji.jpg',
   './assets/avatars/shanti_didi.jpg',
   './assets/icons/icon-192.png',
@@ -204,7 +204,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin === self.location.origin) {
-    if (url.pathname.startsWith('/api/')) {
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/assets/farmers/')) {
       return;
     }
     if (request.headers.has('range') || url.pathname.endsWith('.mp3')) {

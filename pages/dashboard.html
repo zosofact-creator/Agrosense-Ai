@@ -1436,6 +1436,215 @@
       border-color: #CBD5E1;
       color: #0F172A;
     }
+
+    /* Real Trusted Farmers Horizontal Auto-Scroll Showcase (Non-Interactive) */
+    .trusted-farmers-card {
+      background: linear-gradient(145deg, #FFFFFF 0%, #F0FDF4 60%, #FEFCE8 100%);
+      border-radius: 22px;
+      padding: 15px 14px 14px;
+      border: 1.5px solid #BBF7D0;
+      box-shadow: 0 10px 26px -6px rgba(21, 128, 61, 0.16);
+      overflow: hidden;
+    }
+
+    .trusted-farmers-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .trusted-farmers-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .trusted-farmers-shield {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #15803D, #16A34A);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25);
+      flex-shrink: 0;
+    }
+
+    .trusted-farmers-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .trusted-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #16A34A;
+      animation: trustedPulse 1.6s ease-in-out infinite;
+    }
+
+    .trusted-farmers-viewport {
+      width: 100%;
+      overflow: hidden !important;
+      position: relative;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid #DCFCE7;
+      padding: 10px 0;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+    }
+
+    .trusted-farmers-track {
+      display: flex;
+      flex-direction: row;
+      width: max-content;
+      will-change: transform;
+      animation: trustedFarmersHorizontalScroll 22s linear infinite !important;
+      pointer-events: none;
+    }
+
+    .trusted-farmers-group {
+      display: flex;
+      flex-direction: row;
+      gap: 10px;
+      padding-right: 10px;
+      flex-shrink: 0;
+    }
+
+    .trusted-farmer-item {
+      position: relative;
+      width: 148px;
+      height: 198px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #0F172A;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .trusted-farmer-item img,
+    .trusted-farmer-canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 15%;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-user-drag: none;
+    }
+
+    .trusted-farmers-lock-box {
+      padding: 18px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ECFDF5, #F8FAFC);
+      border: 1px dashed #16A34A;
+      text-align: center;
+      color: #14532D;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .trusted-farmers-lock-box.hidden {
+      display: none !important;
+    }
+
+    .trusted-farmers-lock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #15803D;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    @media print {
+      #trustedFarmersSection {
+        display: none !important;
+      }
+    }
+
+    .trusted-farmer-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 20px 8px 7px;
+      background: linear-gradient(to top, rgba(6, 36, 17, 0.92) 0%, rgba(6, 36, 17, 0.55) 65%, transparent 100%);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .trusted-farmer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #86EFAC;
+      letter-spacing: 0.01em;
+    }
+
+    .trusted-farmer-caption {
+      font-size: 10px;
+      font-weight: 600;
+      color: #F8FAFC;
+      opacity: 0.95;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .trusted-farmers-footer {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #166534;
+    }
+
+    @keyframes trustedFarmersHorizontalScroll {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+
+    @keyframes trustedPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
   </style>
 </head>
 
@@ -2359,6 +2568,129 @@
                   👨‍⚕️ कृषि डॉक्टर
                 </button>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Real Trusted Farmers Showcase (Horizontal Auto-Scroll Marquee) -->
+        <section id="trustedFarmersSection" class="trusted-farmers-section animate-slide-up stagger-6" style="padding: 0 var(--space-4); margin-bottom: var(--space-5);">
+          <div class="trusted-farmers-card">
+            <div class="trusted-farmers-header">
+              <div class="trusted-farmers-title-wrap">
+                <div class="trusted-farmers-shield" aria-hidden="true">🌾</div>
+                <div style="min-width: 0;">
+                  <div style="font-size: 13.5px; font-weight: 900; color: #14532D; line-height: 1.2;">हमारे विश्वसनीय किसान साथी</div>
+                  <div style="font-size: 10.5px; font-weight: 700; color: #475569; margin-top: 2px;">सत्यापित भारतीय किसान • असली उपयोगकर्ता</div>
+                </div>
+              </div>
+              <span class="trusted-farmers-live-pill">
+                <span class="trusted-live-dot"></span>
+                <span>सत्यापित समुदाय</span>
+              </span>
+            </div>
+
+            <div class="trusted-farmers-viewport" id="trustedFarmersViewport" aria-label="Trusted Farmers Horizontal Showcase" oncontextmenu="return false;" ondragstart="return false;">
+              <div class="trusted-farmers-track" id="trustedFarmersTrack">
+                <div class="trusted-farmers-group">
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="1" width="296" height="396" aria-label="Trusted AgroSense Farmer 1"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="2" width="296" height="396" aria-label="Trusted AgroSense Farmer 2"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="3" width="296" height="396" aria-label="Trusted AgroSense Farmer 3"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="4" width="296" height="396" aria-label="Trusted AgroSense Farmer 4"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="5" width="296" height="396" aria-label="Trusted AgroSense Farmer 5"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="6" width="296" height="396" aria-label="Trusted AgroSense Farmer 6"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Seamless duplicate loop for continuous automatic horizontal motion -->
+                <div class="trusted-farmers-group" aria-hidden="true">
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="1" width="296" height="396"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="2" width="296" height="396"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="3" width="296" height="396"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="4" width="296" height="396"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="5" width="296" height="396"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                  <div class="trusted-farmer-item">
+                    <canvas class="trusted-farmer-canvas" data-farmer-id="6" width="296" height="396"></canvas>
+                    <div class="trusted-farmer-overlay">
+                      <span class="trusted-farmer-badge">✓ सत्यापित किसान</span>
+                      <span class="trusted-farmer-caption">असली AgroSense साथी</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="trustedFarmersLockBox" class="trusted-farmers-lock-box hidden">
+              <span>🔒 किसान गोपनीयता सुरक्षा • असली किसान फोटो देखने के लिए अपना OTP लॉगिन सत्यापित करें</span>
+              <a href="login.html?next=dashboard.html" class="trusted-farmers-lock-btn">OTP लॉगिन सत्यापित करें</a>
+            </div>
+
+            <div class="trusted-farmers-footer">
+              🤝 भारत के खेतों से सीधा विश्वास • वास्तविक AgroSense AI किसान परिवार
             </div>
           </div>
         </section>
@@ -5069,6 +5401,99 @@
           el.style.transform = 'translateY(0)';
         }, 100 + i * 80);
       });
+
+      initProtectedTrustedFarmers();
+    }
+
+    async function initProtectedTrustedFarmers() {
+      const section = document.getElementById('trustedFarmersSection');
+      const viewport = document.getElementById('trustedFarmersViewport');
+      const lockBox = document.getElementById('trustedFarmersLockBox');
+      if (!section || !viewport) return;
+
+      ['contextmenu', 'dragstart', 'selectstart', 'copy'].forEach((evtName) => {
+        section.addEventListener(evtName, (ev) => ev.preventDefault());
+      });
+
+      if (window.location.protocol === 'file:') {
+        viewport.style.display = 'none';
+        if (lockBox) lockBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const ticketResp = await fetch('/api/trusted-farmers/ticket', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+
+        if (ticketResp.status === 401 || ticketResp.status === 403) {
+          viewport.style.display = 'none';
+          if (lockBox) lockBox.classList.remove('hidden');
+          return;
+        }
+
+        const ticketData = await ticketResp.json();
+        const items = Array.isArray(ticketData?.items) ? ticketData.items : [];
+        if (!items.length) return;
+
+        await Promise.all(items.map(async (item) => {
+          try {
+            const mediaResp = await fetch(item.url, {
+              method: 'GET',
+              credentials: 'same-origin',
+              cache: 'no-store'
+            });
+            if (!mediaResp.ok) return;
+            const blob = await mediaResp.blob();
+            const objUrl = URL.createObjectURL(blob);
+            await new Promise((resolve) => {
+              const img = new Image();
+              img.onload = () => {
+                try {
+                  const canvases = section.querySelectorAll(`canvas.trusted-farmer-canvas[data-farmer-id="${item.id}"]`);
+                  canvases.forEach((canvas) => {
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return;
+                    const cw = canvas.width;
+                    const ch = canvas.height;
+                    const scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+                    const sw = cw / scale;
+                    const sh = ch / scale;
+                    const sx = Math.max(0, (img.naturalWidth - sw) * 0.5);
+                    const sy = Math.max(0, (img.naturalHeight - sh) * 0.15);
+                    ctx.clearRect(0, 0, cw, ch);
+                    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+                    ctx.save();
+                    ctx.globalAlpha = 0.16;
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = '700 13px sans-serif';
+                    ctx.translate(cw * 0.5, ch * 0.42);
+                    ctx.rotate(-0.28);
+                    ctx.textAlign = 'center';
+                    ctx.fillText('AgroSense AI • Protected', 0, 0);
+                    ctx.restore();
+                    canvas.dataset.loaded = '1';
+                  });
+                } finally {
+                  URL.revokeObjectURL(objUrl);
+                  resolve();
+                }
+              };
+              img.onerror = () => {
+                URL.revokeObjectURL(objUrl);
+                resolve();
+              };
+              img.src = objUrl;
+            });
+          } catch (_) {
+            // Silent skip on individual transient failure
+          }
+        }));
+      } catch (_) {
+        // Offline or unreachable backend
+      }
     }
 
     if (document.readyState === 'loading') {

@@ -242,11 +242,166 @@ def _is_allowed_static_path(raw_path):
     if any(p == ".." or p.startswith(".") for p in parts):
         return False
     lower = "/" + "/".join(parts).lower() if parts else "/"
+    # Never expose private farmer showcase photos or vault files via public static paths
+    if lower == "/farmer_media.json" or lower.startswith("/assets/farmers"):
+        return False
     if lower in _PUBLIC_ROOT_FILES:
         return True
     if any(lower.startswith(pref) for pref in _PUBLIC_DIR_PREFIXES):
         return not lower.endswith((".py", ".pyc", ".env", ".key", ".pem", ".log", ".bat", ".vbs"))
     return False
+
+
+_MEDIA_VAULT_LOCK = threading.Lock()
+_MEDIA_VAULT_CACHE = None
+_SESSION_SECRET_LOCK = threading.Lock()
+_SESSION_SECRET_VAL = None
+
+
+def _get_media_session_secret():
+    global _SESSION_SECRET_VAL
+    if _SESSION_SECRET_VAL is not None:
+        return _SESSION_SECRET_VAL
+    with _SESSION_SECRET_LOCK:
+        if _SESSION_SECRET_VAL is not None:
+            return _SESSION_SECRET_VAL
+        env_secret = os.environ.get("AGRO_SESSION_SECRET", "").strip()
+        if len(env_secret) >= 16:
+            _SESSION_SECRET_VAL = env_secret.encode("utf-8")
+            return _SESSION_SECRET_VAL
+        secret_file = os.path.join(ROOT_DIR, ".agro_session_secret")
+        try:
+            if os.path.isfile(secret_file):
+                with open(secret_file, "r", encoding="utf-8") as f:
+                    saved = f.read().strip()
+                if len(saved) >= 32:
+                    _SESSION_SECRET_VAL = saved.encode("utf-8")
+                    return _SESSION_SECRET_VAL
+            generated = secrets.token_hex(32)
+            with open(secret_file, "w", encoding="utf-8") as f:
+                f.write(generated)
+            try:
+                os.chmod(secret_file, 0o600)
+            except Exception:
+                pass
+            _SESSION_SECRET_VAL = generated.encode("utf-8")
+            return _SESSION_SECRET_VAL
+        except Exception:
+            _SESSION_SECRET_VAL = secrets.token_bytes(32)
+            return _SESSION_SECRET_VAL
+
+
+def _load_farmer_media_vault():
+    """Load private trusted farmer media ONLY from server-private sources (never GitHub)."""
+    global _MEDIA_VAULT_CACHE
+    if _MEDIA_VAULT_CACHE:
+        return _MEDIA_VAULT_CACHE
+    with _MEDIA_VAULT_LOCK:
+        if _MEDIA_VAULT_CACHE:
+            return _MEDIA_VAULT_CACHE
+        loaded = {}
+        candidate_files = [
+            "/etc/secrets/farmer_media.json",
+            os.path.join(ROOT_DIR, "farmer_media.json"),
+        ]
+        for path in candidate_files:
+            if os.path.isfile(path):
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        payload = json.load(f)
+                    items = payload.get("items") if isinstance(payload, dict) else None
+                    if isinstance(items, dict):
+                        for pid, entry in items.items():
+                            b64 = (entry or {}).get("data", "")
+                            mime = (entry or {}).get("mime", "image/webp")
+                            if b64:
+                                loaded[str(pid)] = {
+                                    "mime": mime,
+                                    "bytes": base64.b64decode(b64),
+                                }
+                    if loaded:
+                        _MEDIA_VAULT_CACHE = loaded
+                        return _MEDIA_VAULT_CACHE
+                except Exception:
+                    loaded = {}
+
+        env_bundle = os.environ.get("AGRO_FARMER_MEDIA_JSON", "").strip()
+        if env_bundle:
+            try:
+                payload = json.loads(env_bundle)
+                items = payload.get("items") if isinstance(payload, dict) else payload
+                if isinstance(items, dict):
+                    for pid, entry in items.items():
+                        b64 = (entry or {}).get("data", "") if isinstance(entry, dict) else str(entry)
+                        mime = (entry or {}).get("mime", "image/webp") if isinstance(entry, dict) else "image/webp"
+                        if b64:
+                            loaded[str(pid)] = {"mime": mime, "bytes": base64.b64decode(b64)}
+                    if loaded:
+                        _MEDIA_VAULT_CACHE = loaded
+                        return _MEDIA_VAULT_CACHE
+            except Exception:
+                loaded = {}
+
+        for idx in range(1, 7):
+            raw_b64 = os.environ.get(f"AGRO_FARMER_MEDIA_{idx}", "").strip()
+            if raw_b64:
+                try:
+                    loaded[str(idx)] = {"mime": "image/webp", "bytes": base64.b64decode(raw_b64)}
+                except Exception:
+                    pass
+        if loaded:
+            _MEDIA_VAULT_CACHE = loaded
+            return _MEDIA_VAULT_CACHE
+
+        local_dir = os.path.join(ROOT_DIR, "assets", "farmers")
+        for idx in range(1, 7):
+            lp = os.path.join(local_dir, f"farmer_{idx}.jpg")
+            if os.path.isfile(lp):
+                try:
+                    with open(lp, "rb") as f:
+                        loaded[str(idx)] = {"mime": "image/jpeg", "bytes": f.read()}
+                except Exception:
+                    pass
+        if loaded:
+            _MEDIA_VAULT_CACHE = loaded
+        return loaded
+
+
+def _sign_media_session(phone):
+    sid = secrets.token_hex(12)
+    ph = hashlib.sha256(str(phone).encode("utf-8")).hexdigest()[:16]
+    exp = int(time.time()) + 30 * 86400
+    payload = f"{sid}.{ph}.{exp}"
+    sig = hmac.new(_get_media_session_secret(), payload.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+
+def _verify_media_session(cookie_header):
+    if not cookie_header:
+        return None
+    m = re.search(r'(?:^|;\s*)agro_media_sess=([^;]+)', cookie_header)
+    if not m:
+        return None
+    token = m.group(1).strip().strip('"')
+    parts = token.split(".")
+    if len(parts) != 4:
+        return None
+    sid, ph, exp_s, sig = parts
+    try:
+        if int(exp_s) <= int(time.time()):
+            return None
+    except ValueError:
+        return None
+    payload = f"{sid}.{ph}.{exp_s}"
+    expected = hmac.new(_get_media_session_secret(), payload.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected):
+        return None
+    return sid
+
+
+def _sign_farmer_media_ticket(sid, photo_id, exp):
+    msg = f"{sid}:{photo_id}:{exp}".encode("ascii")
+    return hmac.new(_get_media_session_secret(), msg, hashlib.sha256).hexdigest()
 
 _SAPI_LOCK = threading.Lock()
 _EDGE_TTS_SEM = threading.Semaphore(4)
@@ -754,12 +909,16 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         ip = self._get_client_ip()
-        if parsed.path in ('/api/tts', '/api/agro/predictive-risk', '/api/agro/critical-alert', '/api/agro/locate'):
+        if parsed.path in ('/api/tts', '/api/agro/predictive-risk', '/api/agro/critical-alert', '/api/agro/locate', '/api/trusted-farmers/ticket', '/api/trusted-farmers/media'):
             if not _check_rate_limit(ip, 'get_api', 150, 60):
                 self._send_json(429, {"status": "error", "message": "Rate limit exceeded"})
                 return
         if parsed.path == '/api/tts':
             self.handle_tts(parsed.query)
+        elif parsed.path == '/api/trusted-farmers/ticket':
+            self.handle_trusted_farmers_ticket()
+        elif parsed.path == '/api/trusted-farmers/media':
+            self.handle_trusted_farmers_media(parsed.query)
         elif parsed.path == '/api/market/realtime':
             self.handle_realtime_market()
         elif parsed.path == '/api/agro/predictive-risk':
@@ -1180,6 +1339,11 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             # Verification Successful!
             OTP_CACHE.pop(clean_phone, None)
             auth_token = f"agro_auth_{secrets.token_hex(20)}"
+            media_sess = _sign_media_session(clean_phone)
+            xfp = (self.headers.get('X-Forwarded-Proto') or '').split(',')[0].strip().lower()
+            cookie_val = f"agro_media_sess={media_sess}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000"
+            if xfp == 'https':
+                cookie_val += "; Secure"
 
             resp_payload = {
                 "status": "success",
@@ -1191,6 +1355,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
 
             self.send_response(200)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate')
+            self.send_header('Set-Cookie', cookie_val)
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
             self.wfile.write(json.dumps(resp_payload, ensure_ascii=False).encode('utf-8'))
@@ -1198,6 +1364,77 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
         except Exception:
             self._send_json(500, {"status": "error", "message": "Internal server error"})
     # === END OTP AUTH HANDLERS ===
+
+    def handle_trusted_farmers_ticket(self):
+        if not self._is_origin_allowed_for_api():
+            self._send_json(403, {"status": "error", "message": "Cross-origin access denied"})
+            return
+        sid = _verify_media_session(self.headers.get('Cookie', ''))
+        if not sid:
+            self._send_json(401, {"status": "locked", "message": "Authenticated farmer session required"})
+            return
+        vault = _load_farmer_media_vault()
+        if not vault:
+            self._send_json(200, {"status": "empty", "items": []})
+            return
+        exp = int(time.time()) + 90
+        ordered_ids = sorted(vault.keys(), key=lambda k: int(k) if k.isdigit() else 999)
+        items = [
+            {
+                "id": pid,
+                "url": f"/api/trusted-farmers/media?id={pid}&exp={exp}&sig={_sign_farmer_media_ticket(sid, pid, exp)}"
+            }
+            for pid in ordered_ids
+        ]
+        body = json.dumps({"status": "ok", "expires_in": 90, "items": items}, ensure_ascii=False).encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+        self.send_header('Pragma', 'no-cache')
+        self.send_header('X-Robots-Tag', 'noindex, noimageindex')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def handle_trusted_farmers_media(self, query_str):
+        if not self._is_origin_allowed_for_api():
+            self._send_json(403, {"status": "error", "message": "Cross-origin access denied"})
+            return
+        sid = _verify_media_session(self.headers.get('Cookie', ''))
+        if not sid:
+            self._send_json(401, {"status": "locked", "message": "Unauthorized"})
+            return
+        params = parse_qs(query_str)
+        pid = (params.get('id', [''])[0] or '').strip()
+        exp_s = (params.get('exp', [''])[0] or '').strip()
+        sig = (params.get('sig', [''])[0] or '').strip()
+        try:
+            exp = int(exp_s)
+        except ValueError:
+            self._send_json(403, {"status": "error", "message": "Invalid media signature"})
+            return
+        if exp < int(time.time()):
+            self._send_json(403, {"status": "error", "message": "Media ticket expired"})
+            return
+        expected_sig = _sign_farmer_media_ticket(sid, pid, exp)
+        if not hmac.compare_digest(sig, expected_sig):
+            self._send_json(403, {"status": "error", "message": "Invalid media signature"})
+            return
+        vault = _load_farmer_media_vault()
+        entry = vault.get(pid)
+        if not entry:
+            self._send_json(404, {"status": "error", "message": "Media not found"})
+            return
+        img_bytes = entry["bytes"]
+        self.send_response(200)
+        self.send_header('Content-Type', entry.get("mime", "image/webp"))
+        self.send_header('Content-Length', str(len(img_bytes)))
+        self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+        self.send_header('Pragma', 'no-cache')
+        self.send_header('Content-Disposition', 'inline')
+        self.send_header('X-Robots-Tag', 'noindex, noimageindex')
+        self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+        self.end_headers()
+        self.wfile.write(img_bytes)
 
     def handle_predictive_risk(self, query_str):
         try:

@@ -9,6 +9,11 @@ __pycache__/
 .server_*.log
 .debug_*.log
 
+# Private farmer showcase media & server session secrets (NEVER commit to GitHub)
+assets/farmers/
+farmer_media.json
+.agro_session_secret
+
 # Secrets, API keys & local env configs (NEVER commit)
 .env
 .env.*
