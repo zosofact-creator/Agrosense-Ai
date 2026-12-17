@@ -103,8 +103,16 @@
       });
     }
 
+    // Wake backend silently in background on entry without blocking page routing
+    if (location.protocol !== 'file:') {
+      fetch('./api/health', { cache: 'no-store' }).catch(() => {});
+    }
+
     // Secure, synchronous boot routing based on profile & PIN lock state
+    let hasRouted = false;
     function routeApp() {
+      if (hasRouted) return;
+      hasRouted = true;
       const target = bootTarget();
       let destination = 'pages/dashboard.html';
 
@@ -119,14 +127,14 @@
       document.body.style.opacity = '0';
       setTimeout(() => {
         window.location.replace(destination);
-      }, 250);
+      }, 90);
     }
 
-    // Trigger fast, clean transition
+    // Trigger immediate fast transition (zero artificial 1.15s delay)
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => setTimeout(routeApp, 900));
+      document.addEventListener('DOMContentLoaded', () => setTimeout(routeApp, 60));
     } else {
-      setTimeout(routeApp, 900);
+      setTimeout(routeApp, 60);
     }
   </script>
 </body>

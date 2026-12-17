@@ -19,10 +19,13 @@ export function registerServiceWorker() {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (reloadingForUpdate) return;
       reloadingForUpdate = true;
-      // Reload once if an older service worker just got replaced so fresh HTML/JS takes effect immediately
-      if (sessionStorage.getItem('agro_sw_updated_once') !== '1') {
-        sessionStorage.setItem('agro_sw_updated_once', '1');
-        window.location.reload();
+      // Only reload automatically on splash (index.html); never interrupt active user forms/chats
+      const p = (location.pathname || '').split('/').pop() || 'index.html';
+      if (p === 'index.html' || p === '') {
+        if (sessionStorage.getItem('agro_sw_updated_once') !== '1') {
+          sessionStorage.setItem('agro_sw_updated_once', '1');
+          window.location.reload();
+        }
       }
     });
 

@@ -13,7 +13,52 @@ import unicodedata
 import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
-import edge_tts
+
+_LAZY_MOD_LOCK = threading.Lock()
+_EDGE_TTS_MOD = None
+_CV_ANALYZE_FN = None
+_EXPERT_SOLVE_FN = None
+_GEMINI_MOD = None
+
+
+def _get_edge_tts():
+    global _EDGE_TTS_MOD
+    if _EDGE_TTS_MOD is None:
+        with _LAZY_MOD_LOCK:
+            if _EDGE_TTS_MOD is None:
+                import edge_tts as _et
+                _EDGE_TTS_MOD = _et
+    return _EDGE_TTS_MOD
+
+
+def _get_cv_analyze():
+    global _CV_ANALYZE_FN
+    if _CV_ANALYZE_FN is None:
+        with _LAZY_MOD_LOCK:
+            if _CV_ANALYZE_FN is None:
+                from agro_cv import analyze_crop_livestock_image as _fn
+                _CV_ANALYZE_FN = _fn
+    return _CV_ANALYZE_FN
+
+
+def _get_expert_solve():
+    global _EXPERT_SOLVE_FN
+    if _EXPERT_SOLVE_FN is None:
+        with _LAZY_MOD_LOCK:
+            if _EXPERT_SOLVE_FN is None:
+                from agro_expert import solve_query as _fn
+                _EXPERT_SOLVE_FN = _fn
+    return _EXPERT_SOLVE_FN
+
+
+def _get_gemini_expert():
+    global _GEMINI_MOD
+    if _GEMINI_MOD is None:
+        with _LAZY_MOD_LOCK:
+            if _GEMINI_MOD is None:
+                import gemini_expert as _gm
+                _GEMINI_MOD = _gm
+    return _GEMINI_MOD
 
 MAX_BODY_BYTES = 10 * 1024 * 1024  # 10 MB cap to prevent memory DoS
 _RATE_LOCK = threading.Lock()
@@ -435,8 +480,10 @@ def _generate_google_online_tts(text, lang='hi'):
 
 
 async def generate_neural_audio(text, voice, rate="+0%", pitch="+0Hz", timeout=8.5):
+    edge_mod = _get_edge_tts()
+
     async def _stream():
-        communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+        communicate = edge_mod.Communicate(text, voice, rate=rate, pitch=pitch)
         audio_data = b""
         async for chunk in communicate.stream():
             if chunk["type"] == "audio":
@@ -474,10 +521,6 @@ def prewarm_tts_cache():
                 time.sleep(1.0)
         except Exception:
             pass
-
-from agro_cv import analyze_crop_livestock_image
-from agro_expert import solve_query as solve_expert_query
-import gemini_expert
 
 class AgroServerHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -640,11 +683,11 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             # 1. Try Google Gemini LLM first if API key is provided
             result = None
             if api_key and len(str(api_key).strip()) > 10:
-                result = gemini_expert.query_gemini_expert(query, persona=persona, lang=lang, history=history, api_key=api_key)
+                result = _get_gemini_expert().query_gemini_expert(query, persona=persona, lang=lang, history=history, api_key=api_key)
 
             # 2. Fallback seamlessly to local expert engine if Gemini not configured or failed
             if not result:
-                result = solve_expert_query(query, lang=lang, persona_id=persona, context=context)
+                result = _get_expert_solve()(query, lang=lang, persona_id=persona, context=context)
                 if not result.get('source'):
                     result['source'] = 'autonomous_knowledge_engine'
 
@@ -694,7 +737,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             else:
                 img_bytes = body
 
-            result = analyze_crop_livestock_image(img_bytes, selected_kingdom=kingdom, crop_hint=hint, gemini_api_key=gemini_key)
+            result = _get_cv_analyze()(img_bytes, selected_kingdom=kingdom, crop_hint=hint, gemini_api_key=gemini_key)
 
             resp_bytes = json.dumps(result, ensure_ascii=False).encode('utf-8')
             self.send_response(200)
@@ -1531,10 +1574,23 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(resp_bytes)
 
+def _background_warm_startup():
+    """Warm heavy libraries & core audio after port bind so HTTP health/pages respond immediately."""
+    try:
+        time.sleep(0.8)
+        _get_edge_tts()
+        _get_expert_solve()
+        _get_gemini_expert()
+        _get_cv_analyze()
+        prewarm_tts_cache()
+    except Exception:
+        pass
+
+
 def run_server(port=8080):
-    threading.Thread(target=prewarm_tts_cache, daemon=True).start()
     server = ThreadingHTTPServer(('0.0.0.0', port), AgroServerHandler)
-    print(f"[AgroServer] Running on http://localhost:{port} with 100% Human Neural TTS Engine...")
+    print(f"[AgroServer] Listening on http://0.0.0.0:{port} (instant-bind mode)...", flush=True)
+    threading.Thread(target=_background_warm_startup, daemon=True).start()
     server.serve_forever()
 
 if __name__ == '__main__':

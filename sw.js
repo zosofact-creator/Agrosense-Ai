@@ -13,7 +13,7 @@
  *   - falls back to offline.html for any navigation it cannot satisfy
  */
 
-const VERSION = 'v3.9.31';
+const VERSION = 'v3.9.32';
 const SHELL_CACHE = `agrosense-shell-${VERSION}`;
 const ASSET_CACHE = `agrosense-assets-${VERSION}`;
 const FONT_CACHE = 'agrosense-fonts-v1';   // fonts are immutable; keep across versions
@@ -67,6 +67,7 @@ const PRECACHE = [
   './js/core/nav.js',
   './js/core/auth.js',
   './js/core/sw-register.js',
+  './js/core/translator.js',
 
   // api
   './js/api/net.js',
@@ -212,7 +213,7 @@ self.addEventListener('fetch', (event) => {
     }
     // Always try network first for app code/styles/manifests so updates apply on first open
     if (/\.(js|css|json|html)$/i.test(url.pathname)) {
-      event.respondWith(networkFirstAsset(request, ASSET_CACHE));
+      event.respondWith(networkFirstAsset(request, ASSET_CACHE, event));
       return;
     }
     event.respondWith(staleWhileRevalidate(request, ASSET_CACHE));
@@ -220,37 +221,56 @@ self.addEventListener('fetch', (event) => {
   // Anything else (e.g. wa.me) goes straight to the network.
 });
 
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(() => resolve(null), ms));
+}
+
 /**
- * App shell: try network first when online, fall back to cached shell or offline fallback.
+ * App shell: serve fresh page quickly when online; if server is sleeping/slow (>1.8s),
+ * return cached page immediately while letting the wake-up fetch complete in background.
  */
 async function handleNavigation(event) {
   const { request } = event;
   const shellCache = await caches.open(SHELL_CACHE);
   const assetCache = await caches.open(ASSET_CACHE);
 
-  // 1. If network is available, try fetching the fresh page first
-  try {
-    const preloaded = await event.preloadResponse;
-    const response = preloaded || await fetch(request);
-    if (response && response.ok) {
-      shellCache.put(stripQuery(request), response.clone());
-      return response;
-    }
-  } catch {
-    // Network failed or offline — fall through to cache matching
-  }
-
-  // 2. Check exact request match in SHELL_CACHE or ASSET_CACHE
   const cached = (await shellCache.match(request, { ignoreSearch: true }))
     || (await assetCache.match(request, { ignoreSearch: true }));
+
+  const bgNetwork = (async () => {
+    try {
+      const preloaded = await event.preloadResponse;
+      if (preloaded && preloaded.ok) {
+        shellCache.put(stripQuery(request), preloaded.clone());
+        return preloaded;
+      }
+      const response = await fetch(request);
+      if (response && response.ok) {
+        shellCache.put(stripQuery(request), response.clone());
+        return response;
+      }
+    } catch {
+      // Network slow/sleeping or offline
+    }
+    return null;
+  })();
+
+  if (typeof event.waitUntil === 'function') {
+    event.waitUntil(bgNetwork);
+  }
+
+  const fresh = cached
+    ? await Promise.race([bgNetwork, sleepMs(1800)])
+    : await Promise.race([bgNetwork, sleepMs(35000)]);
+  if (fresh) return fresh;
   if (cached) return cached;
 
-  // 3. Fallback to cached dashboard or index page before showing offline screen
+  // Fallback to cached dashboard or index page before showing offline screen
   const appShellFallback = (await shellCache.match('./pages/dashboard.html'))
     || (await shellCache.match('./index.html'));
   if (appShellFallback) return appShellFallback;
 
-  // 4. Final fallback: offline screen
+  // Final fallback: offline screen
   return (await shellCache.match('./offline.html'))
     || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
 }
@@ -306,19 +326,31 @@ async function cacheFirst(request, cacheName) {
   }
 }
 
-async function networkFirstAsset(request, cacheName) {
+async function networkFirstAsset(request, cacheName, event = null) {
   const cache = await caches.open(cacheName);
   const shell = await caches.open(SHELL_CACHE);
-  try {
-    const response = await fetch(request, { cache: 'no-cache' });
-    if (response && response.ok) {
-      cache.put(request, response.clone());
-      return response;
-    }
-  } catch {
-    // Offline fallback below
-  }
   const cached = (await cache.match(request)) || (await shell.match(request));
+  const bgFetch = (async () => {
+    try {
+      const response = await fetch(request, { cache: 'no-cache' });
+      if (response && response.ok) {
+        cache.put(request, response.clone());
+        return response;
+      }
+    } catch {
+      // Offline fallback
+    }
+    return null;
+  })();
+
+  if (event && typeof event.waitUntil === 'function') {
+    event.waitUntil(bgFetch);
+  }
+
+  const fresh = cached
+    ? await Promise.race([bgFetch, sleepMs(900)])
+    : await Promise.race([bgFetch, sleepMs(25000)]);
+  if (fresh) return fresh;
   return cached || new Response('', { status: 504, statusText: 'Offline' });
 }
 
