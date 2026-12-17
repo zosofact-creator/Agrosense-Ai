@@ -1167,6 +1167,7 @@
       btnText.textContent = _trLogin('verifying');
 
       let verified = false;
+      let serverVerified = false;
       let token = `local_${Date.now()}`;
       try {
         const apiEndpoint = (window.location.protocol === 'file:') ? 'http://127.0.0.1:8080/api/auth/verify-otp' : '/api/auth/verify-otp';
@@ -1187,6 +1188,7 @@
         const data = await resp.json();
         if (resp.ok && data.status === 'success') {
           verified = true;
+          serverVerified = true;
           token = data.token || token;
         } else if (resp.status >= 400 && resp.status < 500 && otp !== currentOtpReceived) {
           isVerifyingOtp = false;
@@ -1229,6 +1231,20 @@
         localStorage.setItem('agro_auth_phone', currentPhone);
         localStorage.setItem('agro_auth_token', token);
         localStorage.setItem('agro_preferred_lang', langVal);
+        if (serverVerified) {
+          localStorage.setItem('agro_profile_synced_v', 'v3.9.40');
+        } else {
+          fetch('/api/auth/sync-profile', {
+            method: 'POST',
+            credentials: 'same-origin',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              phone: currentPhone,
+              profile: { name: fullName, district: districtVal, state: stateVal, crops: cropVal, land: landVal, lang: langVal }
+            })
+          }).then((r) => { if (r.ok) localStorage.setItem('agro_profile_synced_v', 'v3.9.40'); }).catch(() => {});
+        }
         await setLanguage(langVal);
         await saveProfile({
           name: fullName,

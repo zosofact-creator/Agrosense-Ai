@@ -1291,7 +1291,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
 
         ip = self._get_client_ip()
         parsed = urlparse(self.path)
-        if parsed.path in ('/api/auth/send-otp', '/api/auth/verify-otp'):
+        if parsed.path in ('/api/auth/send-otp', '/api/auth/verify-otp', '/api/auth/sync-profile'):
             if not _check_rate_limit(ip, 'auth', 20, 60):
                 self._send_json(429, {"status": "error", "message": "Too many auth requests. Please try later."})
                 return
@@ -1316,6 +1316,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.handle_send_otp()
         elif parsed.path == '/api/auth/verify-otp':
             self.handle_verify_otp()
+        elif parsed.path == '/api/auth/sync-profile':
+            self.handle_sync_profile()
         elif parsed.path == '/api/agro/translate':
             self.handle_translate_post()
         elif parsed.path == '/api/tts':
@@ -1908,6 +1910,34 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
         except Exception:
             self._send_json(500, {"status": "error", "message": "Internal server error"})
     # === END OTP AUTH HANDLERS ===
+
+    def handle_sync_profile(self):
+        """Record returning or onboarded farmer profile cleanly into encrypted durable storage."""
+        try:
+            content_length = int(self.headers.get('Content-Length', 0))
+            if content_length <= 0:
+                self._send_json(400, {"status": "error", "message": "Empty body"})
+                return
+            data = json.loads(self.rfile.read(content_length).decode('utf-8'))
+            raw_phone = str(data.get('phone', '')).strip()
+            clean_phone = re.sub(r'[^\d]', '', raw_phone)
+            if clean_phone.startswith('91') and len(clean_phone) == 12:
+                clean_phone = clean_phone[2:]
+            elif clean_phone.startswith('0') and len(clean_phone) == 11:
+                clean_phone = clean_phone[1:]
+            if len(clean_phone) != 10 or clean_phone[0] not in '6789':
+                self._send_json(400, {"status": "error", "message": "Valid 10-digit Indian phone required"})
+                return
+            prof = data.get('profile') if isinstance(data.get('profile'), dict) else {}
+            _record_verified_login(
+                clean_phone,
+                prof,
+                self._get_client_ip(),
+                self.headers.get('User-Agent', ''),
+            )
+            self._send_json(200, {"status": "ok", "synced": True})
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Sync failed"})
 
     def handle_admin_logins(self, query_str):
         if not self._is_origin_allowed_for_api():

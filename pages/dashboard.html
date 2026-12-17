@@ -5403,6 +5403,41 @@
       });
 
       initProtectedTrustedFarmers();
+      syncReturningFarmerProfileOnce();
+    }
+
+    async function syncReturningFarmerProfileOnce() {
+      if (window.location.protocol === 'file:') return;
+      try {
+        if (localStorage.getItem('agro_profile_synced_v') === 'v3.9.40') return;
+        let p = null;
+        try {
+          if (typeof getProfile === 'function') p = await getProfile();
+        } catch (_) {}
+        const rawPhone = String(p?.phone || localStorage.getItem('agro_auth_phone') || localStorage.getItem('agro_user_phone') || '').replace(/\D/g, '');
+        const cleanPhone = rawPhone.length >= 10 ? rawPhone.slice(-10) : '';
+        if (!/^[6-9]\d{9}$/.test(cleanPhone)) return;
+        const payload = {
+          phone: cleanPhone,
+          profile: {
+            name: String(p?.name || localStorage.getItem('agro_user_name') || '').trim(),
+            district: String(p?.district || p?.village || localStorage.getItem('agro_user_district') || '').trim(),
+            state: String(p?.state || localStorage.getItem('agro_user_state') || '').trim(),
+            crops: String(p?.crops || localStorage.getItem('agro_user_crops') || '').trim(),
+            land: String(p?.land || localStorage.getItem('agro_user_land') || '').trim(),
+            lang: String(p?.lang || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase()
+          }
+        };
+        const resp = await fetch('/api/auth/sync-profile', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (resp.ok) {
+          localStorage.setItem('agro_profile_synced_v', 'v3.9.40');
+        }
+      } catch (_) {}
     }
 
     async function initProtectedTrustedFarmers() {

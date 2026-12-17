@@ -447,6 +447,22 @@
         localStorage.setItem('agro_user_crops', cropsStr);
         localStorage.setItem('agro_lang', selectedLang);
 
+        if (window.location.protocol !== 'file:') {
+          const cleanMob = String(phone || '').replace(/\D/g, '').slice(-10);
+          if (/^[6-9]\d{9}$/.test(cleanMob)) {
+            fetch('/api/auth/sync-profile', {
+              method: 'POST',
+              credentials: 'same-origin',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                phone: cleanMob,
+                profile: { name, state, district: district || village, crops: cropsStr, land: String(land), lang: selectedLang }
+              })
+            }).then((r) => { if (r.ok) localStorage.setItem('agro_profile_synced_v', 'v3.9.40'); }).catch(() => {});
+          }
+        }
+
         toast('Onboarding completed! Welcome to AgroSense AI 🎉');
         setTimeout(() => {
           window.location.replace('dashboard.html');
