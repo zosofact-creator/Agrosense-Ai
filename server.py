@@ -562,6 +562,67 @@ def _upsert_login_row_locked(conn, item):
     )
 
 
+def _derive_vault_keys():
+    master = _get_admin_key().encode("utf-8")
+    enc_k = hmac.new(master, b"agrosense-logins-enc-v1", hashlib.sha256).digest()
+    mac_k = hmac.new(master, b"agrosense-logins-mac-v1", hashlib.sha256).digest()
+    return enc_k, mac_k
+
+
+def _vault_ctr_xor(enc_k, nonce, data_bytes):
+    out = bytearray(len(data_bytes))
+    block_idx = 0
+    pos = 0
+    while pos < len(data_bytes):
+        ks = hashlib.sha256(enc_k + nonce + block_idx.to_bytes(4, "big")).digest()
+        chunk = data_bytes[pos:pos + 32]
+        for j, b in enumerate(chunk):
+            out[pos + j] = b ^ ks[j]
+        pos += len(chunk)
+        block_idx += 1
+    return bytes(out)
+
+
+def _encrypt_logins_vault(payload_obj):
+    enc_k, mac_k = _derive_vault_keys()
+    nonce = secrets.token_bytes(16)
+    pt = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ct = _vault_ctr_xor(enc_k, nonce, pt)
+    mac = hmac.new(mac_k, b"enc-v1:" + nonce + ct, hashlib.sha256).hexdigest()
+    return {
+        "v": "enc-v1",
+        "nonce": nonce.hex(),
+        "ct": base64.b64encode(ct).decode("ascii"),
+        "mac": mac,
+        "updated_at": payload_obj.get("updated_at", ""),
+    }
+
+
+def _decrypt_logins_vault(parsed):
+    if not isinstance(parsed, dict):
+        return None
+    if parsed.get("v") == "enc-v1":
+        try:
+            enc_k, mac_k = _derive_vault_keys()
+            nonce = bytes.fromhex(str(parsed.get("nonce", "")))
+            ct = base64.b64decode(str(parsed.get("ct", "")))
+            mac = str(parsed.get("mac", ""))
+            expected = hmac.new(mac_k, b"enc-v1:" + nonce + ct, hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(mac, expected):
+                print("[LOGIN VAULT MAC MISMATCH]")
+                return None
+            pt = _vault_ctr_xor(enc_k, nonce, ct)
+            inner = json.loads(pt.decode("utf-8"))
+            if isinstance(inner, dict) and isinstance(inner.get("farmers"), list):
+                return inner["farmers"]
+        except Exception as err:
+            print(f"[LOGIN VAULT DECRYPT ERROR]: {err}")
+        return None
+    if isinstance(parsed.get("farmers"), list):
+        return parsed["farmers"]
+    return None
+
+
 def _pull_logins_from_cloud(force=False):
     global _LOGINS_CLOUD_PULLED
     if _LOGINS_CLOUD_PULLED and not force:
@@ -588,8 +649,7 @@ def _pull_logins_from_cloud(force=False):
             fobj = (gdata.get("files") or {}).get("farmer_logins.json")
             if fobj and fobj.get("content"):
                 parsed = json.loads(fobj["content"])
-                if isinstance(parsed, dict) and isinstance(parsed.get("farmers"), list):
-                    remote_items = parsed["farmers"]
+                remote_items = _decrypt_logins_vault(parsed)
         except Exception as err:
             print(f"[LOGIN GIST PULL ERROR]: {err}")
     elif supa_url and supa_key:
@@ -634,15 +694,14 @@ def _push_logins_to_cloud_async(snapshot_items):
         import urllib.request
         if gist_id and gh_tok:
             try:
-                content_str = json.dumps(
+                encrypted_envelope = _encrypt_logins_vault(
                     {
                         "updated_at": _ist_now_str(),
                         "total_farmers": len(snapshot_items),
                         "farmers": snapshot_items,
-                    },
-                    ensure_ascii=False,
-                    indent=2,
+                    }
                 )
+                content_str = json.dumps(encrypted_envelope, ensure_ascii=False, indent=2)
                 payload = json.dumps(
                     {"files": {"farmer_logins.json": {"content": content_str}}},
                     ensure_ascii=False,
