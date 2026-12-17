@@ -486,6 +486,8 @@ def _connect_logins_db():
 
 
 def _cloud_login_storage_mode():
+    if os.environ.get("DATABASE_URL", "").strip():
+        return "postgres_encrypted+sqlite"
     if os.environ.get("AGRO_LOGINS_GIST_ID", "").strip() and os.environ.get("AGRO_LOGINS_GITHUB_TOKEN", "").strip():
         return "github_gist+sqlite"
     if os.environ.get("SUPABASE_URL", "").strip() and os.environ.get("SUPABASE_SERVICE_KEY", "").strip():
@@ -623,17 +625,65 @@ def _decrypt_logins_vault(parsed):
     return None
 
 
+def _connect_pg_logins():
+    db_url = os.environ.get("DATABASE_URL", "").strip()
+    if not db_url:
+        return None
+    if db_url.startswith("postgres://"):
+        db_url = "postgresql://" + db_url[len("postgres://"):]
+    import psycopg
+    conn = psycopg.connect(db_url, connect_timeout=6)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS farmer_logins_vault (
+                phone_hash TEXT PRIMARY KEY,
+                enc_blob TEXT NOT NULL,
+                last_login_at TEXT NOT NULL
+            )
+            """
+        )
+    conn.commit()
+    return conn
+
+
 def _pull_logins_from_cloud(force=False):
     global _LOGINS_CLOUD_PULLED
     if _LOGINS_CLOUD_PULLED and not force:
         return
+    db_url = os.environ.get("DATABASE_URL", "").strip()
     gist_id = os.environ.get("AGRO_LOGINS_GIST_ID", "").strip()
     gh_tok = os.environ.get("AGRO_LOGINS_GITHUB_TOKEN", "").strip()
     supa_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
     supa_key = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
 
     remote_items = None
-    if gist_id and gh_tok:
+    if db_url:
+        pg_conn = None
+        try:
+            pg_conn = _connect_pg_logins()
+            if pg_conn is not None:
+                with pg_conn.cursor() as cur:
+                    cur.execute("SELECT enc_blob FROM farmer_logins_vault ORDER BY last_login_at DESC")
+                    rows = cur.fetchall()
+                extracted = []
+                for (blob_s,) in rows:
+                    try:
+                        dec = _decrypt_logins_vault(json.loads(blob_s))
+                        if dec:
+                            extracted.extend(dec)
+                    except Exception:
+                        pass
+                remote_items = extracted
+        except Exception as err:
+            print(f"[LOGIN PG PULL ERROR]: {err}")
+        finally:
+            if pg_conn is not None:
+                try:
+                    pg_conn.close()
+                except Exception:
+                    pass
+    elif gist_id and gh_tok:
         try:
             import urllib.request
             req = urllib.request.Request(
@@ -683,15 +733,54 @@ def _pull_logins_from_cloud(force=False):
 
 
 def _push_logins_to_cloud_async(snapshot_items):
+    db_url = os.environ.get("DATABASE_URL", "").strip()
     gist_id = os.environ.get("AGRO_LOGINS_GIST_ID", "").strip()
     gh_tok = os.environ.get("AGRO_LOGINS_GITHUB_TOKEN", "").strip()
     supa_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
     supa_key = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
-    if not ((gist_id and gh_tok) or (supa_url and supa_key)):
+    if not (db_url or (gist_id and gh_tok) or (supa_url and supa_key)):
         return
 
     def _worker():
         import urllib.request
+        if db_url:
+            pg_conn = None
+            try:
+                pg_conn = _connect_pg_logins()
+                if pg_conn is not None:
+                    with pg_conn.cursor() as cur:
+                        for item in snapshot_items:
+                            ph = hmac.new(
+                                _get_admin_key().encode("utf-8"),
+                                str(item.get("phone", "")).encode("utf-8"),
+                                hashlib.sha256,
+                            ).hexdigest()
+                            enc_blob = json.dumps(
+                                _encrypt_logins_vault({
+                                    "updated_at": _ist_now_str(),
+                                    "farmers": [item],
+                                }),
+                                ensure_ascii=False,
+                            )
+                            cur.execute(
+                                """
+                                INSERT INTO farmer_logins_vault (phone_hash, enc_blob, last_login_at)
+                                VALUES (%s, %s, %s)
+                                ON CONFLICT (phone_hash) DO UPDATE SET
+                                    enc_blob = EXCLUDED.enc_blob,
+                                    last_login_at = EXCLUDED.last_login_at
+                                """,
+                                (ph, enc_blob, str(item.get("last_login_at", ""))),
+                            )
+                    pg_conn.commit()
+            except Exception as err:
+                print(f"[LOGIN PG PUSH ERROR]: {err}")
+            finally:
+                if pg_conn is not None:
+                    try:
+                        pg_conn.close()
+                    except Exception:
+                        pass
         if gist_id and gh_tok:
             try:
                 encrypted_envelope = _encrypt_logins_vault(
