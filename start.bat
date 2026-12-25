@@ -1,5 +1,6 @@
 @echo off
 title AgroSense AI - Neural Voice & App Server
+cd /d "%~dp0"
 echo.
 echo ========================================================
 echo   🌾 AgroSense AI — Har Fasal Mein Saath

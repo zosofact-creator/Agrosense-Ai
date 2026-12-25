@@ -6,7 +6,8 @@ Set WshShell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 
 Dim projectDir, pythonwPath
-projectDir = "c:\Users\bichu\Downloads\agrosense-ai"
+' The folder this file sits in, so the project can live anywhere.
+projectDir = fso.GetParentFolderName(WScript.ScriptFullName)
 WshShell.CurrentDirectory = projectDir
 
 pythonwPath = "C:\Python314\pythonw.exe"

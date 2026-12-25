@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(python tools/make_icons.py)"
-    ]
-  }
-}
