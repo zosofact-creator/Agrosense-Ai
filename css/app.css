@@ -3225,7 +3225,8 @@ body {
   }
 }
 
-/* Dynamic Native Mobile Status Bar */
+/* The clock, signal and battery drawn at the top of the phone frame on a computer.
+   A real phone already has its own, so it is hidden there (rule below). */
 .mobile-status-bar {
   display: flex;
   align-items: center;
@@ -3238,6 +3239,12 @@ body {
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   user-select: none;
   z-index: 500;
+}
+
+@media (max-width: 480px) {
+  .mobile-status-bar {
+    display: none;
+  }
 }
 
 .status-time {
