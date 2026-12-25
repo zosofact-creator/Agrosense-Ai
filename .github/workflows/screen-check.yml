@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: after }
       - uses: actions/checkout@v4
-        with: { path: before, ref: main }
+        with: { path: before, ref: 754e9c1ca82db2707aed4e1a4d137d7732f92a13 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: after/requirements.txt }
       - uses: actions/setup-node@v4
