@@ -3,13 +3,14 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="AgroSense AI">
   <meta name="theme-color" content="#15803D">
   <title>AgroSense AI — Market Connect</title>
+  <meta name="description" content="Sample mandi prices, a weight and income calculator, and government schemes.">
   <link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="../manifest.json">
@@ -672,7 +673,7 @@
             <div style="font-size: 11px; color: #A7F3D0; margin-top: 2px;">बिना दलाल, सीधा APMC मंडी भाव व खरीदार</div>
           </div>
           <span style="font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: var(--radius-full); border: 1px solid rgba(255,255,255,0.25);">
-            🟢 14 मंडियां लाइव
+            नमूना भाव / Sample rates
           </span>
         </div>
       </div>
@@ -689,13 +690,14 @@
       </div>
 
       <div class="market-tabs">
-        <div class="m-tab active" id="tabPrices">Live Prices</div>
+        <div class="m-tab active" id="tabPrices">Mandi Prices</div>
         <div class="m-tab" id="tabSell">Sell Produce</div>
         <div class="m-tab" id="tabSchemes">Govt Schemes</div>
       </div>
 
       <!-- Prices Tab -->
       <div id="contentPrices">
+        <div data-demo="prices" style="margin: var(--space-3) var(--space-4) 0"></div>
         <!-- Live Market Outbreak & Disease Surveillance Radar Section -->
         <div class="disease-radar-box" id="diseaseRadarSection">
           <div class="radar-header-bar">
@@ -727,10 +729,10 @@
           <div style="display:flex; justify-content:space-between; align-items:center; padding: 0 var(--space-4) 8px;">
             <div style="display:flex; align-items:center; gap:6px;">
               <span style="font-size:1.1rem;">📊</span>
-              <strong style="font-size:var(--text-sm); color:var(--deep-charcoal);">आज के प्रमुख मंडी भाव (Key Mandi Rates)</strong>
+              <strong style="font-size:var(--text-sm); color:var(--deep-charcoal);">प्रमुख मंडी भाव (Key Mandi Rates)</strong>
             </div>
             <span style="font-size:0.68rem; font-weight:700; color:#2D6A4F; background:#E8F5E9; padding:2px 8px; border-radius:12px; display:inline-flex; align-items:center; gap:4px;">
-              <span style="width:6px; height:6px; background:#2D8B46; border-radius:50%; display:inline-block;"></span> लाइव APMC
+              नमूना भाव
             </span>
           </div>
 
@@ -821,7 +823,7 @@
             <div class="realtime-kg-title-row">
               <h3 class="realtime-kg-title">
                 <span>⚡</span>
-                <span>लाइव प्रति किलोग्राम भाव (Live Per-KG Real Mandi Rates)</span>
+                <span>प्रति किलोग्राम भाव (Per-KG Mandi Rates)</span>
               </h3>
               <button type="button" class="btn-refresh-feed" id="btnRefreshRealtime" title="ताज़ा भाव अपडेट करें">
                 <span class="refresh-icon">🔄</span> ताज़ा भाव लें / Refresh Feed
@@ -829,7 +831,7 @@
             </div>
             <div class="realtime-kg-meta">
               <span class="live-feed-beacon">
-                <span class="beacon-dot"></span> 100% लाइव APMC मंडी फीड
+                नमूना भाव, लाइव नहीं (Sample, not live)
               </span>
               <span style="font-weight:700; color:#1B4332;">
                 1 क्विंटल (Quintal) = 100 किलोग्राम (Kg)
@@ -861,7 +863,7 @@
               <span>किसान वजन व कमाई कैलकुलेटर (Kg ➔ ₹ Calculator)</span>
             </div>
             <p class="kg-calc-desc">
-              अपनी फसल का वजन दर्ज करें और लाइव APMC भाव अनुसार तुरंत थोक व खुदरा भुगतान जानें।
+              अपनी फसल का वजन दर्ज करें और नमूना भाव अनुसार तुरंत थोक व खुदरा भुगतान जानें।
             </p>
 
             <div class="kg-calc-grid">
@@ -900,7 +902,7 @@
         </section>
 
         <div style="padding: var(--space-3) var(--space-4) 0;">
-          <input type="text" id="marketSearch" class="form-input" placeholder="Search crop or mandi (e.g. Potato, Wheat, Tomato, आलू)..." style="border-radius:var(--radius-full); height:42px;">
+          <input aria-label="Search crop or mandi (e.g. Potato, Wheat, Tomato, आलू)..." type="text" id="marketSearch" class="form-input" placeholder="Search crop or mandi (e.g. Potato, Wheat, Tomato, आलू)..." style="border-radius:var(--radius-full); height:42px;">
         </div>
         <div class="filter-scroll" id="filterScroll">
           <div class="filter-pill active" data-filter="All">All / सभी</div>
@@ -916,6 +918,7 @@
       <!-- Sell Tab -->
       <div id="contentSell" class="sell-form">
         <h3 class="section-title" style="margin-bottom:var(--space-3);">List your produce for direct buyers</h3>
+        <div data-demo="sell"></div>
 
         <input type="file" id="cropFileInput" accept="image/*" style="display:none;">
 
@@ -924,24 +927,24 @@
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
             <circle cx="12" cy="13" r="4" />
           </svg>
-          <span style="font-weight:700;" id="uploadTitle">📷 Take/Upload Photo for AI Quality Grade</span>
-          <span style="font-size:11px; opacity:0.8;" id="uploadSub">Grade A+ certified produce sells 15% faster!</span>
+          <span style="font-weight:700;" id="uploadTitle">📷 Add a photo of your produce</span>
+          <span style="font-size:11px; opacity:0.8;" id="uploadSub">A clear photo helps a buyer decide.</span>
           <div id="qualityResultContainer" style="display:none;"></div>
         </div>
 
         <form id="sellProduceForm">
           <div class="form-group" style="margin-bottom: var(--space-4);">
-            <label class="form-label">Crop / Commodity Name</label>
+            <label for="sellCrop" class="form-label">Crop / Commodity Name</label>
             <input type="text" id="sellCrop" class="form-input" placeholder="e.g. Potato / आलू, Wheat / गेहूं" required>
           </div>
 
           <div class="grid-2 gap-3" style="margin-bottom: var(--space-4);">
             <div class="form-group">
-              <label class="form-label">Quantity</label>
+              <label for="sellQty" class="form-label">Quantity</label>
               <input type="number" id="sellQty" class="form-input" placeholder="50" required>
             </div>
             <div class="form-group">
-              <label class="form-label">Unit</label>
+              <label for="sellUnit" class="form-label">Unit</label>
               <select id="sellUnit" class="form-input form-select">
                 <option value="Quintal (q)">Quintal (q)</option>
                 <option value="Ton (t)">Ton (t)</option>
@@ -952,7 +955,7 @@
           </div>
 
           <div class="form-group" style="margin-bottom: var(--space-5);">
-            <label class="form-label">Asking Price (₹ per unit)</label>
+            <label for="sellPrice" class="form-label">Asking Price (₹ per unit)</label>
             <input type="number" id="sellPrice" class="form-input" placeholder="1450" required>
           </div>
 
@@ -1594,7 +1597,7 @@
 
             realtimeKgItems = data.items;
             if (timeEl) {
-              timeEl.textContent = `अपडेटेड: ${data.time || new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+              timeEl.textContent = data.is_sample ? 'बेचने से पहले मंडी से भाव पूछें' : `अपडेटेड: ${data.time}`;
             }
             renderKgGrid(changedId, flashType);
             populateCalculatorCropOptions();
@@ -1602,14 +1605,14 @@
             renderMarketPrices(document.getElementById('marketSearch')?.value || '');
 
             if (isManual && typeof toast === 'function') {
-              toast('⚡ ताज़ा लाइव APMC मंडी भाव लोड हो गए!', 'success');
+              toast('नमूना मंडी भाव लोड हो गए।', 'info');
             }
           }
         }
       } catch (err) {
         console.warn('Realtime feed fetch fallback:', err);
         if (timeEl) {
-          timeEl.textContent = `अपडेटेड: ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+          timeEl.textContent = 'बेचने से पहले मंडी से भाव पूछें';
         }
       } finally {
         if (btn) {
@@ -2052,17 +2055,8 @@
       fileInput.addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) {
           const file = e.target.files[0];
-          document.getElementById('uploadTitle').textContent = '✅ Photo Uploaded: ' + file.name;
-          document.getElementById('uploadSub').textContent = 'AI Quality Analysis Complete!';
-          
-          const resultDiv = document.getElementById('qualityResultContainer');
-          resultDiv.style.display = 'block';
-          resultDiv.innerHTML = `
-            <div class="quality-badge">
-              🌟 Grade A+ Certified (96% Purity) • Premium Market Rate +15%
-            </div>
-          `;
-          toast('AI Quality Check: Grade A+ certified produce!', 'success');
+          document.getElementById('uploadTitle').textContent = '✅ Photo added: ' + file.name;
+          document.getElementById('uploadSub').textContent = 'Automatic quality grading is not available yet.';
         }
       });
 
@@ -2084,11 +2078,11 @@
         };
 
         await put('produce', record);
-        toast(`Produce Listed Successfully: ${qty} ${unit} of ${crop} at ₹${price}/${unit}`, 'success');
+        toast(`Saved on this phone: ${qty} ${unit} of ${crop} at ₹${price}/${unit}`, 'success');
         e.target.reset();
         
-        document.getElementById('uploadTitle').textContent = '📷 Take/Upload Photo for AI Quality Grade';
-        document.getElementById('uploadSub').textContent = 'Grade A+ certified produce sells 15% faster!';
+        document.getElementById('uploadTitle').textContent = '📷 Add a photo of your produce';
+        document.getElementById('uploadSub').textContent = 'A clear photo helps a buyer decide.';
         document.getElementById('qualityResultContainer').style.display = 'none';
 
         loadUserListings();

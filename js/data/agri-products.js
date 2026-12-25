@@ -437,7 +437,8 @@ export function placeFarmOrder(orderDetails) {
     expectedDelivery: '24-48 घंटे (सीधे खेत पर)',
     hub: orderDetails.hub || `AgroSense क्षेत्रीय हब (${orderDetails.district || 'भारत'})`,
     driverName: 'सुनील शर्मा (AgroSense फील्ड एजेंट)',
-    driverPhone: '+91 98112 40880',
+    driverPhone: '',
+    isDemo: true,
     vehicleNo: 'AGRO-VAN-4521 (Agro-Express वैन)',
     deliveryOtp,
     farmer: {
@@ -520,7 +521,7 @@ export function getOrderById(orderId) {
 
 export function generateWhatsAppOrderMessage(order) {
   const itemsText = order.items.map(item => `• ${item.title_hi || item.title} (${item.packSize}) x ${item.qty} = ₹${item.price * item.qty}`).join('\n');
-  return `🌾 *AgroSense AI — किसान ऑर्डर पुष्टि* 🌾\n` +
+  return `*AgroSense AI — डेमो ऑर्डर (असली डिलीवरी नहीं)*\n` +
          `━━━━━━━━━━━━━━━━━━━━\n` +
          `📋 *ऑर्डर ID:* ${order.orderId}\n` +
          `📄 *इनवॉइस:* ${order.invoiceId || 'INV-2026-89421'}\n` +
@@ -530,7 +531,7 @@ export function generateWhatsAppOrderMessage(order) {
          `🛒 *ऑर्डर किए गए उत्पाद:*\n${itemsText}\n` +
          `━━━━━━━━━━━━━━━━━━━━\n` +
          `💰 *कुल देय राशि:* ₹${order.totalAmount} (${order.paymentMethod === 'COD' ? 'कैश ऑन डिलीवरी' : 'UPI'})\n` +
-         `🚚 *डिलीवरी एजेंट:* ${order.driverName || 'सुनील शर्मा'} (${order.driverPhone || '+91 94310 88219'})\n` +
+         `🚚 *डिलीवरी एजेंट:* ${order.driverName || 'सुनील शर्मा'}\n` +
          `🛡️ *डिलीवरी OTP:* ${order.deliveryOtp || '4821'}\n` +
          `🚚 *अपेक्षित डिलीवरी:* 24 से 48 घंटे में सीधे खेत तक निःशुल्क\n` +
          `🛡️ 100% असली सीलबंद CIBRC प्रमाणित उत्पाद\n` +

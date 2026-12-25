@@ -3,13 +3,14 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="AgroSense AI">
   <meta name="theme-color" content="#15803D">
   <title>AgroSense AI — Dayal Ji (कृषि सहायक)</title>
+  <meta name="description" content="Ask farming questions by text or voice in your own language.">
   <link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="../manifest.json">
@@ -613,10 +614,10 @@
           </a>
           <div class="pill-group" style="display:inline-flex; background:rgba(45,80,22,0.08); padding:2px; border-radius:var(--radius-full);">
             <button type="button" id="btnChatVoiceFemale" title="Switch to Shanti Didi (Female Voice)" style="border:none; padding:3px 9px; border-radius:var(--radius-full); font-size:11.5px; font-weight:600; cursor:pointer; background:var(--earth-green); color:#fff; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
-              <img src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> शांति दीदी
+              <img alt="शांति दीदी" src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> शांति दीदी
             </button>
             <button type="button" id="btnChatVoiceMale" title="Switch to Dayal Ji (Male Voice)" style="border:none; padding:3px 9px; border-radius:var(--radius-full); font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:var(--deep-charcoal); transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
-              <img src="../assets/avatars/dayal_ji.jpg" onerror="this.onerror=null; this.src='../assets/avatars/dayal_ji.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> दयाल जी
+              <img alt="दयाल जी" src="../assets/avatars/dayal_ji.jpg" onerror="this.onerror=null; this.src='../assets/avatars/dayal_ji.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> दयाल जी
             </button>
           </div>
         </div>
@@ -703,7 +704,7 @@
         </div>
 
         <form id="chatForm" style="display:flex; gap:8px; width:100%;">
-          <input type="text" class="chat-input" id="chatInput" placeholder="सवाल पूछें या माइक दबाकर बोलें...">
+          <input aria-label="सवाल पूछें या माइक दबाकर बोलें..." type="text" class="chat-input" id="chatInput" placeholder="सवाल पूछें या माइक दबाकर बोलें...">
           <button type="button" class="mic-btn" id="micBtn" aria-label="Voice input">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
@@ -1393,8 +1394,6 @@
               query: cleanInput,
               persona: isM ? 'dayal_ji' : 'shanti_didi',
               lang: turnDetectedLang || userLangCode || 'hi',
-              api_key: geminiKey,
-              apiKey: geminiKey,
               history: recentHistory,
               turns_count: turnsCount,
               active_topic: chatActiveTopic,

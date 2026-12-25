@@ -3,22 +3,19 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="AgroSense AI">
   <meta name="theme-color" content="#15803D">
   <title>AgroSense AI — Universal Disease Scanner (पौधे एवं पशु रोग जांच)</title>
+  <meta name="description" content="Check a photo of a crop or animal for signs of disease.">
   <link rel="icon" type="image/png" href="../assets/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="../manifest.json">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
-
-  <!-- TensorFlow.js & MobileNet (Non-blocking Progressive Enhancement) -->
-  <script async defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
-  <script async defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@latest"></script>
 
   <style>
     .scanner-view {
@@ -2112,7 +2109,7 @@
 
           <!-- Instant Disease & Symptom Search -->
           <div class="scanner-search-box">
-            <input type="text" id="universalSearchInput" class="scanner-search-input" placeholder="🔍 रोग, फसल, पशु या लक्षण खोजें (उदा: गेहूं, लंपी, FMD, पछेती, mastitis, blast)...">
+            <input aria-label="🔍 रोग, फसल, पशु या लक्षण खोजें (उदा: गेहूं, लंपी, FMD, पछेती, mastitis, blast)..." type="text" id="universalSearchInput" class="scanner-search-input" placeholder="🔍 रोग, फसल, पशु या लक्षण खोजें (उदा: गेहूं, लंपी, FMD, पछेती, mastitis, blast)...">
             <span id="searchCountBadge" class="search-count-badge">62 रोग उपलब्ध</span>
           </div>
 
@@ -2175,7 +2172,7 @@
                 <canvas id="companionAvatarCanvas" class="talking-avatar-canvas" width="160" height="180" style="width:96px; height:104px;"></canvas>
                 <button type="button" class="avatar-expand-btn" id="btnExpandStudioCall" title="फुलस्क्रीन स्टूडियो कॉल">⛶</button>
                 <div class="avatar-name-badge" id="avatarNameBadge">
-                  <img id="avatarNameBadgeImg" src="../assets/avatars/shanti_didi.jpg" style="width:14px; height:14px; border-radius:50%; object-fit:cover;">
+                  <img alt="शांति दीदी" id="avatarNameBadgeImg" src="../assets/avatars/shanti_didi.jpg" style="width:14px; height:14px; border-radius:50%; object-fit:cover;">
                   <span id="avatarNameLabel">शान्ति दीदी</span>
                 </div>
               </div>
@@ -2184,10 +2181,10 @@
               </div>
               <div class="avatar-persona-switcher">
                 <button type="button" class="avatar-switch-btn active" id="btnPersonaFemale" title="शांति दीदी">
-                  <img src="../assets/avatars/shanti_didi.jpg" style="width:14px; height:14px; border-radius:50%; object-fit:cover;"> दीदी
+                  <img alt="शांति दीदी" src="../assets/avatars/shanti_didi.jpg" style="width:14px; height:14px; border-radius:50%; object-fit:cover;"> दीदी
                 </button>
                 <button type="button" class="avatar-switch-btn" id="btnPersonaMale" title="दयाल जी">
-                  <img src="../assets/avatars/dayal_ji.jpg" style="width:14px; height:14px; border-radius:50%; object-fit:cover;"> दयाल जी
+                  <img alt="दयाल जी" src="../assets/avatars/dayal_ji.jpg" style="width:14px; height:14px; border-radius:50%; object-fit:cover;"> दयाल जी
                 </button>
               </div>
             </div>
@@ -2510,6 +2507,7 @@
             <span style="font-size:10px; font-weight:800; background:#DCFCE7; color:#15803D; padding:3px 8px; border-radius:10px; border:1px solid #86EFAC; white-space:nowrap;">100% असली सीलबंद</span>
           </div>
 
+          <div data-demo="shop"></div>
           <div id="prescribedProductsList" style="display:flex; flex-direction:column; gap:10px;">
             <!-- Rendered dynamically by renderPrescribedProducts() -->
           </div>
@@ -3059,7 +3057,7 @@
                     <span>🌡️ तापमान (Temperature):</span>
                     <span id="simTempDisplay">15°C</span>
                   </div>
-                  <input type="range" id="simTempSlider" min="5" max="45" value="15" step="1" style="width:100%; accent-color:#0284C7;" oninput="updateMicroclimateSimulation()">
+                  <input type="range" id="simTempSlider" aria-label="तापमान" min="5" max="45" value="15" step="1" style="width:100%; accent-color:#0284C7;" oninput="updateMicroclimateSimulation()">
                 </div>
 
                 <div>
@@ -3067,7 +3065,7 @@
                     <span>💧 आपेक्षिक आर्द्रता (Humidity):</span>
                     <span id="simRhDisplay">90% RH</span>
                   </div>
-                  <input type="range" id="simRhSlider" min="20" max="100" value="90" step="1" style="width:100%; accent-color:#0284C7;" oninput="updateMicroclimateSimulation()">
+                  <input type="range" id="simRhSlider" aria-label="नमी" min="20" max="100" value="90" step="1" style="width:100%; accent-color:#0284C7;" oninput="updateMicroclimateSimulation()">
                 </div>
 
                 <div>
@@ -3075,7 +3073,7 @@
                     <span>🍃 पत्ती गीलापन / ओस (Leaf Wetness):</span>
                     <span id="simWetDisplay">6 घंटे</span>
                   </div>
-                  <input type="range" id="simWetSlider" min="0" max="24" value="6" step="1" style="width:100%; accent-color:#0284C7;" oninput="updateMicroclimateSimulation()">
+                  <input type="range" id="simWetSlider" aria-label="पत्ती गीली रहने के घंटे" min="0" max="24" value="6" step="1" style="width:100%; accent-color:#0284C7;" oninput="updateMicroclimateSimulation()">
                 </div>
               </div>
 
@@ -3106,12 +3104,13 @@
 
           <!-- PANE 4: ICAR Official Laboratory Diagnostic Certificate -->
           <div class="pathology-pane" id="paneCertificate">
+            <div data-demo="certificate"></div>
             <div class="taxonomy-card" style="border: 2px solid #15803D; background:#F0FDF4;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <div style="font-size:13px; font-weight:900; color:#14532D; display:flex; align-items:center; gap:6px;">
-                  <span>🏛️</span> ICAR आधिकारिक लैब प्रमाण-पत्र
+                  <span>📄</span> नमूना जांच प्रमाण-पत्र (Sample certificate)
                 </div>
-                <span style="font-size:10px; background:#22C55E; color:#fff; font-weight:800; padding:2px 8px; border-radius:10px;">ISO 17025 Certified</span>
+                <span style="font-size:10px; background:#22C55E; color:#fff; font-weight:800; padding:2px 8px; border-radius:10px;">DEMO</span>
               </div>
 
               <table class="taxonomy-table">
@@ -3368,7 +3367,7 @@
       <!-- Search row -->
       <div class="sieve-search-row">
         <span style="font-size:16px;">🔍</span>
-        <input type="text" id="sieveSearchInput" class="sieve-input" placeholder="फसल, रोग, वैज्ञानिक नाम या लक्षण से खोजें (उदा: गेहूँ, रतुआ, गलघोंटू, मोज़ेक, डाउनी)...">
+        <input aria-label="फसल, रोग, वैज्ञानिक नाम या लक्षण से खोजें (उदा: गेहूँ, रतुआ, गलघोंटू, मोज़ेक, डाउनी)..." type="text" id="sieveSearchInput" class="sieve-input" placeholder="फसल, रोग, वैज्ञानिक नाम या लक्षण से खोजें (उदा: गेहूँ, रतुआ, गलघोंटू, मोज़ेक, डाउनी)...">
       </div>
 
       <!-- Sector Chips Scroll -->
@@ -3485,6 +3484,7 @@
             <span style="font-size:12px; font-weight:800; color:#334155;">चुने गए उत्पाद (<span id="cartItemCountLbl">0</span>)</span>
             <button type="button" onclick="emptyCart()" style="background:none; border:none; font-size:10.5px; color:#EF4444; font-weight:700; cursor:pointer;">पूरा कार्ट खाली करें</button>
           </div>
+          <div data-demo="shop"></div>
           <div id="cartItemsList" style="display:flex; flex-direction:column; gap:8px;">
             <!-- Dynamically populated -->
           </div>
@@ -3523,25 +3523,25 @@
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
             <div>
-              <label style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">किसान का नाम *</label>
+              <label for="orderFarmerName" style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">किसान का नाम *</label>
               <input type="text" id="orderFarmerName" placeholder="नाम लिखें" style="width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; font-size:12px; font-weight:600;" value="राम सिंह">
             </div>
             <div>
-              <label style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">मोबाइल नंबर *</label>
+              <label for="orderFarmerPhone" style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">मोबाइल नंबर *</label>
               <input type="tel" id="orderFarmerPhone" placeholder="10 अंक का मोबाइल" style="width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; font-size:12px; font-weight:600;" value="9876543210">
             </div>
           </div>
           <div style="margin-bottom:8px;">
-            <label style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">गाँव / खेत का पता व पोस्ट ऑफिस *</label>
+            <label for="orderFarmerVillage" style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">गाँव / खेत का पता व पोस्ट ऑफिस *</label>
             <input type="text" id="orderFarmerVillage" placeholder="उदा. ग्राम- रामपुर, पोस्ट- कनकपुर, जिला- पटना" style="width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; font-size:12px; font-weight:600;" value="ग्राम- रामपुर, पोस्ट- कनकपुर, जिला- पटना">
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <div>
-              <label style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">पिन कोड (Pin Code) *</label>
+              <label for="orderFarmerPincode" style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">पिन कोड (Pin Code) *</label>
               <input type="text" id="orderFarmerPincode" placeholder="उदा. 801503" style="width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; font-size:12px; font-weight:600;" value="801503">
             </div>
             <div>
-              <label style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">भुगतान का तरीका</label>
+              <label for="orderPaymentMethod" style="font-size:10.5px; font-weight:700; color:#475569; display:block; margin-bottom:2px;">भुगतान का तरीका</label>
               <select id="orderPaymentMethod" onchange="handlePaymentMethodChange(this.value)" style="width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; font-size:11.5px; font-weight:700; background:#F8FAFC;">
                 <option value="COD">📦 कैश ऑन डिलीवरी (COD)</option>
                 <option value="UPI">📱 UPI / QR कोड (PhonePe / GPay)</option>
@@ -3594,9 +3594,11 @@
           <div style="display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; background:#DCFCE7; border-radius:50%; font-size:24px; border:2px solid #86EFAC; margin-bottom:6px;">
             ✅
           </div>
-          <div style="font-size:16px; font-weight:900; color:#14532D;">ऑर्डर बुक हो गया! खेत पर डिलीवरी शुरू</div>
-          <div style="font-size:11px; color:#64748B;">ऑर्डर ID: <strong id="confirmedOrderId" style="font-family:monospace; color:#15803D;">#AGRO-2026-XXXX</strong> • 24 घंटे में खेत पर डिलीवरी</div>
+          <div style="font-size:16px; font-weight:900; color:#14532D;">डेमो ऑर्डर बन गया</div>
+          <div style="font-size:11px; color:#64748B;">ऑर्डर ID: <strong id="confirmedOrderId" style="font-family:monospace; color:#15803D;">#AGRO-2026-XXXX</strong> • असली ऑर्डर नहीं</div>
         </div>
+
+        <div data-demo="shop"></div>
 
         <!-- 3 Interactive Sub-tabs Navigation -->
         <div class="order-subtabs-row">
@@ -3625,7 +3627,7 @@
                   <div style="font-size:10px; color:#15803D; font-weight:700;" id="trackVehicleNo">वाहन: BR-01-GA-4521 (Agro-Express)</div>
                 </div>
               </div>
-              <a href="tel:+919431088219" style="text-decoration:none; background:#22C55E; color:#FFFFFF; font-size:11px; font-weight:800; padding:6px 10px; border-radius:8px; display:flex; align-items:center; gap:4px;">
+              <a href="tel:18001801551" style="text-decoration:none; background:#22C55E; color:#FFFFFF; font-size:11px; font-weight:800; padding:6px 10px; border-radius:8px; display:flex; align-items:center; gap:4px;">
                 <span>📞 कॉल</span>
               </a>
             </div>
@@ -3825,7 +3827,6 @@
     let isFlashOn = false;
     let videoStream = null;
     let currentFacingMode = 'environment';
-    let aiModel = null;
     let currentKingdom = 'crop';
     let currentCategory = 'all';
     let selectedDiseaseKey = 'wheat_yellow_rust';
@@ -4030,17 +4031,6 @@
       const contentActive = document.getElementById(`content${activeKey}`);
       if (contentActive) contentActive.style.display = 'block';
     };
-
-    async function loadModel() {
-      try {
-        if (window.mobilenet) {
-          aiModel = await window.mobilenet.load();
-          console.log('[UniversalScanner] Neural model initialized');
-        }
-      } catch (err) {
-        console.warn('AI inference fallback active');
-      }
-    }
 
     async function startCamera() {
       try {
@@ -6070,7 +6060,6 @@
       renderCategoryPills('crop');
       renderDiseaseChips(filterDiseases('crop', 'all'));
       startCamera();
-      loadModel();
 
       // Initialize Prescribed Products for initial selected disease & Cart State
       renderPrescribedProducts(selectedDiseaseKey);
@@ -6167,17 +6156,6 @@
 
       document.getElementById('btnStudioGestureExplain')?.addEventListener('click', () => {
         studioAvatar?.startSpeaking('रोग का सही समय पर पता चलना और जैविक व सटीक दवा का छिड़काव फसल को 100% बचा लेता है।');
-      });
-
-      // Gallery File Input
-      document.getElementById('galleryInput')?.addEventListener('change', function (e) {
-        if (e.target.files && e.target.files[0]) {
-          const reader = new FileReader();
-          reader.onload = function (evt) {
-            processCapturedImage(evt.target.result);
-          };
-          reader.readAsDataURL(e.target.files[0]);
-        }
       });
 
       // Audio Readout for Diagnosis (Natural Human Voice: Dayal Ji / Shanti Didi)

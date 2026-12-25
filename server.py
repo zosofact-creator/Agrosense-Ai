@@ -69,6 +69,12 @@ _PUBLIC_ROOT_FILES = {
 }
 _PUBLIC_DIR_PREFIXES = ("/pages/", "/css/", "/js/", "/assets/", "/lib/")
 
+# Android and iOS read these to check that the installed app belongs to this site.
+_PUBLIC_WELL_KNOWN = {
+    "/.well-known/assetlinks.json",
+    "/.well-known/apple-app-site-association",
+}
+
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 try:
     os.chdir(ROOT_DIR)
@@ -238,6 +244,8 @@ def _check_rate_limit(ip, bucket, limit, window_sec=60):
 
 def _is_allowed_static_path(raw_path):
     clean = unquote(raw_path.split("?", 1)[0]).replace("\\", "/")
+    if clean in _PUBLIC_WELL_KNOWN:
+        return True
     parts = [p for p in clean.split("/") if p]
     if any(p == ".." or p.startswith(".") for p in parts):
         return False
@@ -1201,6 +1209,12 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT_DIR, **kwargs)
 
+    def guess_type(self, path):
+        # iOS only accepts this file as JSON, and it has no extension to guess from.
+        if str(path).endswith("apple-app-site-association"):
+            return "application/json"
+        return super().guess_type(path)
+
     def address_string(self):
         # Prevent 2-second Windows DNS reverse lookup timeout
         return self.client_address[0]
@@ -1522,9 +1536,9 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 self.wfile.write(f.read())
         except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
             pass
-        except Exception as e:
+        except Exception:
             try:
-                self.send_error(500, str(e))
+                self.send_error(500, "Could not read the audio file")
             except Exception:
                 pass
 
@@ -1543,8 +1557,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
             self.wfile.write(resp_bytes)
-        except Exception as e:
-            self.send_error(500, str(e))
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_gemini_key_status(self):
         # Never expose key prefixes/suffixes publicly; report boolean readiness only
@@ -2158,8 +2172,8 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
             self.wfile.write(resp_bytes)
-        except Exception as e:
-            self.send_error(500, str(e))
+        except Exception:
+            self._send_json(500, {"status": "error", "message": "Internal server error"})
 
     def handle_critical_alert(self, query_str):
         try:
@@ -2422,7 +2436,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
         filter_district = params.get('district', [''])[0].strip().lower()
         filter_category = params.get('category', [''])[0].strip().lower()
         
-        # Unified APMC + GoI CACP MSP Feed (22+ verified commodities shared with agro_expert)
+        # Fixed price table shared with agro_expert. Set is_sample to False only when a real feed replaces it.
         base_items = online_knowledge.build_realtime_market_items()
 
         # Apply optional filters
@@ -2434,11 +2448,12 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
 
         data = {
             "status": "success",
-            "source": "Agmarknet APMC & GoI CACP Official MSP Feed",
+            "source": "Sample reference prices (not a live mandi feed)",
+            "is_sample": True,
             "time": now_time,
             "date": now_date,
             "total_commodities": len(filtered_items),
-            "enam_integrated": True,
+            "enam_integrated": False,
             "items": filtered_items
         }
 

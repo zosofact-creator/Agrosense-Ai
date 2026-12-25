@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1842,7 +1842,7 @@
         <div class="kisan-search-wrapper animate-slide-down">
           <div class="kisan-search-box">
             <span class="search-lens-icon">🔍</span>
-            <input type="text" id="kisanSearchInput" class="kisan-search-input" placeholder="फसल, बीमारी, मंडी भाव या दवा खोजें..." autocomplete="off">
+            <input aria-label="फसल, बीमारी, मंडी भाव या दवा खोजें..." type="text" id="kisanSearchInput" class="kisan-search-input" placeholder="फसल, बीमारी, मंडी भाव या दवा खोजें..." autocomplete="off">
             <button type="button" class="voice-search-mic-btn" id="voiceSearchMicBtn" title="आवाज़ से खोजें" onclick="triggerKisanVoiceSearch()">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
@@ -1913,13 +1913,12 @@
         <div class="mandi-ticker-wrap animate-slide-up">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; padding:0 2px;">
             <span style="font-size:11px; font-weight:800; color:#1E293B; display:flex; align-items:center; gap:4px;">
-              <span style="width:6px; height:6px; border-radius:50%; background:#10B981; display:inline-block;"></span>
-              लाइव एपीएमसी मंडी भाव (Live Mandi Rates)
+              मंडी भाव: नमूना (Sample Mandi Rates)
             </span>
             <span onclick="navigateTo('market')" style="font-size:10.5px; font-weight:700; color:#15803D; cursor:pointer;">पूरा बाज़ार →</span>
           </div>
           <div class="mandi-ticker-scroll" id="mandiTickerScroll">
-            <!-- Populated dynamically with 100% Real APMC Feeds from /api/market/realtime -->
+            <!-- Filled from the sample price table at /api/market/realtime -->
             <div class="mandi-pill-card" onclick="navigateTo('market')">
               <div class="mandi-pill-name">🌾 गेहूं (शरबती)</div>
               <div class="mandi-pill-price">₹2,780 <span style="font-size:10px; color:#64748B;">/क्विंटल</span></div>
@@ -2045,10 +2044,10 @@
               </span>
               <div class="pill-group" style="display: inline-flex; background: #fff; padding: 2px; border-radius: var(--radius-full); border: 1px solid rgba(0,0,0,0.08);">
                 <button type="button" id="btnVoiceFemale" class="btn-pill active" style="font-size: 11px; padding: 3px 10px; border-radius: var(--radius-full); border: none; cursor: pointer; font-weight: 600; background: var(--earth-green); color: #fff; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;">
-                  <img src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1.5px solid #22C55E; box-shadow: 0 1px 3px rgba(0,0,0,0.15);"> शांति दीदी
+                  <img alt="शांति दीदी" src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1.5px solid #22C55E; box-shadow: 0 1px 3px rgba(0,0,0,0.15);"> शांति दीदी
                 </button>
                 <button type="button" id="btnVoiceMale" class="btn-pill" style="font-size: 11px; padding: 3px 10px; border-radius: var(--radius-full); border: none; cursor: pointer; font-weight: 600; background: transparent; color: var(--deep-charcoal); transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;">
-                  <img src="../assets/avatars/dayal_ji.jpg" onerror="this.onerror=null; this.src='../assets/avatars/dayal_ji.jpg';" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1.5px solid #22C55E; box-shadow: 0 1px 3px rgba(0,0,0,0.15);"> दयाल जी
+                  <img alt="दयाल जी" src="../assets/avatars/dayal_ji.jpg" onerror="this.onerror=null; this.src='../assets/avatars/dayal_ji.jpg';" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1.5px solid #22C55E; box-shadow: 0 1px 3px rgba(0,0,0,0.15);"> दयाल जी
                 </button>
               </div>
             </div>
@@ -2137,9 +2136,9 @@
                 <div class="hero-action-text">
                   <div class="title">
                     <span>खेत पर डॉक्टर बुलाएं (Doorstep Doctor)</span>
-                    <span style="background: #FDE047; color: #78350F; font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 10px;">₹49 मात्र</span>
+                    <span style="background: #FDE047; color: #78350F; font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 10px;">डेमो</span>
                   </div>
-                  <p class="subtitle">15-20 मिनट में आगमन • फसल व पशु विशेषज्ञ • Blinkit लाइव ट्रैकिंग</p>
+                  <p class="subtitle">देखें कि खेत पर डॉक्टर बुलाने की सेवा कैसे काम करेगी</p>
                 </div>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="flex-shrink:0;">
                   <path d="M9 18l6-6-6-6" />
@@ -2283,10 +2282,10 @@
               <div style="min-width: 0; flex: 1;">
                 <div style="display: flex; align-items: center; gap: 6px;">
                   <h3 style="margin: 0; font-size: 14px; font-weight: 800; color: #1E293B; letter-spacing: -0.2px; white-space: nowrap;">समुदाय अलर्ट (Alerts)</h3>
-                  <span class="live-beacon-chip" style="font-size: 9px; padding: 1px 6px; flex-shrink: 0;">● LIVE 50km</span>
+                  <span class="demo-badge" style="flex-shrink: 0;">नमूना</span>
                 </div>
                 <div style="font-size: 10.5px; color: #64748B; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                  निकटतम सक्रिय रोग प्रकोप (ICAR डेटा)
+                  नमूना रोग प्रकोप, असली रिपोर्ट नहीं
                 </div>
               </div>
             </div>
@@ -2296,6 +2295,8 @@
               <button type="button" class="view-btn" id="btnViewList" title="सूची देखें">📋 सूची</button>
             </div>
           </div>
+
+          <div data-demo="outbreaks"></div>
 
           <!-- Severity Filter Bar -->
           <div class="outbreak-filter-bar">
@@ -2360,7 +2361,7 @@
 
             <div class="grid-2 gap-3" style="margin-bottom: var(--space-3);">
               <div>
-                <label style="font-size: 11px; font-weight: 700; color: var(--deep-charcoal);">फसल चुनें (Crop)</label>
+                <label for="calcCropSelect" style="font-size: 11px; font-weight: 700; color: var(--deep-charcoal);">फसल चुनें (Crop)</label>
                 <select id="calcCropSelect" class="form-input form-select" style="height: 38px; font-size: 12px; margin-top: 4px; border-radius: 10px; border: 1.5px solid #CBD5E1;">
                   <option value="wheat">🌾 गेहूं (Wheat)</option>
                   <option value="rice">🌾 धान (Rice / Paddy)</option>
@@ -2371,10 +2372,10 @@
                 </select>
               </div>
               <div>
-                <label style="font-size: 11px; font-weight: 700; color: var(--deep-charcoal);">खेत का क्षेत्रफल (Land Area)</label>
+                <label for="calcAreaInput" style="font-size: 11px; font-weight: 700; color: var(--deep-charcoal);">खेत का क्षेत्रफल (Land Area)</label>
                 <div class="flex gap-1" style="margin-top: 4px;">
                   <input type="number" id="calcAreaInput" class="form-input" value="1" min="0.25" max="100" step="0.25" style="height: 38px; font-size: 12px; width: 60%; border-radius: 10px; border: 1.5px solid #CBD5E1;">
-                  <select id="calcUnitSelect" class="form-input form-select" style="height: 38px; font-size: 12px; width: 40%; padding: 0 4px; border-radius: 10px; border: 1.5px solid #CBD5E1;">
+                  <select id="calcUnitSelect" aria-label="क्षेत्रफल की इकाई" class="form-input form-select" style="height: 38px; font-size: 12px; width: 40%; padding: 0 4px; border-radius: 10px; border: 1.5px solid #CBD5E1;">
                     <option value="acre">एकड़ (Acre)</option>
                     <option value="bigha">बीघा (Bigha)</option>
                     <option value="ha">हेक्टेयर (Ha)</option>
@@ -2424,9 +2425,9 @@
             <div class="telemetry-header">
               <div class="telemetry-title">
                 <span>🛰️</span>
-                <span>उपग्रह स्वास्थ्य (Sentinel-2 Telemetry & Open-Meteo)</span>
+                <span>खेत का हाल (Weather: Open-Meteo)</span>
               </div>
-              <span class="telemetry-badge" id="telemetrySyncBadge">● 100% लाइव उपग्रह</span>
+              <span class="telemetry-badge" id="telemetrySyncBadge">लाइव मौसम, नमूना NDVI</span>
             </div>
             <div class="telemetry-grid">
               <div class="telemetry-metric">
@@ -2865,11 +2866,11 @@
               </div>
             </div>
             <div class="form-group" style="margin-bottom: var(--space-3);">
-              <label class="form-label" style="font-size: 11px;">विवरण (Item / Activity)</label>
+              <label for="ledgerTitle" class="form-label" style="font-size: 11px;">विवरण (Item / Activity)</label>
               <input type="text" id="ledgerTitle" class="form-input" placeholder="उदा. यूरिया खाद, ट्रैक्टर जुताई, धान बिक्री" required style="height: 38px; font-size: 12px;">
             </div>
             <div class="form-group" style="margin-bottom: var(--space-4);">
-              <label class="form-label" style="font-size: 11px;">रकम (Amount ₹)</label>
+              <label for="ledgerAmount" class="form-label" style="font-size: 11px;">रकम (Amount ₹)</label>
               <input type="number" id="ledgerAmount" class="form-input" placeholder="2500" required style="height: 38px; font-size: 12px;">
             </div>
             <button type="submit" class="btn btn-primary btn-full" style="font-weight: 700;">💾 बही-खाता में सुरक्षित करें</button>
@@ -3849,8 +3850,8 @@
           const tNow = data.time || new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
           const curL = (currentLang() || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].toLowerCase();
           timeEl.textContent = curL === 'en'
-            ? `100% Live Data Active • Satellite & APMC Sync (${tNow})`
-            : `100% रीयल-टाइम डेटा सक्रिय • उपग्रह व APMC सिंक (${tNow})`;
+            ? `Live weather • Sample mandi rates (${tNow})`
+            : `लाइव मौसम • नमूना मंडी भाव (${tNow})`;
         }
       } catch (err) {
         console.warn('Realtime market fetch note:', err);

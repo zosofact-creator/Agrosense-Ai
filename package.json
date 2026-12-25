@@ -1,7 +1,7 @@
 {
   "name": "agrosense-ai",
-  "version": "2.4.0",
-  "description": "AgroSense AI — Production Indian Agricultural & Veterinary Healthcare SuperApp",
+  "version": "3.10.0",
+  "description": "AgroSense AI — Farming assistant for Indian farmers, in 13 languages",
   "private": true,
   "scripts": {
     "start": "python server.py",

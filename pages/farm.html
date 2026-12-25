@@ -3,8 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgroSense AI — Farm Management</title>
+  <meta name="description" content="Your farm, soil and field records.">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
   <style>
@@ -75,12 +76,12 @@
           <h3 style="margin-bottom:var(--space-2); font-size:var(--text-base);">Add New Field / नया खेत जोड़ें</h3>
           <form id="addFieldForm">
             <div class="grid-2 gap-2" style="margin-bottom:var(--space-2);">
-              <input type="text" id="fieldName" class="form-input" placeholder="खेत (Plot 1)" required>
-              <input type="number" step="0.1" id="fieldArea" class="form-input" placeholder="रकबा (Acres)" required>
+              <input aria-label="खेत (Plot 1)" type="text" id="fieldName" class="form-input" placeholder="खेत (Plot 1)" required>
+              <input aria-label="रकबा (Acres)" type="number" step="0.1" id="fieldArea" class="form-input" placeholder="रकबा (Acres)" required>
             </div>
             <div class="grid-2 gap-2" style="margin-bottom:var(--space-3);">
-              <input type="text" id="fieldCrop" class="form-input" placeholder="फसल (Crop)" required>
-              <select id="fieldSoil" class="form-input form-select">
+              <input aria-label="फसल (Crop)" type="text" id="fieldCrop" class="form-input" placeholder="फसल (Crop)" required>
+              <select id="fieldSoil" aria-label="मिट्टी का प्रकार" class="form-input form-select">
                 <option>Alluvial / जलोढ़</option>
                 <option>Clay / चिकनी</option>
                 <option>Sandy / बलुई</option>

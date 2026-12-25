@@ -5,7 +5,7 @@
  * `showToast` copy and the `<style>` block that used to be pasted into each file.
  */
 
-import { initI18n, applyTranslations, t, currentLang, SPEECH_LOCALE, setLanguage, LANGUAGES, LANGUAGE_WELCOME_VOICE } from '../core/i18n.js';
+import { initI18n, applyTranslations, onLanguageChange, t, currentLang, SPEECH_LOCALE, setLanguage, LANGUAGES, LANGUAGE_WELCOME_VOICE } from '../core/i18n.js';
 import { getProfile, setSetting, getSetting } from '../core/store.js';
 import { registerServiceWorker, watchConnection } from '../core/sw-register.js';
 import { renderBottomNav, renderDesktopNav, initHeader, bindNavLinks, currentRoute, navigateTo } from '../core/nav.js';
@@ -52,6 +52,8 @@ export async function boot({
   enableGlobalShortcuts();
 
   applyTranslations();
+  mountDemoNotices();
+  onLanguageChange(() => mountDemoNotices());
   const activeLangId = (currentLang() || localStorage.getItem('agro_preferred_lang') || 'hi').split('-')[0].trim().toLowerCase();
   const pName = (window.location.pathname || '').split('/').pop() || '';
   if (activeLangId !== 'hi' && pName && !/^(login|dashboard|admin)\.html$/i.test(pName)) {
@@ -395,6 +397,28 @@ export function demoBadge(note = null) {
   const label = t('common.demoBadge');
   const title = note || t('common.demoNote');
   return `<span class="demo-badge" title="${escapeAttr(title)}" aria-label="${escapeAttr(`${label}: ${title}`)}">${label}</span>`;
+}
+
+/**
+ * A plain sentence saying that a screen is simulated. Put `<div data-demo="shop"></div>`
+ * on a page and boot() fills it from the `demo.*` strings. Remove the div only when the
+ * screen is connected to a real service.
+ *
+ * The full sentences exist in Hindi and English. Other languages also get their own
+ * short "sample data" line, so the point is clear even if translation is offline.
+ */
+export function demoNotice(kind) {
+  const lang = (currentLang() || 'hi').split('-')[0];
+  const short = lang === 'hi' || lang === 'en' ? '' : `${t('common.demoNote')} `;
+  return `<strong>${t('common.demoBadge')}</strong> <span>${short}${t(`demo.${kind}`)}</span>`;
+}
+
+function mountDemoNotices(root = document) {
+  root.querySelectorAll('[data-demo]').forEach((el) => {
+    el.classList.add('demo-notice');
+    el.setAttribute('role', 'note');
+    el.innerHTML = demoNotice(el.dataset.demo);
+  });
 }
 
 export function liveBadge(note = null) {
