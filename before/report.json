@@ -1,0 +1,327 @@
+{
+ "phone/index": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 7120,
+  "wide": [],
+  "clipped": [
+   "H1: शुभ संध्या, Gita Devi जी! 🙏"
+  ]
+ },
+ "phone/login": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 859,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/chat": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 844,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/dashboard": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 7120,
+  "wide": [],
+  "clipped": [
+   "H1: शुभ संध्या, Gita Devi जी! 🙏"
+  ]
+ },
+ "phone/scan-crop": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 844,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/market": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 12172,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/disease-db": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 10374,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/expert": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 2966,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/field": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 2282,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/farm": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 980,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/drone-machinery": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1438,
+  "wide": [],
+  "clipped": [
+   "BUTTON: 🚁 प्रमाणित ड्रोन पायलट बुक करें (Confir"
+  ]
+ },
+ "phone/insurance-claim": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 3380,
+  "wide": [],
+  "clipped": [
+   "BUTTON: ✨ आदर्श नमूना साक्ष्य जोड़ें (Load Verif"
+  ]
+ },
+ "phone/scan-livestock": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1235,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/learn": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1190,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/community": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1115,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/notifications": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1740,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/alert-detail": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 2681,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/profile": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 922,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/more": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 2580,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/admin": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 3197,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/onboarding": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1060,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/index": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 6606,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/chat": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 864,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/login": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 859,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/dashboard": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 6606,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/scan-crop": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 864,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/market": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 9840,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/disease-db": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 9700,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/expert": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2810,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/field": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2173,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/farm": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 984,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/insurance-claim": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2895,
+  "wide": [],
+  "clipped": [
+   "BUTTON: ✨ आदर्श नमूना साक्ष्य जोड़ें (Load Verif"
+  ]
+ },
+ "desktop/drone-machinery": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1418,
+  "wide": [],
+  "clipped": [
+   "BUTTON: 🚁 प्रमाणित ड्रोन पायलट बुक करें (Confir"
+  ]
+ },
+ "desktop/scan-livestock": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1176,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/learn": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1258,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/community": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1165,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/notifications": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1750,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/alert-detail": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2604,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/profile": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 990,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/more": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2400,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/admin": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1695,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/onboarding": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1128,
+  "wide": [],
+  "clipped": []
+ },
+ "do/market": {
+  "errors": []
+ },
+ "do/expert": {
+  "errors": []
+ },
+ "do/chat": {
+  "errors": [
+   "Backend chat API fallback: ReferenceError: geminiKey is not defined\n    at handleSend (http://127.0.0.1:8101/pages/chat.html:1396:24)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:14)\n    at "
+  ]
+ },
+ "do/scan-livestock": {
+  "errors": []
+ },
+ "do/scan-crop": {
+  "errors": [
+   "processCapturedImage is not defined"
+  ]
+ }
+}

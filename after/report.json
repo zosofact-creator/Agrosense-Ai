@@ -1,0 +1,315 @@
+{
+ "phone/index": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 7121,
+  "wide": [],
+  "clipped": [
+   "H1: शुभ संध्या, Gita Devi जी! 🙏"
+  ]
+ },
+ "phone/login": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 859,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/chat": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 844,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/dashboard": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 7121,
+  "wide": [],
+  "clipped": [
+   "H1: शुभ संध्या, Gita Devi जी! 🙏"
+  ]
+ },
+ "phone/scan-crop": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 844,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/expert": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 3025,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/market": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 12264,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/disease-db": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 10332,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/field": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 2400,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/farm": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 938,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/insurance-claim": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 3379,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/drone-machinery": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1455,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/scan-livestock": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1209,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/learn": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1148,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/community": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1153,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/notifications": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1683,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/alert-detail": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 2639,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/profile": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 880,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/more": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 2493,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/admin": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 3322,
+  "wide": [],
+  "clipped": []
+ },
+ "phone/onboarding": {
+  "errors": [],
+  "pageWidth": 390,
+  "height": 1018,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/index": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 6485,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/login": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 859,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/chat": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 864,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/dashboard": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 6485,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/scan-crop": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 901,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/expert": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2911,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/market": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 9945,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/disease-db": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 9700,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/field": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2333,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/farm": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 984,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/insurance-claim": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2957,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/drone-machinery": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1431,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/scan-livestock": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1192,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/learn": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1258,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/community": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1245,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/notifications": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1731,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/alert-detail": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2604,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/profile": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 990,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/more": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 2354,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/admin": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1778,
+  "wide": [],
+  "clipped": []
+ },
+ "desktop/onboarding": {
+  "errors": [],
+  "pageWidth": 1280,
+  "height": 1128,
+  "wide": [],
+  "clipped": []
+ },
+ "do/market": {
+  "errors": []
+ },
+ "do/expert": {
+  "errors": []
+ },
+ "do/chat": {
+  "errors": []
+ },
+ "do/scan-livestock": {
+  "errors": []
+ },
+ "do/scan-crop": {
+  "errors": []
+ }
+}
