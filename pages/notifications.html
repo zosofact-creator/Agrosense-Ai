@@ -960,7 +960,7 @@
         console.warn('Boot fallback:', err);
       }
 
-      const profile = getProfile() || {};
+      const profile = (await getProfile()) || {};
       let savedArea = null;
       try { savedArea = JSON.parse(localStorage.getItem('agro_selected_area') || 'null'); } catch {}
       const lsDist = (localStorage.getItem('agro_user_district') || '').trim();

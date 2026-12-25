@@ -1,6 +1,6 @@
 {
   "name": "agrosense-ai",
-  "version": "3.10.0",
+  "version": "3.10.1",
   "description": "AgroSense AI — Farming assistant for Indian farmers, in 13 languages",
   "private": true,
   "scripts": {

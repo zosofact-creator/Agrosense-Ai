@@ -51,6 +51,7 @@ async function open(page, { api = {} } = {}) {
   const file = path.join(ROOT, page);
   const errors = [];
   const calls = [];
+  const queries = [];
   const modules = [];
   let html = readFileSync(file, 'utf8').replace(/<script\s+type="module"[^>]*>([\s\S]*?)<\/script>/g, (_, code) => {
     modules.push(code);
@@ -92,6 +93,7 @@ async function open(page, { api = {} } = {}) {
           const url = new URL(input, w.location.href);
           if (url.origin !== base) throw new TypeError('Outside sites are off in tests');
           calls.push(url.pathname);
+          queries.push(url.pathname + decodeURIComponent(url.search));
           if (api[url.pathname]) return new Response(JSON.stringify(api[url.pathname]), { status: 200 });
           return fetch(url, { ...options, signal: undefined });
         },
@@ -119,7 +121,7 @@ async function open(page, { api = {} } = {}) {
   if (boots && !window.document.body?.classList.contains('page-ready')) errors.push('The screen never became ready');
   await wait(500);
   return {
-    window, errors, calls,
+    window, errors, calls, queries,
     text() { // what a farmer can read, without the scripts and styles
       const body = window.document.body.cloneNode(true);
       body.querySelectorAll('script, style').forEach((el) => el.remove());
@@ -134,8 +136,10 @@ const pages = ['index.html', 'offline.html', ...readdirSync(path.join(ROOT, 'pag
 for (const page of pages) {
   test(`${page} opens without a script error`, async () => {
     const view = await open(page);
+    const title = view.window.document.getElementById('pageTitle')?.textContent || '';
     view.close();
     assert.deepEqual(view.errors, []);
+    assert.doesNotMatch(title, /^[a-z]+\.[a-zA-Z.]+$/, 'the title is missing from the language file');
   });
 }
 
@@ -160,8 +164,16 @@ test('the chat still answers when the server is down', async () => {
   assert.ok(lengthAfter > lengthBefore + 100, 'no answer was shown');
 });
 
+test('alerts are asked for the district in the profile', async () => {
+  const view = await open('pages/notifications.html');
+  view.close();
+  const asked = view.queries.find((q) => q.startsWith('/api/agro/critical-alert')) || '';
+  assert.match(asked, new RegExp(`district=${FARMER.district}`));
+});
+
 const simulated = {
-  'pages/market.html': ['prices', 'sell'],
+  'pages/community.html': ['community'],
+  'pages/market.html': ['prices', 'sell', 'outbreaks'],
   'pages/expert.html': ['doctor', 'experts'],
   'pages/scan-crop.html': ['shop', 'certificate'],
   'pages/drone-machinery.html': ['machinery'],

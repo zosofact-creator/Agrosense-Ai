@@ -1671,7 +1671,7 @@
       bottom: calc(76px + env(safe-area-inset-bottom, 0px));
       left: 14px;
       right: 14px;
-      max-width: 480px;
+      max-width: 412px;
       margin: 0 auto;
       background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%);
       color: white;
@@ -1727,9 +1727,9 @@
             <span class="mode-icon">🛵</span>
             <div class="mode-text-box">
               <span class="mode-title">खेत पर डॉक्टर बुलाएं (Doorstep Doctor)</span>
-              <span class="mode-subtitle">15-20 मिनट में खेत पर आगमन • Blinkit स्टाइल लाइव ट्रैकिंग</span>
+              <span class="mode-subtitle">सेवा का नमूना देखें</span>
             </div>
-            <span class="mode-live-pill">⚡ ₹49 मात्र</span>
+            <span class="mode-live-pill">डेमो</span>
           </button>
           <button type="button" class="mode-switch-btn" id="btnModeVoiceConsult">
             <span class="mode-icon">📞</span>
@@ -1763,13 +1763,13 @@
           <div class="doorstep-hero-card">
             <div class="doorstep-live-radar">
               <span class="live-dot"></span>
-              <span id="lblLiveRadarCount">6 विशेषज्ञ आपके क्षेत्र में सक्रिय (Ready for Dispatch)</span>
+              <span id="lblLiveRadarCount">डेमो सेवा: 6 नमूना विशेषज्ञ</span>
             </div>
             <h2 style="font-size: 1.25rem; font-weight: 900; margin: 0 0 4px 0; color: #FFFFFF;">
               खेत पर डॉक्टर विशेषज्ञ बुलाएं
             </h2>
             <p style="font-size: 12px; margin: 0 0 12px 0; color: #D1FAE5; line-height: 1.45;">
-              फसल रोग, पशु स्वास्थ्य या मिट्टी जांच हेतु ICAR / IVRI प्रमाणित कृषि एवं पशु चिकित्सक 15-20 मिनट में आपके खेत/स्थान पर पहुंचेंगे।
+              फसल रोग, पशु स्वास्थ्य या मिट्टी जांच हेतु डॉक्टर को खेत पर बुलाने की सेवा ऐसी दिखेगी। अभी यह सिर्फ डेमो है।
             </p>
 
             <div style="display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.25); backdrop-filter: blur(8px); padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);">
@@ -1900,7 +1900,7 @@
         <div style="margin-bottom:var(--space-2);">
           <div style="font-size:12px; font-weight:800; color:var(--deep-charcoal); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
             <span>समस्या विषय चुनें / Select Problem Category:</span>
-            <span style="font-size:11px; color:var(--earth-green); font-weight:600;">100% सटीक निदान</span>
+            
           </div>
           <div class="pillar-tabs-container">
             <button type="button" class="pillar-tab-btn active" data-category="all">
@@ -2175,7 +2175,7 @@
           <span style="font-size:1.55rem;">🛵</span>
           <div>
             <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:#FFFFFF;">खेत पर डॉक्टर विजिट बुक करें</h3>
-            <div style="font-size:11px; color:#A7F3D0;" id="bookModalDocTitle">15-20 मिनट में खेत पर आगमन • ICAR/IVRI प्रमाणित</div>
+            <div style="font-size:11px; color:#A7F3D0;" id="bookModalDocTitle">डेमो: कोई डॉक्टर नहीं भेजा जाएगा</div>
           </div>
         </div>
         <button type="button" id="btnCloseBookModal" style="background:transparent; border:none; color:white; font-size:1.4rem; cursor:pointer; width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:50%;">✕</button>
@@ -2209,7 +2209,7 @@
             </button>
           </div>
           <input type="text" id="inputFarmLocation" style="width:100%; padding:10px 12px; border-radius:12px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:600; outline:none; box-sizing:border-box; background:#F8FAFC;"
-            placeholder="उदा: ग्राम रामपुर, राम मंदिर के पास, बोरवेल वाला खेत" value="ग्राम रामपुर, खेत नं. 14">
+            placeholder="उदा: ग्राम रामपुर, राम मंदिर के पास, बोरवेल वाला खेत">
         </div>
 
         <!-- Interactive Visual Problem Selector Grid -->
@@ -2259,7 +2259,7 @@
           <div>
             <label for="inputFarmerPhone" style="font-size:11px; font-weight:800; color:#1E293B; display:block; margin-bottom:4px;">📱 संपर्क मोबाइल:</label>
             <input type="tel" id="inputFarmerPhone" style="width:100%; padding:9px 10px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:12.5px; box-sizing:border-box; font-weight:600;"
-              placeholder="10 अंकों का नंबर" value="9876543210">
+              placeholder="10 अंकों का नंबर">
           </div>
           <div>
             <label for="selectVisitSlot" style="font-size:11px; font-weight:800; color:#1E293B; display:block; margin-bottom:4px;">⏱️ पसंदीदा समय:</label>
@@ -2274,7 +2274,7 @@
         <div style="margin-bottom:14px;">
           <label for="inputIssueNotes" style="font-size:11px; font-weight:800; color:#1E293B; display:block; margin-bottom:4px;">📝 समस्या का संक्षिप्त विवरण:</label>
           <input type="text" id="inputIssueNotes" style="width:100%; padding:9px 12px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:12px; box-sizing:border-box; font-weight:600;"
-            placeholder="उदा: पत्तियों पर पीले धब्बे आ रहे हैं, पौधे सूख रहे हैं..." value="गेहूं की पत्तियां पीली पड़ रही हैं और किनारे सूख रहे हैं">
+            placeholder="उदा: पत्तियों पर पीले धब्बे आ रहे हैं, पौधे सूख रहे हैं...">
         </div>
 
         <!-- Simulated Photo Attachment Box -->
@@ -2344,7 +2344,7 @@
         <!-- Confirm and Pay Button -->
         <button type="button" id="btnConfirmDoctorBooking" style="width:100%; background:linear-gradient(135deg, #15803D 0%, #166534 100%); color:white; border:none; padding:14px; border-radius:14px; font-size:1rem; font-weight:900; cursor:pointer; box-shadow:0 4px 14px rgba(21,128,61,0.4); display:flex; align-items:center; justify-content:center; gap:8px;">
           <span>🔒</span>
-          <span>₹49 भुगतान करें व डॉक्टर बुक करें</span>
+          <span>डेमो बुकिंग करें (कोई भुगतान नहीं)</span>
         </button>
       </div>
     </div>
@@ -2356,15 +2356,15 @@
       <div class="booking-success-box">
         <div class="success-check-circle">✓</div>
         <h2 style="font-size:1.35rem; font-weight:900; color:#0F172A; margin:0 0 4px 0;">
-          बुकिंग सफल! (Doctor Booked!)
+          डेमो बुकिंग दर्ज हुई
         </h2>
         <p style="font-size:12px; color:#64748B; margin:0 0 14px 0;">
-          डॉक्टर आपके खेत के लिए रवाना हो चुके हैं।
+          यह सिर्फ नमूना है। कोई डॉक्टर नहीं आएगा और कोई पैसा नहीं कटा।
         </p>
 
         <!-- Tracking ID Banner -->
         <div class="tracking-id-banner">
-          <span style="font-size:11px; font-weight:700; color:#B45309; text-transform:uppercase;">आपकी लाइव ट्रैकिंग आईडी (Tracking ID)</span>
+          <span style="font-size:11px; font-weight:700; color:#B45309; text-transform:uppercase;">नमूना ट्रैकिंग आईडी (Sample ID)</span>
           <span class="tracking-id-text" id="successTrackingId">AGRO-EXP-78429</span>
           <button type="button" id="btnCopyTrackingId" style="background:#FFFFFF; border:1px solid #D97706; color:#92400E; font-size:10px; font-weight:700; padding:2px 8px; border-radius:6px; cursor:pointer; margin-top:2px;">
             📋 आईडी कॉपी करें
@@ -4188,8 +4188,8 @@
       const issueSelect = document.getElementById('selectIssueType');
       const notesInput = document.getElementById('inputIssueNotes');
 
-      const farmLocation = locationInput?.value?.trim() || 'ग्राम रामपुर, खेत नं. 14';
-      const phone = phoneInput?.value?.trim() || '9876543210';
+      const farmLocation = locationInput?.value?.trim() || 'पता नहीं लिखा गया';
+      const phone = phoneInput?.value?.trim() || '';
       const issueType = issueSelect?.value || 'crop_disease';
       const issueNotes = notesInput?.value?.trim() || 'फसल व स्वास्थ्य निरीक्षण';
 

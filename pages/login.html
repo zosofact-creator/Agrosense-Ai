@@ -114,13 +114,16 @@
       padding: 14px 16px;
       z-index: 1000;
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.15);
-      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      visibility: hidden;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), visibility 0s 0.4s;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
 
     .incoming-sms-banner.show {
+      visibility: visible;
+      transition-delay: 0s;
       transform: translateY(132px);
     }
 
@@ -603,10 +606,10 @@
       <div class="trust-footer">
         <div class="trust-badges">
           <div class="trust-item">
-            <span>🔒</span> <span>AES-256 सुरक्षित</span>
+            <span>🔒</span> <span>OTP से लॉगिन</span>
           </div>
           <div class="trust-item">
-            <span>🛡️</span> <span>ICAR डाटा सुरक्षा</span>
+            <span>🗣️</span> <span>13 भाषाएं</span>
           </div>
           <div class="trust-item">
             <span>⚡</span> <span>तुरंत एक्टिवेशन</span>
@@ -763,8 +766,8 @@
           'सत्यापित करें व लॉगिन करें (Verify & Login)': 'Verify & Login',
           'सत्यापन किया जा रहा है...': 'Verifying...',
           'OTP पुनः भेजें (Resend)': 'Resend OTP',
-          'AES-256 सुरक्षित': 'AES-256 Secured',
-          'ICAR डाटा सुरक्षा': 'ICAR Data Protection',
+          'OTP से लॉगिन': 'OTP login',
+          '13 भाषाएं': '13 languages',
           'तुरंत एक्टिवेशन': 'Instant Activation',
           'संदेश (SMS) • अभी (Just now)': 'SMS • Just now',
           'स्वतः भरें व लॉगिन करें (Auto-Fill & Enter)': 'Auto-Fill & Enter',
