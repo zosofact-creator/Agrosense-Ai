@@ -18,8 +18,12 @@
   <link rel="stylesheet" href="../css/app.css">
 
   <style>
+    /* Fills the screen above the fixed bottom menu, so the shutter button stays in reach. */
     .scanner-view {
       flex: 1;
+      box-sizing: border-box;
+      padding-bottom: calc(var(--bottom-nav-height, 72px) + env(safe-area-inset-bottom, 0px));
+      background: #000;
       display: flex;
       flex-direction: column;
       position: relative;
