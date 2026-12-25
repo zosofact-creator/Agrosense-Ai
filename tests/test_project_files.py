@@ -56,3 +56,21 @@ def test_no_personal_phone_numbers_in_the_app():
         text = path.read_text(encoding="utf-8")
         found += [f"{path.name}: {m}" for m in re.findall(r"(?:tel:|wa\.me/|\+91[ -]?)\+?(?:91)?[ -]?([6-9]\d{4}[ -]?\d{5})", text)]
     assert found == []
+
+
+def test_the_android_app_is_locked_down():
+    config = json.loads((ROOT / "capacitor.config.json").read_text(encoding="utf-8"))
+    assert config["server"]["androidScheme"] == "https"
+    assert config["server"]["cleartext"] is False
+    assert config["android"]["allowMixedContent"] is False
+    assert config["android"]["webContentsDebuggingEnabled"] is False
+
+
+def test_nothing_in_the_app_loads_over_plain_http():
+    """The one exception is a page opened as a file, which talks to a server on the same computer."""
+    found = []
+    for path in [ROOT / "index.html", ROOT / "styles.css", ROOT / "manifest.json", *(ROOT / "pages").glob("*.html"),
+                 *(ROOT / "js").rglob("*.js"), *(ROOT / "css").glob("*.css")]:
+        text = path.read_text(encoding="utf-8")
+        found += [f"{path.name}: {m}" for m in re.findall(r"""http://(?!127\.0\.0\.1:8080|www\.w3\.org/|['"])[^\s'"`)]*""", text)]
+    assert found == []

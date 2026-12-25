@@ -380,16 +380,21 @@ def _load_farmer_media_vault():
         return loaded
 
 
+def _session_phone_hash(phone):
+    return hashlib.sha256(str(phone).encode("utf-8")).hexdigest()[:16]
+
+
 def _sign_media_session(phone):
     sid = secrets.token_hex(12)
-    ph = hashlib.sha256(str(phone).encode("utf-8")).hexdigest()[:16]
+    ph = _session_phone_hash(phone)
     exp = int(time.time()) + 30 * 86400
     payload = f"{sid}.{ph}.{exp}"
     sig = hmac.new(_get_media_session_secret(), payload.encode("ascii"), hashlib.sha256).hexdigest()
     return f"{payload}.{sig}"
 
 
-def _verify_media_session(cookie_header):
+def _read_session(cookie_header):
+    """The (session id, phone hash) of a signed cookie that is still valid, or None."""
     if not cookie_header:
         return None
     m = re.search(r'(?:^|;\s*)agro_media_sess=([^;]+)', cookie_header)
@@ -409,7 +414,18 @@ def _verify_media_session(cookie_header):
     expected = hmac.new(_get_media_session_secret(), payload.encode("ascii"), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(sig, expected):
         return None
-    return sid
+    return sid, ph
+
+
+def _verify_media_session(cookie_header):
+    session = _read_session(cookie_header)
+    return session[0] if session else None
+
+
+def _session_is_for_phone(cookie_header, phone):
+    """True when this browser entered the login code that was sent to this phone number."""
+    session = _read_session(cookie_header)
+    return bool(session) and hmac.compare_digest(session[1], _session_phone_hash(phone))
 
 
 def _sign_farmer_media_ticket(sid, photo_id, exp):
@@ -1927,7 +1943,7 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
     # === END OTP AUTH HANDLERS ===
 
     def handle_sync_profile(self):
-        """Record returning or onboarded farmer profile cleanly into encrypted durable storage."""
+        """Saves the profile of a farmer who has already logged in with a code from this browser."""
         try:
             content_length = int(self.headers.get('Content-Length', 0))
             if content_length <= 0:
@@ -1942,6 +1958,9 @@ class AgroServerHandler(SimpleHTTPRequestHandler):
                 clean_phone = clean_phone[1:]
             if len(clean_phone) != 10 or clean_phone[0] not in '6789':
                 self._send_json(400, {"status": "error", "message": "Valid 10-digit Indian phone required"})
+                return
+            if not _session_is_for_phone(self.headers.get('Cookie', ''), clean_phone):
+                self._send_json(401, {"status": "locked", "message": "Log in with this phone number first"})
                 return
             prof = data.get('profile') if isinstance(data.get('profile'), dict) else {}
             _record_verified_login(

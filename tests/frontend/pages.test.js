@@ -46,7 +46,7 @@ function fakeCanvas() {
   return new Proxy({}, { get: (t, k) => t[k] ?? special[k] ?? (() => {}), set: (t, k, v) => { t[k] = v; return true; } });
 }
 
-/** Loads a page as a signed-in farmer. `api` answers /api calls by path. */
+/** Loads a page as a signed-in farmer. `api` answers /api calls by path, with `httpStatus` for a refusal. */
 async function open(page, { api = {} } = {}) {
   const file = path.join(ROOT, page);
   const errors = [];
@@ -94,7 +94,8 @@ async function open(page, { api = {} } = {}) {
           if (url.origin !== base) throw new TypeError('Outside sites are off in tests');
           calls.push(url.pathname);
           queries.push(url.pathname + decodeURIComponent(url.search));
-          if (api[url.pathname]) return new Response(JSON.stringify(api[url.pathname]), { status: 200 });
+          const { httpStatus = 200, ...answer } = api[url.pathname] || {};
+          if (api[url.pathname]) return new Response(JSON.stringify(answer), { status: httpStatus });
           return fetch(url, { ...options, signal: undefined });
         },
         matchMedia: (media) => ({ matches: false, media, addEventListener() {}, removeEventListener() {}, addListener() {} }),
@@ -169,6 +170,40 @@ test('alerts are asked for the district in the profile', async () => {
   view.close();
   const asked = view.queries.find((q) => q.startsWith('/api/agro/critical-alert')) || '';
   assert.match(asked, new RegExp(`district=${FARMER.district}`));
+});
+
+test('a farmer whose login the server does not know keeps the dashboard and the profile', async () => {
+  const sync = '/api/auth/sync-profile';
+  const view = await open('pages/dashboard.html', { api: { [sync]: { httpStatus: 401, status: 'locked' } } });
+  const { localStorage, sessionStorage } = view.window;
+  const asked = view.calls.filter((c) => c === sync).length;
+  const synced = localStorage.getItem('agro_profile_synced_v');
+  const stopped = sessionStorage.getItem('agro_profile_sync_refused');
+  const shown = view.text();
+  view.close();
+  assert.deepEqual(view.errors, []);
+  assert.equal(asked, 1);
+  assert.equal(synced, null, 'a refused profile counted as saved');
+  assert.ok(stopped, 'the refused profile would be sent again on every visit');
+  assert.match(shown, new RegExp(FARMER.name));
+});
+
+test('a login that only the phone checked is not sent to the server as a verified one', async () => {
+  const view = await open('pages/login.html');
+  const { document, localStorage } = view.window;
+  localStorage.setItem('agro_profile_synced_v', 'v3.9.40');
+  const fields = { inputFullName: 'Offline Farmer', inputPhone: '9000000001', inputDistrict: 'Patna', inputState: 'Bihar', inputCrop: 'wheat', inputLand: '2' };
+  for (const [id, value] of Object.entries(fields)) document.getElementById(id).value = value;
+  await view.window.requestOtp();
+  document.querySelectorAll('.otp-digit-box').forEach((box, i) => { box.value = '123456'[i]; });
+  await view.window.verifyOtp();
+  await wait(300);
+  const phone = localStorage.getItem('agro_user_phone');
+  const synced = localStorage.getItem('agro_profile_synced_v');
+  view.close();
+  assert.equal(phone, fields.inputPhone, 'the farmer could not log in while the server was down');
+  assert.ok(!view.calls.includes('/api/auth/sync-profile'));
+  assert.equal(synced, null);
 });
 
 const simulated = {
