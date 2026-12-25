@@ -12,7 +12,7 @@
  *   - falls back to offline.html for any navigation it cannot satisfy
  */
 
-const VERSION = 'v3.10.0';
+const VERSION = 'v3.10.1';
 const SHELL_CACHE = `agrosense-shell-${VERSION}`;
 const ASSET_CACHE = `agrosense-assets-${VERSION}`;
 const FONT_CACHE = 'agrosense-fonts-v1';   // fonts are immutable; keep across versions

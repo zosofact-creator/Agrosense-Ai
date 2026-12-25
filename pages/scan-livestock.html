@@ -9,6 +9,10 @@
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
   <style>
+    .livestock-container .section-title {
+      margin-bottom: var(--space-2);
+    }
+
     .livestock-container {
       width: 100%;
       max-width: 900px;
@@ -192,7 +196,7 @@
           <div style="margin-bottom: var(--space-4);">
             <a href="scan-crop.html?kingdom=livestock" class="btn btn-primary btn-full btn-lg" style="display:flex; align-items:center; justify-content:center; gap:8px; background:linear-gradient(135deg, #D97706, #B45309); color:#fff; text-decoration:none; border-radius:var(--radius-xl); font-weight:800; box-shadow:0 4px 14px rgba(217, 119, 6, 0.4);">
               <span>📸</span>
-              <span>पशु का फोटो खींचकर AI जांच करें (Live Camera Vet Scan)</span>
+              <span>पशु का फोटो लेकर AI जांच करें</span>
               <span>➔</span>
             </a>
           </div>
@@ -212,8 +216,7 @@
               <div style="background:#f8fafc; padding:8px 10px; border-radius:8px; margin-top:8px; font-size:11px; color:#334155;">
                 🧪 <strong>उपचार प्रोटोकॉल (IVRI Standards):</strong> संक्रमित पशु को स्वस्थ पशुओं से तुरंत अलग करें। नीम के पानी से घाव धोएं। बुखार कम करने हेतु मेलॉक्सीकैम + पैरासिटामोल दें। स्वस्थ पशुओं में गोट पॉक्स वैक्सीन लगाएं।
               </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
-                <span style="font-size:10px; color:#dc2626; font-weight:700;">सटीकता स्कोर: 96% AI Diagnosed</span>
+              <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:8px;">
                 <button class="btn btn-sm btn-outline" id="btnVetHelpline1962" onclick="window.connectVetHelpline()">📞 पशु चिकित्सक कॉल (1962)</button>
               </div>
             </div>

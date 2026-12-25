@@ -2384,7 +2384,6 @@
           </div>
           <div class="confidence-badge">
             <span id="confidenceScore" style="font-family:var(--font-display); font-weight:800; font-size:1.6rem; color:var(--success);">–</span>
-            <span style="font-size:0.65rem; color:var(--deep-charcoal-muted); font-weight:700;">Match</span>
           </div>
         </div>
 
@@ -3426,7 +3425,7 @@
   </div>
 
   <!-- Floating Cart Button -->
-  <button id="btnFloatingCart" onclick="openCartModal()" style="display:none; position:fixed; bottom:82px; right:18px; z-index:999; background:linear-gradient(135deg, #15803D, #166534); color:#FFFFFF; border:none; border-radius:50px; padding:12px 18px; font-weight:800; font-size:13px; box-shadow:0 10px 25px rgba(21, 128, 61, 0.45); cursor:pointer; align-items:center; gap:8px; transition:transform 0.2s, box-shadow 0.2s;">
+  <button id="btnFloatingCart" onclick="openCartModal()" style="display:none; position:fixed; bottom:82px; right:max(18px, calc(50vw - 202px)); z-index:999; background:linear-gradient(135deg, #15803D, #166534); color:#FFFFFF; border:none; border-radius:50px; padding:12px 18px; font-weight:800; font-size:13px; box-shadow:0 10px 25px rgba(21, 128, 61, 0.45); cursor:pointer; align-items:center; gap:8px; transition:transform 0.2s, box-shadow 0.2s;">
     <span style="font-size:18px;">🛒</span>
     <span>Cart</span>
     <span id="floatingCartBadge" style="background:#EF4444; color:#fff; font-size:11px; font-weight:900; padding:2px 7px; border-radius:20px; border:1.5px solid #fff;">0</span>

@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.10.1
+
+### Fixed
+- The advisor's name in the chat header no longer runs into the call and voice buttons.
+- The chat typing bar and the cart button stay inside the app frame on a computer.
+- The login screen no longer shows a black strip at the top.
+- The community screen shows its title instead of `nav.community`.
+- The livestock photo button fits on a phone.
+- Alerts open for the district in the farmer's profile. They fell back to New Delhi when only the profile had the district.
+
+### Changed
+- Community posts and the disease list on the market screen say that they are samples.
+- The doctor booking says that it is a demo at every step, and its form starts empty instead of with a made-up address, phone number and problem.
+- Removed accuracy figures and "live" labels that nothing in the app backed up.
+
 ## 3.10.0
 
 ### Fixed

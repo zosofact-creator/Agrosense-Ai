@@ -246,6 +246,27 @@
       box-shadow: 0 -4px 12px rgba(0,0,0,0.03);
     }
 
+    /* On a wide screen the app sits in a 440px frame; keep the typing bar inside its border. */
+    @media (min-width: 481px) {
+      .chat-input-area {
+        max-width: 435px;
+      }
+    }
+
+    /* The header has room for the two faces but not for their names. */
+    .chat-voice-pick {
+      flex-shrink: 0;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 !important;
+      justify-content: center;
+    }
+
+    .chat-voice-pick img {
+      width: 30px !important;
+      height: 30px !important;
+    }
+
     /* Market-Grade Live Voice Input Bar & Waveform Preview */
     .voice-live-bar {
       display: none;
@@ -594,7 +615,7 @@
             </div>
             <div>
               <div style="display:flex; align-items:center; gap:6px;">
-                <h2 style="font-size:var(--text-base); margin:0; color:var(--deep-charcoal); line-height: 1.2;" id="agentNameHeader">शांति दीदी (AI Agro Expert)</h2>
+                <h2 style="font-size:var(--text-base); margin:0; color:var(--deep-charcoal); line-height: 1.2; white-space:nowrap;" id="agentNameHeader">शांति दीदी</h2>
                 <div class="audio-waveform-bars" id="headerAudioWaveform" title="Neural Speech Active">
                   <div class="wave-bar"></div>
                   <div class="wave-bar"></div>
@@ -603,7 +624,7 @@
                   <div class="wave-bar"></div>
                 </div>
               </div>
-              <div style="font-size:10px; color:var(--success); font-weight:600;">● Online • Voice & Speech Active</div>
+              <div style="font-size:10px; color:var(--success); font-weight:600;">AI सलाहकार</div>
             </div>
           </div>
         </div>
@@ -613,11 +634,11 @@
             📞 <span>कॉल</span>
           </a>
           <div class="pill-group" style="display:inline-flex; background:rgba(45,80,22,0.08); padding:2px; border-radius:var(--radius-full);">
-            <button type="button" id="btnChatVoiceFemale" title="Switch to Shanti Didi (Female Voice)" style="border:none; padding:3px 9px; border-radius:var(--radius-full); font-size:11.5px; font-weight:600; cursor:pointer; background:var(--earth-green); color:#fff; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
-              <img alt="शांति दीदी" src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> शांति दीदी
+            <button type="button" id="btnChatVoiceFemale" class="chat-voice-pick" title="Switch to Shanti Didi (Female Voice)" aria-label="शांति दीदी की आवाज़ चुनें" style="border:none; padding:3px 9px; border-radius:var(--radius-full); font-size:11.5px; font-weight:600; cursor:pointer; background:var(--earth-green); color:#fff; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
+              <img alt="शांति दीदी" src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);">
             </button>
-            <button type="button" id="btnChatVoiceMale" title="Switch to Dayal Ji (Male Voice)" style="border:none; padding:3px 9px; border-radius:var(--radius-full); font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:var(--deep-charcoal); transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
-              <img alt="दयाल जी" src="../assets/avatars/dayal_ji.jpg" onerror="this.onerror=null; this.src='../assets/avatars/dayal_ji.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> दयाल जी
+            <button type="button" id="btnChatVoiceMale" class="chat-voice-pick" title="Switch to Dayal Ji (Male Voice)" aria-label="दयाल जी की आवाज़ चुनें" style="border:none; padding:3px 9px; border-radius:var(--radius-full); font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:var(--deep-charcoal); transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;">
+              <img alt="दयाल जी" src="../assets/avatars/dayal_ji.jpg" onerror="this.onerror=null; this.src='../assets/avatars/dayal_ji.jpg';" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);">
             </button>
           </div>
         </div>
@@ -1972,7 +1993,7 @@
           badgeImg.src = imgPath;
           badgeImg.onerror = () => { badgeImg.src = isMale ? '../assets/avatars/dayal_ji.jpg' : '../assets/avatars/shanti_didi.jpg'; };
         }
-        if (agentHeader) agentHeader.textContent = `${nameTitle} (AI Agro Expert)`;
+        if (agentHeader) agentHeader.textContent = nameTitle;
         if (chatAvatarTitle) chatAvatarTitle.textContent = `${nameTitle} (Live AI Advisor)`;
         if (chatTalkingAvatar) chatTalkingAvatar.setPersona(isMale ? 'male' : 'female');
         if (window.studioChatAvatarInstance) window.studioChatAvatarInstance.setPersona(isMale ? 'male' : 'female');

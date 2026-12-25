@@ -13,6 +13,7 @@ export const strings = {
   'nav.market': 'Market',
   'nav.assistant': 'Assistant',
   'nav.more': 'Settings',
+  'nav.community': 'Farmer community',
 
   // ------------------------------------------------------------------ common
   'common.continue': 'Continue',
@@ -47,6 +48,7 @@ export const strings = {
   'common.demoBadge': 'DEMO',
   'common.demoNote': 'Sample data for demonstration — not a live feed.',
   // demo notices, one per simulated screen (see demoNotice in js/ui/shell.js)
+  'demo.community': 'The first posts are samples. Your posts and replies stay on this phone and other farmers cannot see them.',
   'demo.prices': "These are sample prices, not today's mandi rates. Check with your mandi before you sell.",
   'demo.doctor': 'This service is a demo. No doctor will come and no money is taken. For real help, call 1800-180-1551 (Kisan Call Centre) or 1962 (animals).',
   'demo.shop': 'This is a demo shop. Nothing will be delivered and no money is taken.',
