@@ -114,13 +114,16 @@
       padding: 14px 16px;
       z-index: 1000;
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.15);
-      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      visibility: hidden;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), visibility 0s 0.4s;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
 
     .incoming-sms-banner.show {
+      visibility: visible;
+      transition-delay: 0s;
       transform: translateY(132px);
     }
 
