@@ -554,7 +554,7 @@ def format_disease_solution(query, d, user_lang, persona_id, persona_name, is_mu
     title = f"🔬 {name} — सटीक वैज्ञानिक उपचार एवं 15L टंकी नाप"
 
     md_lines = [
-        f"**किसान भाई, {name} की रोकथाम का 100% सटीक एवं ICAR/IVRI प्रमाणित वैज्ञानिक समाधान:**\n",
+        f"**किसान भाई, {name} की पहचान, रोकथाम और इलाज:**\n",
         f"• **फसल/पशु:** {crop}",
         f"• **रोगजनक (Pathogen):** *{pathogen}*",
         f"• **संक्रमण स्तर:** {severity}\n"

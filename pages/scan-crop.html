@@ -19,7 +19,7 @@
 
   <style>
     .scanner-view {
-      height: 100%;
+      flex: 1;
       display: flex;
       flex-direction: column;
       position: relative;
@@ -4876,7 +4876,7 @@
       const btnFloatCart = document.getElementById('btnFloatingCart');
       if (btnFloatCart) btnFloatCart.style.display = 'flex';
       playChime('success');
-      toast('✅ 100% सटीक जांच पूर्ण! (Diagnosis Ready)', 'success');
+      toast('✅ जांच पूरी हुई', 'success');
     };
 
     window.toggleResultImageOverlay = function (mode) {
@@ -6421,8 +6421,10 @@
       if (badge) badge.textContent = count;
       if (countLbl) countLbl.textContent = count;
 
+      // An empty cart stays off the camera screen, where it would cover the buttons.
       if (btn) {
-        btn.style.display = 'flex';
+        const onResult = document.getElementById('stepResult')?.style.display === 'block';
+        btn.style.display = count > 0 || onResult ? 'flex' : 'none';
       }
     };
 
