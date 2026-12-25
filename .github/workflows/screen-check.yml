@@ -1,0 +1,32 @@
+name: Screen check (temporary)
+on:
+  push:
+    branches: [screen-check-temp]
+permissions:
+  contents: read
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: after }
+      - uses: actions/checkout@v4
+        with: { path: before, ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: after/requirements.txt }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install -q -r after/requirements.txt pillow & sudo apt-get install -y -q fonts-noto-core fonts-noto-color-emoji >/dev/null; wait
+      - run: |
+          (cd before && PORT=8101 AGRO_ADMIN_KEY=screen-check-only-key python server.py > ../before.log 2>&1 &)
+          (cd after && PORT=8102 AGRO_ADMIN_KEY=screen-check-only-key python server.py > ../after.log 2>&1 &)
+          mkdir -p tool out && cp after/.screen-check/shoot.mjs tool/ && cd tool && npm init -y >/dev/null && npm install --no-audit --no-fund playwright-core@1 >/dev/null
+          python ../after/.screen-check/leaf.py leaf.jpg
+          node shoot.mjs before http://127.0.0.1:8101 & A=$!
+          node shoot.mjs after http://127.0.0.1:8102 & B=$!
+          wait $A; wait $B
+          cp ../before.log ../after.log ../out/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: out, retention-days: 3 }
