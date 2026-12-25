@@ -13,7 +13,7 @@
 
 ### Changed
 - Community posts and the disease list on the market screen say that they are samples.
-- The doctor booking says that it is a demo at every step, and its form starts empty instead of with a made-up address, phone number and problem.
+- The doctor booking form and its confirmation say that it is a demo, and the form starts empty instead of with a made-up address, phone number and problem.
 - Removed accuracy figures, "ICAR certified" lines and "live" labels that nothing in the app backed up.
 
 ## 3.10.0
