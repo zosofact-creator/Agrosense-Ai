@@ -3,8 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgroSense AI — Pashudhan AI (पशुधन टेलीहेल्थ, मजल बायोमेट्रिक व आहार गणक)</title>
+  <meta name="description" content="Animal health guide, feed calculator and muzzle ID demo.">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
   <style>
@@ -255,8 +256,10 @@
                 <strong style="font-size:15px; color:#1e293b;">मजल बायोमेट्रिक स्कैनर (Muzzle Print Biometrics)</strong>
                 <div style="font-size:11px; color:#64748b;">मानव फिंगरप्रिंट की तरह प्रत्येक गाय/भैंस के नाक (मजल) का प्रिंट 99.8% अद्वितीय होता है।</div>
               </div>
-              <span class="badge badge-green">AI Biometric Ready</span>
+              <span class="demo-badge">DEMO</span>
             </div>
+
+            <div data-demo="muzzle"></div>
 
             <!-- Muzzle Scanner HUD -->
             <div class="muzzle-scanner-box">
@@ -276,8 +279,8 @@
             <!-- Identified Biometric Profile Card -->
             <div id="muzzleResultCard" style="display:none; background:#f0fdf4; border:1.5px solid #86efac; border-radius:var(--radius-lg); padding:12px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <strong style="color:#15803d; font-size:14px;">✅ बायोमेट्रिक पहचान सत्यापित (Verified)</strong>
-                <span class="badge" style="background:#15803d; color:#fff;">99.8% Match</span>
+                <strong style="color:#15803d; font-size:14px;">नमूना पहचान पत्र (Sample record)</strong>
+                <span class="badge" style="background:#15803d; color:#fff;">DEMO</span>
               </div>
               <div class="grid-2 gap-2" style="font-size:11px; color:#1e293b;">
                 <div>पशु मजल आईडी: <strong>MUZZLE-GIR-BR-8942</strong></div>
@@ -305,15 +308,15 @@
             <!-- Input Parameters -->
             <div class="grid-3 gap-2" style="margin-bottom:14px;">
               <div>
-                <label style="font-size:11px; font-weight:700; color:#475569;">दैनिक दूध (Liters/day)</label>
+                <label for="inputMilkYield" style="font-size:11px; font-weight:700; color:#475569;">दैनिक दूध (Liters/day)</label>
                 <input type="number" id="inputMilkYield" class="form-input" value="10" min="1" max="40" step="1">
               </div>
               <div>
-                <label style="font-size:11px; font-weight:700; color:#475569;">पशु का भार (Body Wt kg)</label>
+                <label for="inputBodyWeight" style="font-size:11px; font-weight:700; color:#475569;">पशु का भार (Body Wt kg)</label>
                 <input type="number" id="inputBodyWeight" class="form-input" value="400" min="200" max="800" step="25">
               </div>
               <div>
-                <label style="font-size:11px; font-weight:700; color:#475569;">पशु प्रकार (Species)</label>
+                <label for="selectPashuSpecies" style="font-size:11px; font-weight:700; color:#475569;">पशु प्रकार (Species)</label>
                 <select id="selectPashuSpecies" class="form-input form-select">
                   <option value="cow">देसी/संकर गाय (Cow)</option>
                   <option value="buffalo">भैंस (Buffalo - मुर्रा)</option>
@@ -424,7 +427,7 @@
         toast('मजल बायोमेट्रिक स्कैनिंग प्रगति पर है... 🔍');
         setTimeout(() => {
           document.getElementById('muzzleResultCard').style.display = 'block';
-          toast('मजल बायोमेट्रिक पहचान सफलतापूर्वक सत्यापित! ✅');
+          toast('यह नमूना रिकॉर्ड है, आपके पशु का नहीं।', 'info');
         }, 1200);
       });
 

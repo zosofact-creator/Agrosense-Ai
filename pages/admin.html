@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgroSense AI — Admin Dashboard</title>
+  <meta name="description" content="AgroSense AI admin overview and farmer login list.">
   <link rel="stylesheet" href="../styles.css">
   <style>
     body {
@@ -348,7 +349,7 @@
         <div class="topbar-actions" style="flex-wrap:wrap;">
           <div class="search-bar">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="adminSearchInput" placeholder="Search farmers, crops...">
+            <input aria-label="Search farmers, crops..." type="text" id="adminSearchInput" placeholder="Search farmers, crops...">
           </div>
           
           <a href="notifications.html" id="btnAdminAlerts" class="admin-nav-btn" style="position:relative;" title="Alerts">
@@ -360,6 +361,8 @@
           </a>
         </div>
       </header>
+
+      <p class="demo-notice" role="note"><strong>Demo figures.</strong> The totals, charts, map and outbreak list below are samples. Only the farmer login list is real.</p>
 
       <!-- Stat Cards -->
       <div class="grid-4 gap-6">
@@ -416,7 +419,7 @@
             <div id="adminRegistryMeta" style="font-size:12px; color:#94A3B8; margin-top:4px;">Enter your private Admin Key to view or download phone login records.</div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <input type="password" id="adminKeyInput" placeholder="Enter AGRO_ADMIN_KEY" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.18); color:#fff; padding:8px 12px; border-radius:10px; font-size:12.5px; min-width:210px;">
+            <input aria-label="Enter AGRO_ADMIN_KEY" type="password" id="adminKeyInput" placeholder="Enter AGRO_ADMIN_KEY" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.18); color:#fff; padding:8px 12px; border-radius:10px; font-size:12.5px; min-width:210px;">
             <button type="button" id="btnLoadAdminLogins" class="admin-nav-btn" style="background:#16A34A; border-color:#22C55E;">Unlock Data</button>
             <button type="button" id="btnDownloadAdminCsv" class="admin-nav-btn" style="display:none; background:#2563EB; border-color:#3B82F6;">Download CSV</button>
           </div>

@@ -1133,7 +1133,6 @@ export const AgroVoice = {
     getVoiceEnergy: getVoiceEnergy,
     splitIntoSentences: splitIntoSentences,
     audioBlobCache: audioBlobCache,
-    primeAudioElement: primeAudioElement,
     getActivePersonaId: getActivePersonaId,
     getActivePersona: getActivePersona,
     setActivePersona: setActivePersona,

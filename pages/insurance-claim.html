@@ -3,8 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgroSense AI — PM Fasal Bima (PMFBY) Crop Insurance Claim Dossier</title>
+  <meta name="description" content="Prepare the details for a crop insurance claim.">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
   <style>
@@ -218,41 +219,41 @@
             </div>
             <div class="grid-2 gap-3" style="margin-bottom:12px;">
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">किसान का नाम (Farmer Name)</label>
+                <label for="farmerName" style="font-size:11px; font-weight:600; color:#475569;">किसान का नाम (Farmer Name)</label>
                 <input type="text" id="farmerName" class="form-input" value="" placeholder="अपना पूरा नाम लिखें" required>
               </div>
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">आधार संदर्भ / मोबाइल (Aadhaar / Mobile)</label>
+                <label for="farmerMobile" style="font-size:11px; font-weight:600; color:#475569;">आधार संदर्भ / मोबाइल (Aadhaar / Mobile)</label>
                 <input type="text" id="farmerMobile" class="form-input" value="" placeholder="पंजीकृत मोबाइल नंबर" required>
               </div>
             </div>
 
             <div class="grid-3 gap-3" style="margin-bottom:12px;">
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">ज़िला (District)</label>
+                <label for="landDistrict" style="font-size:11px; font-weight:600; color:#475569;">ज़िला (District)</label>
                 <input type="text" id="landDistrict" class="form-input" value="" placeholder="ज़िला" required>
               </div>
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">तहसील / प्रखंड (Tehsil / Block)</label>
+                <label for="landTehsil" style="font-size:11px; font-weight:600; color:#475569;">तहसील / प्रखंड (Tehsil / Block)</label>
                 <input type="text" id="landTehsil" class="form-input" value="" placeholder="तहसील / प्रखंड" required>
               </div>
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">गाँव / ग्राम पंचायत (Village)</label>
+                <label for="landVillage" style="font-size:11px; font-weight:600; color:#475569;">गाँव / ग्राम पंचायत (Village)</label>
                 <input type="text" id="landVillage" class="form-input" value="" placeholder="गाँव / ग्राम पंचायत" required>
               </div>
             </div>
 
             <div class="grid-3 gap-3">
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">खसरा / खाता संख्या (Khasra No.)</label>
+                <label for="landKhasra" style="font-size:11px; font-weight:600; color:#475569;">खसरा / खाता संख्या (Khasra No.)</label>
                 <input type="text" id="landKhasra" class="form-input" value="412/1 & 412/2" required>
               </div>
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">बीमित रकबा (Insured Area Acres)</label>
+                <label for="insuredAcres" style="font-size:11px; font-weight:600; color:#475569;">बीमित रकबा (Insured Area Acres)</label>
                 <input type="number" step="0.1" id="insuredAcres" class="form-input" value="2.5" required>
               </div>
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">बैंक खाता व IFSC (Bank & IFSC)</label>
+                <label for="bankInfo" style="font-size:11px; font-weight:600; color:#475569;">बैंक खाता व IFSC (Bank & IFSC)</label>
                 <input type="text" id="bankInfo" class="form-input" value="SBI (SBIN0001234) ••••8912" required>
               </div>
             </div>
@@ -265,7 +266,7 @@
             </div>
             <div class="grid-2 gap-3" style="margin-bottom:12px;">
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">आपदा का प्रकार (Nature of Calamity)</label>
+                <label for="calamityType" style="font-size:11px; font-weight:600; color:#475569;">आपदा का प्रकार (Nature of Calamity)</label>
                 <select id="calamityType" class="form-input form-select" required>
                   <option value="rain">असामयिक अतिवृष्टि व जलभराव (Unseasonal Inundation)</option>
                   <option value="hail">ओलावृष्टि (Hailstorm Damage)</option>
@@ -276,7 +277,7 @@
                 </select>
               </div>
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">क्षतिग्रस्त फसल व किस्म (Crop Affected)</label>
+                <label for="cropAffected" style="font-size:11px; font-weight:600; color:#475569;">क्षतिग्रस्त फसल व किस्म (Crop Affected)</label>
                 <select id="cropAffected" class="form-input form-select" required>
                   <option value="wheat">गेहूं (Wheat - HD 2967)</option>
                   <option value="paddy">धान (Paddy - Basmati 1509)</option>
@@ -289,11 +290,11 @@
 
             <div class="grid-2 gap-3">
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">आपदा की तारीख व समय (Date of Calamity)</label>
+                <label for="calamityDateTime" style="font-size:11px; font-weight:600; color:#475569;">आपदा की तारीख व समय (Date of Calamity)</label>
                 <input type="datetime-local" id="calamityDateTime" class="form-input" required>
               </div>
               <div>
-                <label style="font-size:11px; font-weight:600; color:#475569;">प्रभावित रकबा (Affected Damaged Area in Acres)</label>
+                <label for="affectedAcres" style="font-size:11px; font-weight:600; color:#475569;">प्रभावित रकबा (Affected Damaged Area in Acres)</label>
                 <input type="number" step="0.1" id="affectedAcres" class="form-input" value="2.0" required>
               </div>
             </div>
@@ -302,10 +303,11 @@
           <!-- Step 3: Satellite Copernicus Sentinel-2 Proof of Destruction -->
           <div class="dossier-card">
             <div class="dossier-title">
-              <span>🛰️</span> उपग्रह द्वारा प्रमाणित बायोमास क्षति (Copernicus Sentinel-2 Proof)
+              <span>🛰️</span> उपग्रह से फसल क्षति: नमूना (Satellite damage view, sample)
             </div>
+            <div data-demo="insurance"></div>
             <p style="font-size:12px; color:#475569; margin-bottom:12px;">
-              राष्ट्रीय रिमोट सेंसिंग केंद्र (NRSC) व कॉपरनिकस सेंटिनल-2 उपग्रह द्वारा आपदा से पहले व बाद के वानस्पतिक सूचकांक (NDVI) का स्वतः मिलान:
+              आपदा से पहले और बाद की फसल की तुलना ऐसे दिखेगी:
             </p>
 
             <div class="satellite-compare-box">
@@ -325,10 +327,10 @@
 
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <div class="loss-delta-badge" id="lossDeltaBadge">
-                📉 उपग्रह प्रमाणित बायोमास गिरावट: <strong>-71.1% (गंभीर क्षति)</strong>
+                📉 नमूना बायोमास गिरावट: <strong>-71.1% (गंभीर क्षति)</strong>
               </div>
               <div style="font-size:11px; color:#475569;">
-                पारदर्शिता स्कोर: <strong>99.4% Verified</strong>
+                पारदर्शिता स्कोर: <strong>नमूना</strong>
               </div>
             </div>
           </div>
@@ -538,7 +540,7 @@
         preview.src = c.toDataURL('image/jpeg', 0.85);
         preview.style.display = 'block';
         text.style.display = 'none';
-        toast('जियोटैग्ड साक्ष्य फोटो संलग्न की गई! (Evidence Attached) 📷');
+        toast('नमूना चित्र जोड़ा गया। दावे में अपनी असली फोटो लगाएं।', 'warning');
       });
 
       // File upload handler

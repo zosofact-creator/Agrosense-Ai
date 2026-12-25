@@ -3,8 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgroSense AI — Onboarding</title>
+  <meta name="description" content="Set up your farm profile and language in AgroSense AI.">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
   <style>
@@ -189,12 +190,12 @@
 
           <div style="flex:1;">
             <div class="form-group" style="margin-bottom: var(--space-4);">
-              <label class="form-label">पूरा नाम (Full Name)</label>
+              <label for="farmerName" class="form-label">पूरा नाम (Full Name)</label>
               <input type="text" class="form-input" id="farmerName" placeholder="जैसे: राम कुमार">
             </div>
 
             <div class="form-group" style="margin-bottom: var(--space-4);">
-              <label class="form-label">मोबाइल नंबर (Mobile Number)</label>
+              <label for="phoneInput" class="form-label">मोबाइल नंबर (Mobile Number)</label>
               <div class="otp-container">
                 <div style="position: relative; flex: 2;">
                   <span
@@ -209,13 +210,13 @@
             </div>
 
             <div class="form-group" style="margin-bottom: var(--space-4); display: none;" id="otpGroup">
-              <label class="form-label">OTP दर्ज करें (Enter 1234)</label>
+              <label for="otpInput" class="form-label">OTP दर्ज करें (Enter 1234)</label>
               <input type="number" class="form-input otp-input" id="otpInput" placeholder="1234" maxlength="4">
             </div>
 
             <div class="grid-2 gap-3" style="margin-bottom: var(--space-4);">
               <div class="form-group">
-                <label class="form-label">राज्य (State)</label>
+                <label for="stateSelect" class="form-label">राज्य (State)</label>
                 <select class="form-input form-select" id="stateSelect">
                   <option value="">-- राज्य चुनें (Select State) --</option>
                   <option value="Maharashtra">Maharashtra</option>
@@ -229,7 +230,7 @@
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label">ज़िला (District)</label>
+                <label for="districtSelect" class="form-label">ज़िला (District)</label>
                 <select class="form-input form-select" id="districtSelect">
                   <option value="">-- ज़िला चुनें (Select District) --</option>
                   <option value="Pune">Pune</option>
@@ -245,7 +246,7 @@
             </div>
 
             <div class="form-group" style="margin-bottom: var(--space-4);">
-              <label class="form-label">गाँव / ब्लॉक (Village / Block)</label>
+              <label for="villageInput" class="form-label">गाँव / ब्लॉक (Village / Block)</label>
               <input type="text" class="form-input" id="villageInput" placeholder="जैसे: आपका गाँव / ब्लॉक" value="">
             </div>
 
@@ -286,17 +287,17 @@
             </div>
 
             <div class="form-group" style="margin-bottom: var(--space-4);">
-              <label class="form-label">खेत का नाम (Field Name)</label>
+              <label for="fieldName" class="form-label">खेत का नाम (Field Name)</label>
               <input type="text" class="form-input" id="fieldName" placeholder="जैसे: उत्तर वाला खेत" value="">
             </div>
 
             <div class="grid-2 gap-3">
               <div class="form-group">
-                <label class="form-label">ज़मीन (Acres)</label>
+                <label for="fieldLand" class="form-label">ज़मीन (Acres)</label>
                 <input type="number" step="0.1" class="form-input" id="fieldLand" placeholder="जैसे: 2.5" value="">
               </div>
               <div class="form-group">
-                <label class="form-label">सिंचाई (Irrigation)</label>
+                <label for="irrigationSelect" class="form-label">सिंचाई (Irrigation)</label>
                 <select class="form-input form-select" id="irrigationSelect">
                   <option>ट्यूबवेल (Tubewell)</option>
                   <option>नहर (Canal)</option>

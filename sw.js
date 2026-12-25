@@ -1,4 +1,3 @@
-/* eslint-env serviceworker */
 /**
  * AgroSense AI — service worker
  *
@@ -13,7 +12,7 @@
  *   - falls back to offline.html for any navigation it cannot satisfy
  */
 
-const VERSION = 'v3.9.41';
+const VERSION = 'v3.10.0';
 const SHELL_CACHE = `agrosense-shell-${VERSION}`;
 const ASSET_CACHE = `agrosense-assets-${VERSION}`;
 const FONT_CACHE = 'agrosense-fonts-v1';   // fonts are immutable; keep across versions
@@ -86,6 +85,16 @@ const PRECACHE = [
   './js/data/locale/te.js',
   './js/data/locale/ta.js',
   './js/data/locale/gu.js',
+  './js/data/locale/bho.js',
+  './js/data/locale/kn.js',
+  './js/data/locale/mai.js',
+  './js/data/locale/ml.js',
+  './js/data/locale/or.js',
+  './js/data/universal-diseases.js',
+  './js/data/disease-i18n.js',
+  './js/data/outbreaks.js',
+  './js/data/agri-products.js',
+  './js/ai/live-camera-coach.js',
 
   // ui & avatar engine
   './js/ui/shell.js',

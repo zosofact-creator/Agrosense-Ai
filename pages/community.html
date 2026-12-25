@@ -3,8 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgroSense AI — Kisan Samaaj</title>
+  <meta name="description" content="Notes and questions from farmers.">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
   <style>
@@ -58,7 +59,7 @@
         <div class="card" style="margin-bottom: var(--space-4);">
           <h3 style="margin-bottom:var(--space-2); font-size:var(--text-base);">Ask Community / सवाल पूछें</h3>
           <form id="postForm">
-            <textarea id="postText" class="form-input" rows="2"
+            <textarea aria-label="Share farming tips or ask a question to local farmers..." id="postText" class="form-input" rows="2"
               placeholder="Share farming tips or ask a question to local farmers..."
               style="margin-bottom:var(--space-2); font-size:var(--text-sm);" required></textarea>
             <button type="submit" class="btn btn-primary btn-sm" style="float:right;">Publish Post / पोस्ट करें</button>

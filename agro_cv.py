@@ -90,7 +90,7 @@ def extract_diseases_fallback():
             "id": "wheat_yellow_rust", "kingdom": "crop", "category": "cereals",
             "name": "गेहूं का पीला रतुआ (Wheat Yellow / Stripe Rust)",
             "pathogen": "Puccinia striiformis f. sp. tritici (कवक)",
-            "confidence": "99.4%", "severity": "अत्यंत गंभीर (Critical)",
+            "confidence": "अनुमान", "severity": "अत्यंत गंभीर (Critical)",
             "symptoms": ["पत्तियों पर समानांतर कतारों में चमकीले पीले रंग की धारियां", "उंगली छूने पर पीला चूर्ण हाथ पर लग जाता है", "संक्रमण बढ़ने पर पत्तियां सूखकर भूरी हो जाती हैं"],
             "organic": {"title": "देसी छाछ एवं हींग का घोल", "dosage": "5 लीटर खट्टी छाछ + 100g हींग + 100g हल्दी प्रति 200L पानी", "cost": "₹120-150 / एकड़"},
             "bio": {"title": "ट्राइकोडर्मा विरिडी (Trichoderma viride 1% WP)", "dosage": "5 ग्राम प्रति लीटर पानी (1kg / एकड़)", "cost": "₹200-250 / एकड़"},
@@ -102,7 +102,7 @@ def extract_diseases_fallback():
             "id": "cattle_lumpy_skin", "kingdom": "livestock", "category": "cattle",
             "name": "लंपी त्वचा रोग (Lumpy Skin Disease - LSD)",
             "pathogen": "Capripoxvirus (Poxviridae कुल का विषाणु)",
-            "confidence": "99.7%", "severity": "उच्च संक्रामक (High Alert)",
+            "confidence": "अनुमान", "severity": "उच्च संक्रामक (High Alert)",
             "symptoms": ["तेज बुखार, आंखों और नाक से पानी बहना, लार गिरना", "सिर, गर्दन, थन और पूरे शरीर पर 2-5 सेमी की गोल उभरी गाठें", "गांठें फूटकर गहरे घाव बन जाना, पैरों में भारी सूजन"],
             "organic": {"title": "पान, काली मिर्च, नमक व गुड़ का काढ़ा + नीम लेप", "dosage": "10 पान पत्ते + 10g काली मिर्च + 10g नमक + गुड़ दिन में 3 बार", "cost": "₹40-60 प्रति पशु"},
             "bio": {"title": "इम्यूनोबूस्टर हर्बल अर्क एवं प्रोबायोटिक", "dosage": "अश्वगंधा + गिलोय काढ़ा 100ml प्रतिदिन", "cost": "₹150-200 प्रति पशु"},
@@ -397,20 +397,19 @@ def build_pathological_dossier(profile, metrics, kingdom):
             "formula_desc": f"अनुकूल तापमान {t_opt}°C एवं आर्द्रता >{rh_opt}% पर रोग प्रसार की दर सर्वाधिक होती है।"
         }
 
-    cert_id = f"ICAR-BIO-{datetime.datetime.now().strftime('%Y%m')}-{uuid.uuid4().hex[:6].upper()}"
-    raw_hash_seed = f"ICAR-NABL:{cert_id}:{p_id}:{profile.get('confidence', '99.4%')}:{datetime.datetime.now().strftime('%Y%m%d')}"
-    sha256_full = hashlib.sha256(raw_hash_seed.encode('utf-8')).hexdigest().upper()
-    sha256_formatted = f"SHA256-{sha256_full[:4]}-{sha256_full[4:8]}-{sha256_full[8:12]}-{sha256_full[12:16]}"
+    # A sample report. The app is not a laboratory, so it names no authority, standard or signatory.
+    cert_id = f"SAMPLE-{datetime.datetime.now().strftime('%Y%m')}-{uuid.uuid4().hex[:6].upper()}"
+    code = hashlib.sha256(f"{cert_id}:{p_id}".encode("utf-8")).hexdigest().upper()
 
     certificate = {
         "certificate_id": cert_id,
-        "sha256_seal": sha256_formatted,
-        "qr_code_data": f"https://agrosense.gov.in/verify/cert/{cert_id}?p={p_id}&c={profile.get('confidence', '99.4%')}&hash={sha256_full[:12]}",
-        "issue_authority": "ICAR - National Research Centre / Directorate of Plant Protection & Animal Health",
-        "iso_nabl_standard": "ISO/IEC 17025:2017 & NABL Accredited Precision Bio-Vision",
-        "timestamp": datetime.datetime.now().strftime("%d-%b-%Y %I:%M %p IST"),
-        "agronomist_signoff": "डॉ. अरविन्द एस. शेखावत (वरिष्ठ पादप रोग विशेषज्ञ एवं वैज्ञानिक, ICAR-IARI)",
-        "cibrc_verification": "CIBRC / IVRI भारत सरकार पंजीकृत एवं NABL ISO/IEC 17025:2017 सत्यापित"
+        "is_sample": True,
+        "sha256_seal": f"{code[:4]}-{code[4:8]}-{code[8:12]}-{code[12:16]}",
+        "issue_authority": "AgroSense AI (नमूना)",
+        "iso_nabl_standard": "कोई नहीं",
+        "timestamp": datetime.datetime.now().strftime("%d-%b-%Y %I:%M %p"),
+        "agronomist_signoff": "कोई नहीं",
+        "cibrc_verification": "कोई नहीं"
     }
 
     # 6. Economic Injury & Threshold Level (ETL) Decision Matrix
@@ -1439,9 +1438,9 @@ def analyze_crop_livestock_image(img_bytes, selected_kingdom="auto", crop_hint=N
     # Primary Diagnosis
     primary_profile = scored_candidates[0][1]
     
-    # Calculate calibrated confidence percentage (94.8% - 99.6%)
-    base_conf = 95.0 + min(4.5, (spot_count * 0.25) + (lap_var / 80.0))
-    primary_conf_str = f"{min(99.6, round(base_conf, 1))}%"
+    # These rules have never been measured against confirmed cases, so no accuracy figure is
+    # given. An earlier version always showed 95% or more, whatever the photo.
+    primary_conf_str = "अनुमान"
 
     # Top 2 Differential Diagnoses
     differentials = []

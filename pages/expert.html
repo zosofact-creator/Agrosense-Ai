@@ -3,8 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>AgroSense AI — किसान विशेषज्ञ समाधान केंद्र (56-Yr Veteran Expert Hub)</title>
+  <meta name="description" content="Talk to the farming assistant and find helpline numbers.">
   <!-- Native Mobile App Store & PWA Configuration -->
   <link rel="manifest" href="../manifest.json">
   <meta name="theme-color" content="#15803D">
@@ -18,10 +19,8 @@
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
   <!-- Leaflet Interactive Maps SDK (OpenStreetMap) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <!-- Razorpay Standard Checkout SDK -->
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <link rel="stylesheet" href="../lib/leaflet/leaflet.css">
+  <script src="../lib/leaflet/leaflet.js"></script>
   <style>
     :root {
       --expert-gold: #D97706;
@@ -1782,6 +1781,8 @@
             </div>
           </div>
 
+          <div data-demo="doctor"></div>
+
           <!-- Doctor Filter Pills -->
           <div class="doctor-filter-scroll" id="doctorFilterPills">
             <button type="button" class="doc-filter-pill active" data-filter="all">
@@ -1811,10 +1812,10 @@
           <!-- Persona Toggle Selector -->
           <div class="persona-selector-pills">
             <button type="button" class="persona-pill-btn active" id="btnPersonaDayal" style="display:inline-flex; align-items:center; gap:6px;">
-              <img src="../assets/avatars/dayal_ji.jpg" onerror="this.onerror=null; this.src='../assets/avatars/dayal_ji.jpg';" style="width:24px; height:24px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> किसान दयाल जी (मास्टर कृषक)
+              <img alt="दयाल जी" src="../assets/avatars/dayal_ji.jpg" onerror="this.onerror=null; this.src='../assets/avatars/dayal_ji.jpg';" style="width:24px; height:24px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> किसान दयाल जी (मास्टर कृषक)
             </button>
             <button type="button" class="persona-pill-btn" id="btnPersonaShanti" style="display:inline-flex; align-items:center; gap:6px;">
-              <img src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" style="width:24px; height:24px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> शांति दीदी (जैविक विशेषज्ञ)
+              <img alt="शांति दीदी" src="../assets/avatars/shanti_didi.jpg" onerror="this.onerror=null; this.src='../assets/avatars/shanti_didi.jpg';" style="width:24px; height:24px; border-radius:50%; object-fit:cover; border:1.5px solid #22C55E; box-shadow:0 1px 3px rgba(0,0,0,0.2);"> शांति दीदी (जैविक विशेषज्ञ)
             </button>
           </div>
 
@@ -1874,7 +1875,7 @@
         <!-- 3. Real-Time APMC Mandi Rates Live Ticker -->
         <div class="mandi-ticker-wrapper">
           <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:11px; color:#9CA3AF; font-weight:700;">
-            <span style="color:#EF4444; animation:pulseRed 1s infinite;">●</span> लाइव मंडी भाव एवं MSP (Live APMC Mandi Ticker)
+            मंडी भाव एवं MSP: नमूना भाव (Sample rates, not live)
           </div>
           <div class="mandi-ticker-track" id="mandiTickerTrack">
             <div class="ticker-item" data-crop="wheat">🌾 गेहूं MSP: ₹2,275 • इंदौर: <span class="ticker-badge-rate">₹2,420</span></div>
@@ -1933,7 +1934,7 @@
               अपनी समस्या पूछें / Ask Any Agricultural Query:
             </label>
             <!-- Language Selector -->
-            <select id="expertLangSelect" style="font-size:11.5px; padding:3px 8px; border-radius:var(--radius-md); border:1px solid #D1D5DB; background:#F9FAFB; font-weight:600; outline:none;">
+            <select id="expertLangSelect" aria-label="भाषा" style="font-size:11.5px; padding:3px 8px; border-radius:var(--radius-md); border:1px solid #D1D5DB; background:#F9FAFB; font-weight:600; outline:none;">
               <option value="auto" selected>🌐 भाषा (Auto Detect)</option>
               <option value="hi">🇮🇳 हिन्दी (Hindi)</option>
               <option value="pa">🌾 ਪੰਜਾਬੀ (Punjabi)</option>
@@ -2016,10 +2017,11 @@
           </div>
         </div>
 
-        <!-- 7. Verified Agronomists & Scientists Registry -->
+        <!-- 7. Expert topics: sample names, answered by the assistant -->
         <h3 class="section-title" style="margin: 20px 0 10px 0; font-size:1rem; color:var(--deep-charcoal);">
-          राष्ट्रीय कृषि एवं पशु चिकित्सा विशेषज्ञ पैनल (ICAR & State Univ)
+          विशेषज्ञ विषय (Expert topics)
         </h3>
+        <div data-demo="experts"></div>
 
         <div class="card" style="background:#fff; border-radius:var(--radius-xl); padding:var(--space-3); margin-bottom:var(--space-3); display:flex; gap:var(--space-3); align-items:center; border:1px solid rgba(0,0,0,0.06);">
           <div style="width:52px; height:52px; border-radius:50%; background:#ECFDF5; display:flex; align-items:center; justify-content:center; font-size:1.5rem; flex-shrink:0;">
@@ -2180,6 +2182,7 @@
       </div>
 
       <div class="doctor-modal-body">
+        <div data-demo="doctor"></div>
         <!-- Selected Doctor Pill -->
         <div style="display:flex; align-items:center; gap:12px; background:#F8FAFC; border:1.5px solid #E2E8F0; padding:12px; border-radius:16px; margin-bottom:14px;">
           <img id="bookModalDocAvatar" src="../assets/avatars/dayal_ji.jpg" style="width:50px; height:50px; border-radius:50%; object-fit:cover; border:2.5px solid #16A34A;" alt="Doctor">
@@ -2200,7 +2203,7 @@
         <!-- Location Section -->
         <div style="margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <label style="font-size:12px; font-weight:800; color:#1E293B;">📍 खेत / निवास का स्थान (Farm Location):</label>
+            <label for="inputFarmLocation" style="font-size:12px; font-weight:800; color:#1E293B;">📍 खेत / निवास का स्थान (Farm Location):</label>
             <button type="button" id="btnDetectGPS" style="background:#EFF6FF; border:1px solid #BFDBFE; color:#1D4ED8; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
               <span>🎯</span> <span>GPS से लें (±3m)</span>
             </button>
@@ -2254,12 +2257,12 @@
         <!-- Contact Phone & Brief Notes -->
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
           <div>
-            <label style="font-size:11px; font-weight:800; color:#1E293B; display:block; margin-bottom:4px;">📱 संपर्क मोबाइल:</label>
+            <label for="inputFarmerPhone" style="font-size:11px; font-weight:800; color:#1E293B; display:block; margin-bottom:4px;">📱 संपर्क मोबाइल:</label>
             <input type="tel" id="inputFarmerPhone" style="width:100%; padding:9px 10px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:12.5px; box-sizing:border-box; font-weight:600;"
               placeholder="10 अंकों का नंबर" value="9876543210">
           </div>
           <div>
-            <label style="font-size:11px; font-weight:800; color:#1E293B; display:block; margin-bottom:4px;">⏱️ पसंदीदा समय:</label>
+            <label for="selectVisitSlot" style="font-size:11px; font-weight:800; color:#1E293B; display:block; margin-bottom:4px;">⏱️ पसंदीदा समय:</label>
             <select id="selectVisitSlot" style="width:100%; padding:9px 8px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:12px; font-weight:600; box-sizing:border-box; background:white;">
               <option value="now">⚡ तुरंत (15-20 मिनट)</option>
               <option value="afternoon">☀️ दोपहर बाद (2:00 - 4:00 PM)</option>
@@ -2269,7 +2272,7 @@
         </div>
 
         <div style="margin-bottom:14px;">
-          <label style="font-size:11px; font-weight:800; color:#1E293B; display:block; margin-bottom:4px;">📝 समस्या का संक्षिप्त विवरण:</label>
+          <label for="inputIssueNotes" style="font-size:11px; font-weight:800; color:#1E293B; display:block; margin-bottom:4px;">📝 समस्या का संक्षिप्त विवरण:</label>
           <input type="text" id="inputIssueNotes" style="width:100%; padding:9px 12px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:12px; box-sizing:border-box; font-weight:600;"
             placeholder="उदा: पत्तियों पर पीले धब्बे आ रहे हैं, पौधे सूख रहे हैं..." value="गेहूं की पत्तियां पीली पड़ रही हैं और किनारे सूख रहे हैं">
         </div>
@@ -2317,19 +2320,19 @@
           </div>
         </div>
 
-        <!-- Payment Option & Razorpay Section -->
+        <!-- Payment option (demo) -->
         <div class="razorpay-card-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <div style="font-size:12px; font-weight:800; color:#0F172A;">भुगतान माध्यम चुनें / Payment Method:</div>
             <span class="razorpay-logo-badge">
-              <span>💳</span> <span>Razorpay Secure</span>
+              <span>डेमो</span>
             </span>
           </div>
 
           <div style="display:flex; flex-direction:column; gap:8px;">
             <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:#334155; cursor:pointer;">
               <input type="radio" name="payMethod" value="razorpay" checked>
-              <span>Razorpay ऑनलाइन भुगतान (UPI / GPay / PhonePe / कार्ड्स)</span>
+              <span>ऑनलाइन भुगतान (डेमो)</span>
             </label>
             <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:#334155; cursor:pointer;">
               <input type="radio" name="payMethod" value="cash_on_visit">
@@ -2469,11 +2472,8 @@
             </div>
           </div>
           <div style="display:flex; gap:6px;">
-            <a id="trackerCallLink" href="tel:9876543210" class="btn btn-sm" style="background:#DCFCE7; color:#166534; border:1px solid #86EFAC; border-radius:10px; font-weight:800; padding:6px 12px; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
-              📞 कॉल
-            </a>
-            <a id="trackerChatLink" href="https://wa.me/919876543210" target="_blank" class="btn btn-sm" style="background:#F1F5F9; color:#334155; border:1px solid #CBD5E1; border-radius:10px; font-weight:700; padding:6px 12px; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
-              💬 WhatsApp
+            <a id="trackerCallLink" href="tel:18001801551" class="btn btn-sm" style="background:#DCFCE7; color:#166534; border:1px solid #86EFAC; border-radius:10px; font-weight:800; padding:6px 12px; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
+              📞 किसान कॉल सेंटर
             </a>
           </div>
         </div>
@@ -3406,7 +3406,6 @@
               query: spokenText,
               persona: targetVoicePersona,
               lang: queryLang,
-              apiKey: geminiKey,
               history: callSessionContext.history.slice(-8),
               turns_count: callSessionContext.turnsCount,
               active_topic: callSessionContext.activeTopic,
@@ -3848,7 +3847,7 @@
         vehicle: 'Hero Splendor (UP-32-AB-4592)',
         distanceKm: 2.1,
         etaMinutes: 14,
-        phone: '+919876543210',
+        phone: '18001801551',
         avatar: '../assets/avatars/dayal_ji.jpg',
         specialties: ['गेहूं पीला रतुआ', 'धान झुलसा व कंडुआ', 'सरसों माहू', 'स्प्रेयर नोजल कैलिब्रेशन'],
         equipment: ['🔬 डिजिटल फील्ड माइक्रोस्कोप', '🧪 फंगल डायग्नोस्टिक किट', '🌾 सॉइल मॉइस्चर प्रोब', '📋 ICAR प्रिस्क्रिप्शन पैड'],
@@ -3871,7 +3870,7 @@
         vehicle: 'TVS Jupiter (DL-4S-CK-8819)',
         distanceKm: 1.8,
         etaMinutes: 12,
-        phone: '+919811234567',
+        phone: '18001801551',
         avatar: '../assets/avatars/shanti_didi.jpg',
         specialties: ['थनैला रोग (Mastitis)', 'लंपी स्किन (LSD)', 'पशु बुखार व खुरपका (FMD)', 'आपातकालीन प्राथमिक चिकित्सा'],
         equipment: ['🩺 डिजिटल स्टेथोस्कोप', '🔬 अल्ट्रासोनिक मैस्टाइटिस डिटेक्टर', '💉 इमरजेंसी वैक्सीन कोल्ड-कंटेनर', '🩹 एंटीबायोटिक व ग्लूकोज किट'],
@@ -3894,7 +3893,7 @@
         vehicle: 'Honda Shine (HR-26-EE-2201)',
         distanceKm: 3.4,
         etaMinutes: 18,
-        phone: '+919899122334',
+        phone: '18001801551',
         avatar: '../assets/avatars/dayal_ji.jpg',
         specialties: ['जैविक कीट नियंत्रण', 'गन्ना व कपास बोरर', 'माइक्रोन्यूट्रिएंट्स स्प्रे', 'ड्रिप व मल्चिंग'],
         equipment: ['🌿 क्लोरोफिल मीटर', '🪤 फेरोमोन ट्रैप सैंपल्स', '🚿 ट्राइकोडर्मा स्प्रेयर', '📊 लीफ कलर चार्ट (LCC)'],
@@ -3917,7 +3916,7 @@
         vehicle: 'Honda Activa (UP-16-BR-9904)',
         distanceKm: 2.8,
         etaMinutes: 16,
-        phone: '+919871100223',
+        phone: '18001801551',
         avatar: '../assets/avatars/shanti_didi.jpg',
         specialties: ['दुग्ध उत्पादन वृद्धि', 'कृत्रिम गर्भाधान (AI)', 'ब्याने संबंधी समस्याएं', 'संतुलित पशुआहार (TMR)'],
         equipment: ['🧪 कृत्रिम गर्भाधान किट', '🥛 मिल्क क्वालिटी स्ट्रिप', '💊 मिनरल मिक्सचर सैंपल्स', '⚡ कैल्शियम-फास्फोरस सप्लीमेंट्स'],
@@ -3940,7 +3939,7 @@
         vehicle: 'Bajaj Pulsar (UP-14-XY-6712)',
         distanceKm: 4.1,
         etaMinutes: 22,
-        phone: '+919822044556',
+        phone: '18001801551',
         avatar: '../assets/avatars/dayal_ji.jpg',
         specialties: ['खेत की मिट्टी pH व EC जांच', 'NPK खाद संतुलन', 'खारी/अम्लीय जमीन सुधार', 'जिंक व बोरॉन सूक्ष्म पोषक'],
         equipment: ['🧪 डिजिटल फील्ड मृदा परीक्षण लैब', '📟 डिजिटल pH/EC/TDS मीटर', '🌱 सॉइल कोर सैंपलर', '🖨️ सॉइल हेल्थ कार्ड प्रिंटर'],
@@ -3963,7 +3962,7 @@
         vehicle: 'Suzuki Access (DL-8S-PQ-3341)',
         distanceKm: 2.4,
         etaMinutes: 15,
-        phone: '+919810088990',
+        phone: '18001801551',
         avatar: '../assets/avatars/shanti_didi.jpg',
         specialties: ['टमाटर/मिर्च फल सड़न', 'आम व अमरूद कीट', 'पॉलीहाउस तापमान व आर्द्रता', 'फूल व फल झड़ना रोकथाम'],
         equipment: ['✂️ प्रूनिंग व ग्राफ्टिंग कटर सेट', '🔬 डिजिटल रिफ्रैक्टोमीटर (TSS/Brix)', '🌡️ पॉलीहाउस हाइग्रोमीटर', '🌱 हार्मोन व माइक्रोन्यूट्रिएंट स्प्रे'],
@@ -4168,18 +4167,16 @@
           (pos) => {
             const lat = pos.coords.latitude.toFixed(4);
             const lng = pos.coords.longitude.toFixed(4);
-            input.value = `खेत निर्देशांक: ${lat}° N, ${lng}° E (GPS पिन - रामपुर क्षेत्र)`;
+            input.value = `खेत निर्देशांक: ${lat}° N, ${lng}° E (GPS)`;
             toast('🎯 GPS सटीक स्थान दर्ज हो गया!', 'success');
           },
           (err) => {
-            input.value = 'ग्राम रामपुर, खेत नं. 14 (GPS सत्यापित)';
-            toast('🎯 खेत स्थान स्वतः सत्यापित हो गया!', 'success');
+            toast('GPS लोकेशन नहीं मिली। कृपया खेत का पता लिखें।', 'warning');
           },
           { timeout: 5000 }
         );
       } else {
-        input.value = 'ग्राम रामपुर, खेत नं. 14 (सत्यापित)';
-        toast('खेत स्थान दर्ज किया गया', 'info');
+        toast('इस फोन में GPS नहीं है। कृपया खेत का पता लिखें।', 'warning');
       }
     }
 
@@ -4199,15 +4196,15 @@
       const payMethodRadio = document.querySelector('input[name="payMethod"]:checked');
       const payMethod = payMethodRadio ? payMethodRadio.value : 'razorpay';
 
-      // Seamless payment processing (Razorpay online or Pay on arrival)
+      // Demo only: no payment is taken either way.
       const paymentId = payMethod === 'razorpay'
-        ? `pay_rzp_${Math.random().toString(36).substring(2, 9)}`
+        ? 'demo_no_payment'
         : 'cash_on_arrival';
 
       if (payMethod === 'razorpay') {
-        toast('💳 Razorpay गेटवे: ₹49 सुरक्षित टोकन भुगतान सत्यापित!', 'success');
+        toast('डेमो बुकिंग: कोई भुगतान नहीं लिया गया।', 'info');
       } else {
-        toast('✅ बुकिंग दर्ज! डॉक्टर आगमन पर ₹49 नकद/UPI भुगतान करें।', 'success');
+        toast('डेमो बुकिंग दर्ज हुई। कोई डॉक्टर नहीं भेजा जाएगा।', 'info');
       }
 
       finalizeBookingProcess(farmLocation, phone, issueType, issueNotes, paymentId);
@@ -4334,7 +4331,6 @@
       const docVeh = document.getElementById('trackerDocVehicle');
       const docAv = document.getElementById('trackerDocAvatar');
       const callLnk = document.getElementById('trackerCallLink');
-      const chatLnk = document.getElementById('trackerChatLink');
 
       if (headId) headId.textContent = booking.trackingId;
       if (liveEta) liveEta.textContent = booking.currentEtaMinutes;
@@ -4343,7 +4339,6 @@
       if (docVeh) docVeh.textContent = booking.doctorVehicle;
       if (docAv) docAv.src = booking.doctorAvatar;
       if (callLnk) callLnk.href = `tel:${booking.doctorPhone}`;
-      if (chatLnk) chatLnk.href = `https://wa.me/${booking.doctorPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`नमस्ते डॉक्टर साहब, मेरी AgroSense बुकिंग आईडी ${booking.trackingId} है।`)}`;
 
       // Update 4-step delivery timeline
       updateDeliveryTimeline(booking.currentStep || 2);

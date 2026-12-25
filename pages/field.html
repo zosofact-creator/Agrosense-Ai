@@ -3,8 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgroSense AI — Precision GIS Field Monitoring & Satellite Radar</title>
+  <meta name="description" content="Draw your field on a map and see its area.">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../lib/leaflet/leaflet.css">
@@ -190,7 +191,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-3); flex-wrap:wrap; gap:8px;">
           <div>
             <div style="font-size:11px; color:#64748b; font-weight:600;">सक्रिय खेत पार्सल (Active Geofenced Field):</div>
-            <select id="selectFieldPlot" class="form-input form-select" style="padding:4px 8px; font-weight:700; font-size:13px; max-width:260px;">
+            <select id="selectFieldPlot" aria-label="खेत चुनें" class="form-input form-select" style="padding:4px 8px; font-weight:700; font-size:13px; max-width:260px;">
               <option value="0">मेरा मुख्य खेत (Primary Plot)</option>
               <option value="1">नहर क्षेत्र (Canal Plot) • 3.20 एकड़</option>
               <option value="2">काली मिट्टी चक (Plot 3) • 1.85 एकड़</option>
@@ -215,9 +216,11 @@
 
           <!-- Bottom Map Watermark & Resolution Pill -->
           <div style="position:absolute; bottom:8px; left:10px; z-index:1000; background:rgba(0,0,0,0.72); backdrop-filter:blur(4px); color:#fff; padding:4px 10px; border-radius:var(--radius-full); font-size:10px; font-weight:700;">
-            🛰️ Copernicus Sentinel-2 • 10m Multi-Spectral
+            🛰️ Esri World Imagery
           </div>
         </div>
+
+        <div data-demo="satellite"></div>
 
         <!-- Multi-Spectral Layer Switcher -->
         <div class="spectral-toggle-bar">
@@ -321,13 +324,15 @@
             </div>
           </div>
 
+          <div data-demo="forecast" style="margin-top: var(--space-3)"></div>
+
           <!-- Timeline Scrubber -->
           <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:#475569;">
             <span>समय: <strong id="scrubberTime" style="color:#15803d;">अभी (Hour 0)</strong></span>
             <span>पूर्वानुमान: <strong>+72 घंटे आगे</strong></span>
           </div>
 
-          <input type="range" min="0" max="71" value="0" id="forecastSlider" class="forecast-scrubber">
+          <input type="range" min="0" max="71" value="0" id="forecastSlider" aria-label="पूर्वानुमान का घंटा" class="forecast-scrubber">
 
           <!-- Scrubbed Hour Details Card -->
           <div id="scrubbedDetailsCard" style="background:#f1f5f9; padding:12px; border-radius:var(--radius-lg); margin-top:8px;">
@@ -419,7 +424,7 @@
       // High-resolution satellite tiles (ESRI World Imagery) with OSM fallback
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
-        attribution: '© Esri • Sentinel-2 10m'
+        attribution: 'Imagery © Esri'
       }).addTo(map);
 
       // Map click handler for drawing mode

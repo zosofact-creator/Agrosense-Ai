@@ -3,8 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AgroSense AI — Drone Spraying & Farm Machinery Sharing (ड्रोन व कृषि यंत्र)</title>
+  <meta name="description" content="Demo of drone spraying and farm machinery booking.">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../css/app.css">
   <style>
@@ -167,6 +168,8 @@
           </button>
         </div>
 
+        <div data-demo="machinery"></div>
+
         <!-- TAB 1: DRONE SPRAYING AS A SERVICE (DaaS) -->
         <div id="sectionDrone">
           <!-- Live Interactive Flight & Spray Telemetry Simulator -->
@@ -217,7 +220,7 @@
 
             <div class="grid-2 gap-3" style="margin-bottom:12px;">
               <div>
-                <label style="font-size:11px; font-weight:700; color:#475569;">खेत चुनें (Select Geofenced Plot)</label>
+                <label for="dronePlotSelect" style="font-size:11px; font-weight:700; color:#475569;">खेत चुनें (Select Geofenced Plot)</label>
                 <select id="dronePlotSelect" class="form-input form-select" style="margin-top:4px;">
                   <option value="2.5" selected>उत्तर टोला खेत (North Plot) • 2.50 एकड़</option>
                   <option value="3.2">नहर वाला खेत (Canal Plot) • 3.20 एकड़</option>
@@ -225,7 +228,7 @@
                 </select>
               </div>
               <div>
-                <label style="font-size:11px; font-weight:700; color:#475569;">छिड़काव सामग्री (Spray Formulation)</label>
+                <label for="droneRecipeSelect" style="font-size:11px; font-weight:700; color:#475569;">छिड़काव सामग्री (Spray Formulation)</label>
                 <select id="droneRecipeSelect" class="form-input form-select" style="margin-top:4px;">
                   <option value="nano_urea">IFFCO नैनो यूरिया + नैनो डीएपी (पर्णीय पोषण)</option>
                   <option value="fungicide">जैविक फफूंदनाशक (ट्राइकोडर्मा / स्यूडोमोनास)</option>
@@ -264,7 +267,7 @@
                   <div style="font-size:10px; color:#059669; font-weight:600;">✅ DGCA रिमोट पायलट लाइसेंस प्रमाणित</div>
                 </div>
               </div>
-              <button class="btn btn-sm btn-outline" onclick="window.openBookingContact('अमित कुमार (ड्रोन पायलट)', '+91 98112 40101', 'AGRAS T40 ड्रोन छिड़काव')">📞 कॉल करें</button>
+              <button class="btn btn-sm btn-outline" onclick="window.openBookingContact('अमित कुमार (ड्रोन पायलट)', 'AGRAS T40 ड्रोन छिड़काव')">देखें</button>
             </div>
 
             <div class="pilot-card">
@@ -276,7 +279,7 @@
                   <div style="font-size:10px; color:#059669; font-weight:600;">✅ 16L हेक्साकॉप्टर फ्लीट उपलब्ध</div>
                 </div>
               </div>
-              <button class="btn btn-sm btn-outline" onclick="window.openBookingContact('विकास शर्मा (ड्रोन पायलट)', '+91 98112 40102', 'Garuda Kisan Drone')">📞 कॉल करें</button>
+              <button class="btn btn-sm btn-outline" onclick="window.openBookingContact('विकास शर्मा (ड्रोन पायलट)', 'Garuda Kisan Drone')">देखें</button>
             </div>
           </div>
         </div>
@@ -306,7 +309,7 @@
               </div>
               <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #e2e8f0; padding-top:8px;">
                 <div style="font-size:15px; font-weight:800; color:#15803d;">₹600 / घंटा</div>
-                <button class="btn btn-sm btn-primary" onclick="window.openBookingContact('सतेंद्र सिंह', '+91 98112 40201', 'Mahindra 575 DI (45 HP)')">📞 बुक करें</button>
+                <button class="btn btn-sm btn-primary" onclick="window.openBookingContact('सतेंद्र सिंह', 'Mahindra 575 DI (45 HP)')">📋 बुक करें</button>
               </div>
             </div>
 
@@ -325,7 +328,7 @@
               </div>
               <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #e2e8f0; padding-top:8px;">
                 <div style="font-size:15px; font-weight:800; color:#15803d;">₹1,400 / एकड़</div>
-                <button class="btn btn-sm btn-primary" onclick="window.openBookingContact('गुरुप्रीत सिंह', '+91 98112 40202', 'Preet 987 कंबाइन हार्वेस्टर')">📞 बुक करें</button>
+                <button class="btn btn-sm btn-primary" onclick="window.openBookingContact('गुरुप्रीत सिंह', 'Preet 987 कंबाइन हार्वेस्टर')">📋 बुक करें</button>
               </div>
             </div>
 
@@ -344,7 +347,7 @@
               </div>
               <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #e2e8f0; padding-top:8px;">
                 <div style="font-size:15px; font-weight:800; color:#15803d;">₹800 / घंटा</div>
-                <button class="btn btn-sm btn-primary" onclick="window.openBookingContact('राजेश प्रसाद', '+91 98112 40203', 'लेज़र लैंड लेवलर')">📞 बुक करें</button>
+                <button class="btn btn-sm btn-primary" onclick="window.openBookingContact('राजेश प्रसाद', 'लेज़र लैंड लेवलर')">📋 बुक करें</button>
               </div>
             </div>
           </div>
@@ -360,21 +363,17 @@
     import { speakNatural } from '../js/ui/voice.js';
     import { sheet, alertSheet } from '../js/ui/sheet.js';
 
-    window.openBookingContact = async function (name, phone, item) {
+    window.openBookingContact = async function (name, item) {
       const action = await sheet({
-        title: `📞 ${item}`,
-        body: `<p class="sheet-text">ऑपरेटर: <strong>${name}</strong><br>मोबाइल: <strong>${phone}</strong><br>क्या आप बुकिंग अनुरोध भेजना या सीधे कॉल करना चाहते हैं?</p>`,
+        title: item,
+        body: `<p class="sheet-text">ऑपरेटर: <strong>${name}</strong><br>क्या आप डेमो बुकिंग करके देखना चाहते हैं?</p>`,
         actions: [
           { label: 'रद्द करें', kind: 'ghost', value: 'cancel' },
           { label: '📋 बुकिंग कन्फर्म करें', kind: 'primary', value: 'book' },
-          { label: '📞 कॉल डायल करें', kind: 'primary', value: 'call' },
         ]
       });
       if (action === 'book') {
-        toast(`✅ ${item} के लिए ${name} को बुकिंग अनुरोध भेज दिया गया!`);
-      } else if (action === 'call') {
-        toast(`📞 ${phone} पर कॉल जोड़ी जा रही है...`);
-        window.location.href = `tel:${phone.replace(/[^+\d]/g, '')}`;
+        toast('डेमो बुकिंग: अनुरोध किसी को नहीं भेजा गया।', 'info');
       }
     };
 
@@ -522,7 +521,7 @@
 
       // Book Drone Button
       document.getElementById('btnBookDrone').addEventListener('click', () => {
-        toast('ड्रोन बुकिंग अनुरोध भेजा गया! पायलट 10 मिनट में संपर्क करेगा। 🚁');
+        toast('डेमो बुकिंग: अनुरोध किसी को नहीं भेजा गया।', 'info');
       });
 
       document.getElementById('btnListMachinery').addEventListener('click', async () => {

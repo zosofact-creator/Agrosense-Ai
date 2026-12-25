@@ -40,3 +40,9 @@ gemini_config.json
 /Push_To_GitHub.bat
 hive/
 roster-backups/
+
+# Personal editor and agent settings
+.claude/settings.local.json
+roster.json
+node_modules/
+.pytest_cache/
