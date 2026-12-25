@@ -79,6 +79,59 @@ def test_login_with_the_right_code(client):
     assert phone in str(logins)
 
 
+def log_in(client, phone, name):
+    """Logs in with a code and returns the session cookie."""
+    _, sent = send_code(client, phone)
+    body = {"phone": phone, "otp": sent["dev_otp"], "profile": {"name": name}}
+    status, headers, _ = client.request("/api/auth/verify-otp", body)
+    assert status == 200
+    return headers["Set-Cookie"].split(";")[0]
+
+
+def saved_farmer(client, phone):
+    _, logins = client.json("/api/admin/logins", headers={"X-Agro-Admin-Key": ADMIN_KEY})
+    return next((f for f in logins["farmers"] if f["phone"] == phone), None)
+
+
+def save_profile(client, phone, name, cookie=None):
+    headers = {"Cookie": cookie} if cookie else {}
+    return client.json("/api/auth/sync-profile", {"phone": phone, "profile": {"name": name}}, headers)[0]
+
+
+def test_a_logged_in_farmer_can_save_the_profile(client):
+    phone = "9000000011"
+    cookie = log_in(client, phone, "First Name")
+    assert save_profile(client, "+91 " + phone, "New Name", cookie) == 200
+    assert saved_farmer(client, phone)["name"] == "New Name"
+
+
+def test_a_profile_is_not_saved_without_a_login(client):
+    phone = "9000000012"
+    assert save_profile(client, phone, "Stranger") == 401
+    assert saved_farmer(client, phone) is None
+
+
+def test_a_login_only_covers_its_own_number(client):
+    phone = "9000000013"
+    log_in(client, phone, "Real Farmer")
+    other = log_in(client, "9000000014", "Other Farmer")
+    assert save_profile(client, phone, "Changed", other) == 401
+    assert saved_farmer(client, phone)["name"] == "Real Farmer"
+
+
+def test_a_changed_or_expired_cookie_is_refused(client, monkeypatch):
+    phone = "9000000015"
+    cookie = log_in(client, phone, "Real Farmer")
+    changed = cookie[:-1] + ("0" if cookie[-1] != "0" else "1")
+    assert save_profile(client, phone, "Changed", changed) == 401
+    import server
+    in_31_days = server.time.time() + 31 * 86400
+    monkeypatch.setattr(server.time, "time", lambda: in_31_days)
+    assert save_profile(client, phone, "Changed", cookie) == 401
+    monkeypatch.undo()
+    assert saved_farmer(client, phone)["name"] == "Real Farmer"
+
+
 def test_login_with_a_wrong_code(client):
     phone = "9000000002"
     _, sent = send_code(client, phone)

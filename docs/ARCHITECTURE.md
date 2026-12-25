@@ -36,7 +36,7 @@ It serves only the files on its allowed list: a few root files, the app-link fil
 | `POST /api/agro/translate` | Text translation |
 | `GET`, `POST /api/tts` | Speech audio |
 | `POST /api/auth/send-otp`, `POST /api/auth/verify-otp` | Phone login |
-| `POST /api/auth/sync-profile` | Saves a farmer's profile to the login list |
+| `POST /api/auth/sync-profile` | Saves a farmer's profile to the login list. Needs the session cookie of a login with that number. |
 | `GET /api/admin/logins` | Farmer login list. Needs the `X-Agro-Admin-Key` header. |
 | `GET /api/trusted-farmers/ticket`, `GET /api/trusted-farmers/media` | Private photos, with a signed short-lived ticket |
 
@@ -48,7 +48,7 @@ Requests are limited per network address, bodies are capped at 10 MB, and other 
 
 ### Farmer login list
 
-Verified logins are saved in a local SQLite file under `data/`. When a cloud store is set, an encrypted copy goes to PostgreSQL, Supabase or a private Gist, so the list survives a restart on hosts that clear their disk.
+Verified logins are saved in a local SQLite file under `data/`. When a cloud store is set, a copy goes to PostgreSQL or a private Gist, encrypted, or to a Supabase table, so the list survives a restart on hosts that clear their disk.
 
 ## Frontend
 

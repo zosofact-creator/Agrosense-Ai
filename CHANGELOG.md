@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.10.2
+
+### Security
+- A farmer's profile is saved to the login list only from a browser that has logged in with that phone number.
+- The Android app no longer allows unencrypted connections, mixed content or remote debugging. This takes effect with the next app build. Switch debugging on locally while developing, and don't commit it.
+
 ## 3.10.1
 
 ### Fixed

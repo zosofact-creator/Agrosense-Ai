@@ -1238,16 +1238,8 @@
         if (serverVerified) {
           localStorage.setItem('agro_profile_synced_v', 'v3.9.40');
         } else {
-          fetch('/api/auth/sync-profile', {
-            method: 'POST',
-            credentials: 'same-origin',
-            keepalive: true,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              phone: currentPhone,
-              profile: { name: fullName, district: districtVal, state: stateVal, crops: cropVal, land: landVal, lang: langVal }
-            })
-          }).then((r) => { if (r.ok) localStorage.setItem('agro_profile_synced_v', 'v3.9.40'); }).catch(() => {});
+          // The server has not checked this login, so it must not count as synced.
+          localStorage.removeItem('agro_profile_synced_v');
         }
         await setLanguage(langVal);
         await saveProfile({

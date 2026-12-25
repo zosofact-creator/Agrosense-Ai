@@ -5410,7 +5410,7 @@
     async function syncReturningFarmerProfileOnce() {
       if (window.location.protocol === 'file:') return;
       try {
-        if (localStorage.getItem('agro_profile_synced_v') === 'v3.9.40') return;
+        if (localStorage.getItem('agro_profile_synced_v') === 'v3.9.40' || sessionStorage.getItem('agro_profile_sync_refused')) return;
         let p = null;
         try {
           if (typeof getProfile === 'function') p = await getProfile();
@@ -5437,6 +5437,9 @@
         });
         if (resp.ok) {
           localStorage.setItem('agro_profile_synced_v', 'v3.9.40');
+        } else if (resp.status === 401) {
+          // Not logged in with a code on this phone. The profile stays here, and the next login sends it.
+          sessionStorage.setItem('agro_profile_sync_refused', '1');
         }
       } catch (_) {}
     }
