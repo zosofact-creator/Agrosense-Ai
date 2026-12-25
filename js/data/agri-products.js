@@ -461,7 +461,7 @@ export function placeFarmOrder(orderDetails) {
       {
         step: 2,
         title: 'सीलबंद गुणवत्ता जांच व पैकिंग (Quality Sealed)',
-        desc: 'क्षेत्रीय वेयरहाउस में NABL लैब सील व CIBRC बारकोड का सत्यापन पूर्ण।',
+        desc: 'नमूना कदम',
         time: 'आज, 2 घंटे बाद',
         status: 'completed'
       },

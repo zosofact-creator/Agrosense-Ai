@@ -34,12 +34,13 @@ Some screens show how a service would work but are not connected to a real one. 
 | --- | --- |
 | Mandi prices | A fixed price table in `online_knowledge.py`, not a live Agmarknet or eNAM feed. |
 | Doctor home visit | The doctors, the token payment and the live tracking map. No one is sent and no money is taken. |
+| Expert topics | The named doctors and scientists. The AI assistant answers instead. |
 | Farm shop | Stock, orders, payment and delivery. Nothing is shipped. |
 | Drone and tractor booking | The operators and the booking request. |
 | Satellite crop health | The NDVI, NDRE and NDWI layers are generated in the browser. Only the base map is a real image. |
 | Insurance claim | The before-and-after satellite proof and the sample damage photo. Nothing is sent to an insurer. |
 | Cattle muzzle ID | Every scan shows the same sample animal. |
-| Scan certificate | Made inside the app. It is not issued by ICAR or any laboratory. |
+| Scan report | Made inside the app as a sample. No laboratory or government body issues or signs it. |
 | Outbreak map | Sample outbreak records in `js/data/outbreaks.js`. |
 | 72-hour field risk | Worked out from typical temperature and humidity, not from the live forecast. |
 | Admin overview | The totals, charts and map. Only the farmer login list is real. |

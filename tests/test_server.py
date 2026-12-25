@@ -134,5 +134,12 @@ def test_a_spotted_leaf_gets_a_result(client):
     assert data["valid"] is True, data
 
 
+def test_the_report_does_not_pose_as_a_government_certificate(client):
+    _, data = client.json("/api/scan/analyze", {"image": photo(spotted_leaf), "kingdom": "crop", "hint": "wheat"})
+    certificate = data["dossier"]["certificate"]
+    assert certificate["is_sample"] is True
+    assert not [v for v in certificate.values() if "ICAR" in str(v) or "NABL" in str(v) or "gov.in" in str(v)]
+
+
 def test_a_scan_without_a_photo_is_refused(client):
     assert client.json("/api/scan/analyze", b"")[0] == 400

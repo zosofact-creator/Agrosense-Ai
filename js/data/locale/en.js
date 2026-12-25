@@ -57,6 +57,8 @@ export const strings = {
   'demo.satellite': 'The NDVI, NDRE and NDWI colours are samples, not real satellite readings. Do not use them to decide on fertiliser or spray.',
   'demo.insurance': 'The satellite picture and the damage percentage below are samples. Use your own photos and papers for a claim.',
   'demo.muzzle': 'This scan is a demo and shows the same sample animal every time.',
+  'demo.experts': "These names are samples. The app's AI assistant answers here, not a real doctor or scientist.",
+  'demo.forecast': "This 72-hour risk is a sample built from typical temperature and humidity, not from today's weather.",
   'common.liveBadge': 'LIVE',
   'common.empty': 'Nothing here yet',
   'common.errorGeneric': 'Something went wrong. Please try again.',

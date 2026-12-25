@@ -162,10 +162,10 @@ test('the chat still answers when the server is down', async () => {
 
 const simulated = {
   'pages/market.html': ['prices', 'sell'],
-  'pages/expert.html': ['doctor'],
+  'pages/expert.html': ['doctor', 'experts'],
   'pages/scan-crop.html': ['shop', 'certificate'],
   'pages/drone-machinery.html': ['machinery'],
-  'pages/field.html': ['satellite'],
+  'pages/field.html': ['satellite', 'forecast'],
   'pages/insurance-claim.html': ['insurance'],
   'pages/scan-livestock.html': ['muzzle'],
   'pages/dashboard.html': ['outbreaks'],

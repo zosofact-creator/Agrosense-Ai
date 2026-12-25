@@ -11,7 +11,9 @@
 - When GPS fails, the visit form asks for the address instead of filling in a made-up one.
 
 ### Changed
-- Simulated services say that they are a demo: mandi prices, doctor visits, farm shop, drone and machinery booking, satellite layers, insurance proof, cattle muzzle ID and the scan certificate.
+- Simulated services say that they are a demo: mandi prices, doctor visits, farm shop, drone and machinery booking, satellite layers, insurance proof, cattle muzzle ID, the named experts, the 72-hour field risk and the scan certificate.
+- The scan result is called an estimate. It used to show 95% or more for every photo, a figure that nothing had measured.
+- The scan report no longer looks like a certificate from ICAR and NABL signed by a scientist, and no longer links to a government-style address.
 - Made-up phone numbers are gone. Call buttons on those screens ring the Kisan Call Centre.
 - Screens can be zoomed, and form fields and pictures have names for screen readers.
 - Two outside scripts that nothing used (TensorFlow and Razorpay) are no longer downloaded.
